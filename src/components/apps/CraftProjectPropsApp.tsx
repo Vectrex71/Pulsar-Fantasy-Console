@@ -256,7 +256,7 @@ export function CraftProjectPropsApp({
     }
 
     // Clone Blockly workspace JSON from cartridge or localStorage
-    const prefix = `craft_os_blockly_v2_${cartridge.id}__`;
+    const prefix = `pulsar_blockly_v2_${cartridge.id}__`;
     let srcJson: string | undefined = cartridge.blocklyWorkspaces?.[source.id];
     try {
       if (!srcJson) srcJson = window.localStorage.getItem(`${prefix}${source.id}`) ?? undefined;
@@ -427,7 +427,7 @@ export function CraftProjectPropsApp({
 
       {/* Scrollable Content Body */}
       <div className="craft-scroll min-h-0 flex-1 overflow-y-auto p-4">
-        {/* Green-and-Gold CRAFT Hardware Mainboard PCB Schematic */}
+        {/* Green-and-Gold PULSAR Hardware Mainboard PCB Schematic */}
         <div className="a64-panel mb-4 flex flex-col gap-2 p-3">
           <div className="a64-cobalt-bar flex items-center justify-between px-3 py-1">
             <span className="font-pixel text-[10px] font-bold tracking-wider">

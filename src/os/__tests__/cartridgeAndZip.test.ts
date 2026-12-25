@@ -133,14 +133,14 @@ describe('pulsarZip archive packing & import overlay', () => {
     const v1 = serializeCartridgeV1(original, stops, 'Ada');
 
     const blob = buildBinaryZipBlob([
-      { name: 'cartridge.craft.json', data: JSON.stringify(v1) },
+      { name: 'cartridge.pulsar.json', data: JSON.stringify(v1) },
       { name: 'Assets/Text/Design_Notes__ast-text-notes.txt', data: 'Updated external design spec!' },
       { name: 'Assets/Text/Level_Ideas.txt', data: 'Bonus stage inside asteroid belt.' },
     ]);
 
     const zipBytes = new Uint8Array(await blob.arrayBuffer());
     const entries = await readZipEntries(zipBytes);
-    expect(entries.has('cartridge.craft.json')).toBe(true);
+    expect(entries.has('cartridge.pulsar.json')).toBe(true);
 
     const imported = await importProjectFromStructuredZip(zipBytes, 'fallback.zip');
     expect(imported.cartridge.title).toBe('Star Hopper');

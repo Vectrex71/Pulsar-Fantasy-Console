@@ -60,7 +60,7 @@ export function SupportModal({ open, onClose }: SupportModalProps) {
               </div>
 
               <div className="space-y-4 bg-[var(--craft-elevated)] p-4">
-                {/* Official CRAFT OS Retro Computing Hero Logo Plaque */}
+                {/* Official PULSAR Retro Computing Hero Logo Plaque */}
                 <div className="flex flex-col items-center justify-center gap-3 overflow-hidden border-2 border-[var(--craft-ink-border)] bg-[var(--craft-inset-bg)] px-4 py-6 text-center shadow-[inset_2px_2px_0_var(--craft-bevel-lo),inset_-2px_-2px_0_var(--craft-bevel-hi)]">
                   <PulsarLogo size={78} pulse="idle" />
                   <div className="space-y-1">

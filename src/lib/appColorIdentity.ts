@@ -27,7 +27,7 @@ const DEFAULT_OS_IDENTITY: AppColorIdentity = {
 };
 
 /**
- * Shared color identity registry for CRAFT OS apps.
+ * Shared color identity registry for PULSAR apps.
  * Synchronizes desktop icons, small app icons, window titlebars, and taskbar indicators.
  */
 function getHybridPastelIdentity(

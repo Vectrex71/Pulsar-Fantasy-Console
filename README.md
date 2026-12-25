@@ -20,7 +20,7 @@ A standalone 16-bit virtual home computer and creative tool workstation that run
 - **Zero-Login Local Storage & Export**
   - Automatic browser persistence via **IndexedDB**
   - Mountable real local folder as **`DH0:`** (File System Access API where supported)
-  - Export projects as **single-file offline `.html`**, **installable offline PWA `.zip`**, **`.pulsar.zip`**, or **`.craft.json`**
+  - Export projects as **single-file offline `.html`**, **installable offline PWA `.zip`**, **`.pulsar.zip`**, or **`.pulsar.json`**
   - GitHub-powered Cartridge Store for browsing and remixing community disks
 - **Installable PWA** — Ships with a Web App Manifest, service worker caching, offline indicator, and pixel-crisp app icons for desktop, Android, and iOS.
 

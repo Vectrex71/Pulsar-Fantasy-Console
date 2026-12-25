@@ -85,11 +85,11 @@ describe('Blockly localStorage flush helper', () => {
     try {
       const projId = 'proj-merge-1';
       store.set(
-        `craft_os_blockly_v2_${projId}__scene_2`,
+        `pulsar_blockly_v2_${projId}__scene_2`,
         '{"blocks":{"languageVersion":0,"blocks":[{"type":"craft_event_tick"}]}}'
       );
       store.set(
-        `craft_os_blockly_v2_${projId}`,
+        `pulsar_blockly_v2_${projId}`,
         '{"blocks":{"languageVersion":0,"blocks":[{"type":"craft_event_start"}]}}'
       );
 

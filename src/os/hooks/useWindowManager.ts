@@ -123,7 +123,7 @@ export function buildDefaultWindows(
   const consoleSize = stageFrames.normalSize;
   const stageIs2x = false;
 
-  // Tier 2: CRAFT OS & Studio Apps — tailored fluid resizable OS windows
+  // Tier 2: PULSAR & Studio Apps — tailored fluid resizable OS windows
   const systemSize = getCraftAppWindowPreset('craft-system', vw, vh);
   const driveSize = getCraftAppWindowPreset('craft-drive', vw, vh);
   const projectSize = getCraftAppWindowPreset('craft-project', vw, vh);
@@ -1035,7 +1035,7 @@ export function useWindowManager(
         if (w.id !== id) return w;
         if (id === 'desktop-prefs' || id === 'craft-monitor') return w;
 
-        // CRAFT Store explicit exception: 1× tall (640×~720) <-> 2× wide (1280px) × full desktop height minus top/bottom gaps
+        // PULSAR Store explicit exception: 1× tall (640×~720) <-> 2× wide (1280px) × full desktop height minus top/bottom gaps
         if (id === 'craft-store') {
           if (w.isMaximized) {
             const tall1x = storeWindowSizeForMode(false, vw, vh);
@@ -1069,7 +1069,7 @@ export function useWindowManager(
           };
         }
 
-        // CRAFT OS & Studio Editor Apps: real workspace maximize (expands usable space instead of 2× zoom)
+        // PULSAR & Studio Editor Apps: real workspace maximize (expands usable space instead of 2× zoom)
         if (w.windowMode === 'editor') {
           if (w.isMaximized) {
             const preset = getCraftAppWindowPreset(w.id, vw, vh);

@@ -39,7 +39,7 @@ export function tryReloadForStaleChunk(): boolean {
   return true;
 }
 
-function lazyWithRetry<T extends ComponentType<any>>(
+export function lazyWithRetry<T extends ComponentType<any>>(
   loader: () => Promise<{ default: T }>
 ) {
   return lazy(() =>
@@ -64,7 +64,7 @@ function lazyWithRetry<T extends ComponentType<any>>(
 }
 
 // On-demand lazy module registry:
-// Each CRAFT app and Store tool is code-split into its own Vite chunk
+// Each PULSAR app and Store tool is code-split into its own Vite chunk
 // and loaded into memory ONLY when the user opens its window.
 
 export const LazyCraftSystemApp = lazyWithRetry(() =>

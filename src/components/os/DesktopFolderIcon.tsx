@@ -26,8 +26,8 @@ interface CraftDrawerArtworkProps {
 }
 
 /**
- * Minimalist 2-plane matte CRAFT Drawer artwork.
- * Matches the exact matte titanium shell & calm soft-white surface of CRAFT Cartridges,
+ * Minimalist 2-plane matte PULSAR Drawer artwork.
+ * Matches the exact matte titanium shell & calm soft-white surface of PULSAR Cartridges,
  * paired with user-selectable wallpaper-harmonized color accents.
  */
 export function CraftDrawerArtwork({
@@ -58,7 +58,7 @@ export function CraftDrawerArtwork({
       className={className}
     >
       <defs>
-        {/* Exact matte titanium-slate gradient matching official CRAFT Cartridges */}
+        {/* Exact matte titanium-slate gradient matching official PULSAR Cartridges */}
         <linearGradient id={`${uid}-shell`} x1="0" y1="11" x2="0" y2="49" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor={isDropTarget ? palette.swatch : '#3C4B61'} />
           <stop offset="100%" stopColor={isDropTarget ? palette.strip : '#253042'} />

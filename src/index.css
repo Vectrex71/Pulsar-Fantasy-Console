@@ -2,7 +2,7 @@
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark-neumorph"], [data-theme="dark-neumorph"] *, [data-theme="hybrid-dark"], [data-theme="hybrid-dark"] *));
 
 /* ============================================================================
-   CRAFT OS — 16-Bit Pixel-Retro Hardware Workstation Theme System
+   PULSAR — 16-Bit Pixel-Retro Hardware Workstation Theme System
    Symbiosis of a real windowed Workstation OS (Desktop, Windows, Menus, Radio)
    with crisp 0px pixel geometry, 2px charcoal outlines, tactile 16-bit bevels,
    cooling louvers, and recessed hardware LEDs.
@@ -1993,7 +1993,7 @@ footer .neu-btn-active {
   }
 }
 
-/* Blockly Scratch/Zelos Integration tailored to CRAFT OS */
+/* Blockly Scratch/Zelos Integration tailored to PULSAR */
 .blocklyWidgetDiv,
 .blocklyDropDownDiv,
 .blocklyTooltipDiv {

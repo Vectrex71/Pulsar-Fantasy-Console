@@ -33,7 +33,7 @@ export function CraftPcbSchematic({
         </div>
 
         <div className={`grid gap-2 ${compact ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
-          {/* CRAFT CPU */}
+          {/* PULSAR CPU */}
           <div className="relative border-2 border-[#0B0E11] bg-[#1A1D24] px-2 py-2 shadow-[inset_1px_1px_0_#3A4050]">
             <div className="mb-1 flex justify-between">
               <span className="h-1.5 w-1.5 bg-[#D9A732]" />

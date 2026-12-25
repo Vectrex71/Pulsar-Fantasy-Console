@@ -1,6 +1,6 @@
-// CRAFT OS Standalone Offline WebApp & Installable PWA Bundle Exporter
+// PULSAR Standalone Offline WebApp & Installable PWA Bundle Exporter
 // Generates 100% self-contained 640x360 · 60Hz · EHB-64 builds that run offline
-// on Windows, macOS, and Linux without CRAFT OS (ready for PWA install or EXE/Steam wrapping).
+// on Windows, macOS, and Linux without PULSAR (ready for PWA install or EXE/Steam wrapping).
 
 import { EHB_PALETTE } from '../lib/ehbPalette';
 import {
@@ -302,7 +302,7 @@ export function downloadCartridgeV1File(
   authorName?: string
 ): string {
   const file = serializeCartridgeV1(cartridge, copperStops, authorName);
-  const filename = `${slugifyFilename(cartridge.title)}.craft.json`;
+  const filename = `${slugifyFilename(cartridge.title)}.pulsar.json`;
   const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
   triggerBlobDownload(blob, filename);
   return filename;
@@ -357,8 +357,8 @@ export function downloadOfflinePwaZip(
     2
   );
 
-  const serviceWorker = `const CACHE_NAME = 'craft-pwa-${slug}-v1';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './cartridge.craft.json'];
+  const serviceWorker = `const CACHE_NAME = 'pulsar-pwa-${slug}-v1';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './cartridge.pulsar.json'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
@@ -384,7 +384,7 @@ self.addEventListener('fetch', (event) => {
   const readme = `${fileV1.meta.title} — PULSAR 16 Offline PWA & Desktop Export Bundle
 ==================================================================
 Hardware Contract: 640x360 (16:9) · 60Hz Fixed VBlank · PULSAR 16 EHB-64
-Cartridge Format : PULSAR 16 Cartridge v1 (cartridge.craft.json)
+Cartridge Format : PULSAR 16 Cartridge v1 (cartridge.pulsar.json)
 Dependencies     : NONE (100% Standalone & Offline)
 
 1) INSTANT PLAY (Windows / macOS / Linux)
@@ -405,7 +405,7 @@ Dependencies     : NONE (100% Standalone & Offline)
     { name: 'manifest.webmanifest', content: manifest },
     { name: 'sw.js', content: serviceWorker },
     { name: 'icon.svg', content: iconSvg },
-    { name: 'cartridge.craft.json', content: JSON.stringify(fileV1, null, 2) },
+    { name: 'cartridge.pulsar.json', content: JSON.stringify(fileV1, null, 2) },
     { name: 'README-STEAM-PWA.txt', content: readme },
   ]);
 

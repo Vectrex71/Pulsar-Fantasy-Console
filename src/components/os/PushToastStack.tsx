@@ -109,7 +109,7 @@ export function PushToastStack({ toasts, onDismiss }: PushToastStackProps) {
               }
               className="neu-window pointer-events-auto relative w-full overflow-hidden select-none"
             >
-              {/* Compact 16-bit CRAFT Title Strip */}
+              {/* Compact 16-bit PULSAR Title Strip */}
               <div className="craft-titlebar-active flex h-5 items-center justify-between px-1.5">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span

@@ -1,5 +1,5 @@
-// Official CRAFT OS 60 Hz Hardware VBlank Clock
-// Guarantees deterministic 60 FPS logic AND rendering for every CRAFT OS app/game,
+// Official PULSAR 60 Hz Hardware VBlank Clock
+// Guarantees deterministic 60 FPS logic AND rendering for every PULSAR app/game,
 // even on 100Hz, 120Hz, 144Hz, or 240Hz monitors.
 
 export const CRAFT_TARGET_FPS = 60;

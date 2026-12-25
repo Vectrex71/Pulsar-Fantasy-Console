@@ -285,7 +285,7 @@ export interface StageMusicPlayerState {
 export const MAX_PARTICLES = 320;
 const CONFETTI_PALETTE = [3, 4, 5, 6, 7, 13, 14, 15, 21, 22, 23];
 const FIRE_PALETTE = [5, 7, 14, 21];
-export const SAVE_STORAGE_PREFIX = 'craft_os_save_v1_';
+export const SAVE_STORAGE_PREFIX = 'pulsar_save_v1_';
 export const SAFE_OPEN_APP_IDS = new Set<string>([
   'craft-stage',
   'craft-paint',

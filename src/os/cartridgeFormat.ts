@@ -1,5 +1,5 @@
-// Official CRAFT Cartridge v1 Specification (.craft.json)
-// Compact, versioned, 100% portable format shared by CRAFT OS, Cloud Sync,
+// Official PULSAR Cartridge v1 Specification (.pulsar.json)
+// Compact, versioned, 100% portable format shared by PULSAR, Cloud Sync,
 // Standalone Offline HTML5 WebApps, and Offline PWA / Steam-ready Bundles.
 
 import {
@@ -23,7 +23,7 @@ import {
 import { CRAFT_TARGET_FPS } from './hardwareClock';
 import { CRAFT_SCREEN_H, CRAFT_SCREEN_W } from './hardwareDisplay';
 
-export const CRAFT_CARTRIDGE_FORMAT = 'craft-cartridge' as const;
+export const CRAFT_CARTRIDGE_FORMAT = 'pulsar-cartridge' as const;
 export const CRAFT_CARTRIDGE_VERSION = 1 as const;
 
 export interface CraftCartridgeFileV1 {
@@ -33,7 +33,7 @@ export interface CraftCartridgeFileV1 {
     width: number;
     height: number;
     fps: number;
-    palette: 'craft-ehb-64';
+    palette: 'pulsar-ehb-64';
   };
   meta: {
     id: string;
@@ -117,7 +117,7 @@ export function serializeCartridgeV1(
       width: CRAFT_SCREEN_W,
       height: CRAFT_SCREEN_H,
       fps: CRAFT_TARGET_FPS,
-      palette: 'craft-ehb-64',
+      palette: 'pulsar-ehb-64',
     },
     meta: {
       id: cartridge.id,
@@ -157,7 +157,7 @@ export function parseCartridgeImport(raw: unknown): {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, unknown>;
 
-  // Format A: Official CRAFT Cartridge v1 (.craft.json)
+  // Format A: Official PULSAR Cartridge v1 (.pulsar.json)
   if (obj.format === CRAFT_CARTRIDGE_FORMAT && obj.version === 1) {
     const meta = (obj.meta ?? {}) as Record<string, unknown>;
     const sprite = (obj.sprite ?? {}) as Record<string, unknown>;
@@ -247,5 +247,5 @@ export function slugifyFilename(title: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
-  return clean || 'craft-cartridge';
+  return clean || 'pulsar-cartridge';
 }

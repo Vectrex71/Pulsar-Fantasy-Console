@@ -1,6 +1,6 @@
 {
-  "name": "CRAFT OS",
-  "description": "Create Retro Arcade Fantasy Titles — Standalone 2D/3D Virtual Console & Tool Workstation with 64-color EHB palette, Visual Scripting, Pixel Editor, DH0: Local Drive, and GitHub Community Store.",
+  "name": "PULSAR",
+  "description": "Standalone virtual home computer & game workstation with EHB-64 graphics, Pixel Editor, Visual Blocks, 4-Channel Tracker, DH0: Local Drive, and Cartridge Store.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -1,4 +1,4 @@
-// Official CRAFT OS Fantasy Console Hardware Display Contract
+// Official PULSAR Fantasy Console Hardware Display Contract
 // Every window runs strictly at integer 1× (640×360) or 2× (1280×720) — nothing in between or below.
 
 export const CRAFT_SCREEN_W = 640;
@@ -116,7 +116,7 @@ export function getCraftAppWindowPreset(
 }
 
 /**
- * Explicit OS Hub sizing exception for CRAFT Store:
+ * Explicit OS Hub sizing exception for PULSAR Store:
  * - Normal (1×): 640px wide × double height (720px inner, clamped neatly inside desktop area).
  * - Zoomed (2×): 2× width (1280px, clamped to viewport) × full desktop height minus top & bottom gaps.
  */

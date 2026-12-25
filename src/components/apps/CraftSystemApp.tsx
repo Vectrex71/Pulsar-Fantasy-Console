@@ -910,7 +910,7 @@ export function CraftSystemApp({
     }
   };
 
-  // Context Menu Builders (uses the global bouncy CRAFT OS ContextMenu popup!)
+  // Context Menu Builders (uses the global bouncy PULSAR ContextMenu popup!)
   const openBackgroundContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -1963,9 +1963,9 @@ export function CraftSystemApp({
         )}
       </div>
 
-      {/* Main Split View: Clean CraftOS Directory Tree + Right Contents */}
+      {/* Main Split View: Clean PULSAR Directory Tree + Right Contents */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {/* Left Directory Tree Sidebar: CraftOS -> SYSTEM (-> TOOLS) & CARTRIDGES */}
+        {/* Left Directory Tree Sidebar: PULSAR -> SYSTEM (-> TOOLS) & CARTRIDGES */}
         <aside
           onContextMenu={(e) => {
             if (e.target === e.currentTarget) {
@@ -1979,7 +1979,7 @@ export function CraftSystemApp({
           </p>
 
           <div className="space-y-0.5">
-            {/* Root Node: CraftOS */}
+            {/* Root Node: PULSAR */}
             <div
               role="button"
               tabIndex={0}
@@ -2028,7 +2028,7 @@ export function CraftSystemApp({
 
             {rootExpanded && (
               <div className="space-y-0.5">
-                {/* CraftOS -> SYSTEM (Folder) */}
+                {/* PULSAR -> SYSTEM (Folder) */}
                 {renderStaticFolderNode({
                   dirPath: '/system',
                   label: 'SYSTEM',
@@ -2038,7 +2038,7 @@ export function CraftSystemApp({
                   expandable: true,
                   children: (
                     <>
-                      {/* CraftOS -> SYSTEM -> TOOLS (Folder) */}
+                      {/* PULSAR -> SYSTEM -> TOOLS (Folder) */}
                       {renderStaticFolderNode({
                         dirPath: '/system/tools',
                         label: 'TOOLS',
@@ -2137,7 +2137,7 @@ export function CraftSystemApp({
                   </span>
                 </div>
 
-                {/* CraftOS -> TRASH (Permanent Explorer Trash Node) */}
+                {/* PULSAR -> TRASH (Permanent Explorer Trash Node) */}
                 <div
                   role="button"
                   tabIndex={0}

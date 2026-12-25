@@ -36,8 +36,8 @@ export const BUILTIN_RADIO_STATIONS: RadioStation[] = [
   },
 ];
 
-const CUSTOM_STATIONS_STORAGE_KEY = 'craft_os_radio_custom_stations_v1';
-const RADIO_PREFS_STORAGE_KEY = 'craft_os_radio_prefs_v1';
+const CUSTOM_STATIONS_STORAGE_KEY = 'pulsar_radio_custom_stations_v1';
+const RADIO_PREFS_STORAGE_KEY = 'pulsar_radio_prefs_v1';
 
 export interface RadioPrefs {
   activeStationId: string;

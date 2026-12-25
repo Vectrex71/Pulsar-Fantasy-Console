@@ -224,10 +224,10 @@ describe('DH0: safe two-way sync', () => {
 
   it('syncs live Blockly workspaces including mod:* script tabs and restores them back to localStorage', () => {
     const storage = createLocalStorageStub({
-      'craft_os_blockly_v2_turrican__scene_1': '{"blocks":{"scene":1}}',
-      'craft_os_blockly_v2_turrican__mod:weapons': '{"blocks":{"weapons":1}}',
-      'craft_os_blockly_v2_turrican____global__': '{"blocks":{"global":1}}',
-      'craft_os_blockly_v2_other_project__scene_1': '{"blocks":{"ignore":1}}',
+      'pulsar_blockly_v2_turrican__scene_1': '{"blocks":{"scene":1}}',
+      'pulsar_blockly_v2_turrican__mod:weapons': '{"blocks":{"weapons":1}}',
+      'pulsar_blockly_v2_turrican____global__': '{"blocks":{"global":1}}',
+      'pulsar_blockly_v2_other_project__scene_1': '{"blocks":{"ignore":1}}',
     });
     vi.stubGlobal('window', { localStorage: storage.api });
 
@@ -244,10 +244,10 @@ describe('DH0: safe two-way sync', () => {
     storage.store.clear();
     writeBlocklyWorkspacesToLocalStorage(merged);
 
-    expect(storage.store.get('craft_os_blockly_v2_turrican__scene_1')).toBe('{"blocks":{"scene":1}}');
-    expect(storage.store.get('craft_os_blockly_v2_turrican__mod:weapons')).toBe('{"blocks":{"weapons":1}}');
-    expect(storage.store.get('craft_os_blockly_v2_turrican____global__')).toBe('{"blocks":{"global":1}}');
-    expect(storage.store.has('craft_os_blockly_v2_other_project__scene_1')).toBe(false);
+    expect(storage.store.get('pulsar_blockly_v2_turrican__scene_1')).toBe('{"blocks":{"scene":1}}');
+    expect(storage.store.get('pulsar_blockly_v2_turrican__mod:weapons')).toBe('{"blocks":{"weapons":1}}');
+    expect(storage.store.get('pulsar_blockly_v2_turrican____global__')).toBe('{"blocks":{"global":1}}');
+    expect(storage.store.has('pulsar_blockly_v2_other_project__scene_1')).toBe(false);
   });
 
   it('merges ASSETS and custom subfolders by ID without dropping local or remote folders', () => {

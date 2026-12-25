@@ -335,7 +335,7 @@ export function CraftPaintApp({
     [clearHistory]
   );
 
-  // Hydrate when an external cartridge is loaded (Store Remix, .craft.json import, Cloud Sync, Reset)
+  // Hydrate when an external cartridge is loaded (Store Remix, .pulsar.json import, Cloud Sync, Reset)
   useEffect(() => {
     const reqNonce = targetRequest?.nonce ?? 0;
     const hasNewRequest = reqNonce > 0 && reqNonce !== lastTargetRequestNonceRef.current;

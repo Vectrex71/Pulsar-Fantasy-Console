@@ -3,7 +3,7 @@
 //   Assets/Graphics/Sprites/*.png, Assets/Graphics/Backdrops/*.png,
 //   Assets/Audio/{SFX,Samples,Music}/*.wav,
 //   Assets/Text/*.txt, Assets/Fonts/*.json, Assets/Scripts/*.txt, Assets/Blocks/*.json
-// alongside lossless cartridge.craft.json for exact 1:1 round-tripping.
+// alongside lossless cartridge.pulsar.json for exact 1:1 round-tripping.
 
 import { EHB_PALETTE } from '../lib/ehbPalette';
 import {
@@ -596,7 +596,7 @@ export async function exportProjectAsStructuredZip(
 
   // 1. Lossless Cartridge Master File
   entries.push({
-    name: 'cartridge.craft.json',
+    name: 'cartridge.pulsar.json',
     data: JSON.stringify(fileV1, null, 2),
   });
 
@@ -761,7 +761,7 @@ export async function exportProjectAsStructuredZip(
     `Assets   : ${assets.length} item(s)`,
     '',
     'Folder Layout:',
-    '  cartridge.craft.json      Lossless PULSAR 16 master cartridge (all layers, tiles, blocks)',
+    '  cartridge.pulsar.json     Lossless PULSAR 16 master cartridge (all layers, tiles, blocks)',
     '  Assets/Graphics/Sprites/  Editable EHB-64 PNG sprites (+ _frames for animations)',
     '  Assets/Graphics/Backdrops/Editable EHB-64 PNG backdrops',
     '  Assets/Audio/             Standard 22.05kHz PCM .wav files for SFX, Samples & Music',
@@ -771,7 +771,7 @@ export async function exportProjectAsStructuredZip(
     '  Assets/Blocks/            Visual Blockly scene logic (.json)',
     '',
     'Tip: You can edit PNGs or .txt notes outside PULSAR 16, re-zip the folder,',
-    'and import it back via Project -> Import Disk (.pulsar.zip / .craft.json),',
+    'and import it back via Project -> Import Disk (.pulsar.zip / .pulsar.json),',
     'or drop any PNG directly into PULSAR 16 Paint!',
     '',
   ].join('\n');
@@ -848,16 +848,16 @@ export async function importProjectFromStructuredZip(
     return undefined;
   };
 
-  // Case A: Structured .pulsar.zip containing cartridge.craft.json (+ optional external edits)
+  // Case A: Structured .pulsar.zip containing cartridge.pulsar.json (+ optional external edits)
   const masterJsonEntry =
-    findEntryCI('cartridge.craft.json') ??
-    Array.from(entries.entries()).find(([p]) => p.toLowerCase().endsWith('.craft.json'));
+    findEntryCI('cartridge.pulsar.json') ??
+    Array.from(entries.entries()).find(([p]) => p.toLowerCase().endsWith('.pulsar.json'));
 
   if (masterJsonEntry) {
     const rawJson = JSON.parse(decoder.decode(masterJsonEntry[1]));
     const parsed = parseCartridgeImport(rawJson);
     if (!parsed) {
-      throw new Error('Invalid cartridge.craft.json inside ZIP archive.');
+      throw new Error('Invalid cartridge.pulsar.json inside ZIP archive.');
     }
 
     const nextCart: CraftCartridge = {
@@ -1210,7 +1210,7 @@ export async function importProjectFromStructuredZip(
     };
   }
 
-  // Case B: Plain folder ZIP without cartridge.craft.json -> build a new project from images & text files
+  // Case B: Plain folder ZIP without cartridge.pulsar.json -> build a new project from images & text files
   const createdAssets: ProjectAsset[] = [];
   let mainSpriteSize: SpriteSize = 16;
   let mainSpritePixels = new Array<number>(256).fill(-1);
@@ -1285,7 +1285,7 @@ export async function importProjectFromStructuredZip(
   }
 
   if (createdAssets.length === 0) {
-    throw new Error('No cartridge.craft.json or importable PNG/TXT assets found in ZIP.');
+    throw new Error('No cartridge.pulsar.json or importable PNG/TXT assets found in ZIP.');
   }
 
   const title = fallbackTitle

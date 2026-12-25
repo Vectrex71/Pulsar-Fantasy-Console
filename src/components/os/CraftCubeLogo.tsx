@@ -5,8 +5,8 @@ interface CraftCubeLogoProps {
 }
 
 /**
- * Retro-computing CRAFT stripe emblem rendered from the 64x64 pixel-art asset.
- * Used in About CRAFT OS. Crops cleanly around the slanted 4-band pixel stripe.
+ * Retro-computing PULSAR stripe emblem rendered from the 64x64 pixel-art asset.
+ * Used in About PULSAR. Crops cleanly around the slanted 4-band pixel stripe.
  */
 export function CraftCubeLogo({ size = 18, height, className = '' }: CraftCubeLogoProps) {
   const boxH = height ?? Math.max(9, Math.round(size * 0.6));

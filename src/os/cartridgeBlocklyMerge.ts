@@ -1,7 +1,7 @@
 import { BLOCKLY_WORKSPACE_MAX_BYTES, GLOBAL_SCENE_ID } from '../lib/tilemapCodec';
 import type { CraftCartridge } from '../types/craft';
 
-const BLOCKLY_STORAGE_PREFIX = 'craft_os_blockly_v2_';
+const BLOCKLY_STORAGE_PREFIX = 'pulsar_blockly_v2_';
 const MAX_WORKSPACE_CHARS = BLOCKLY_WORKSPACE_MAX_BYTES;
 
 /**

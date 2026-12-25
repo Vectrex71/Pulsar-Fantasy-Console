@@ -74,8 +74,8 @@ import { ProjectBlockSearchModal } from './blocks/ProjectBlockSearchModal';
 const BLOCK_COPY_MENU_ID = 'craft_copy_block_to_tab';
 const BLOCK_MOVE_MENU_ID = 'craft_move_block_to_tab';
 
-const BLOCKLY_STORAGE_PREFIX = 'craft_os_blockly_v2_';
-const ASSET_BLOCKLY_PREFIX = 'craft_os_blockly_asset_v2_';
+const BLOCKLY_STORAGE_PREFIX = 'pulsar_blockly_v2_';
+const ASSET_BLOCKLY_PREFIX = 'pulsar_blockly_asset_v2_';
 const FIXED_FLYOUT_SCALE = 0.84;
 
 function getSceneStorageKey(cartridgeId: string, sceneId: string): string {
@@ -550,7 +550,7 @@ export function CraftBlocksApp({
     setBlocklyAssetCatalog(assetsRef.current);
     setBlocklySceneCatalog(scenesRef.current);
 
-    // Replace Blockly's chunky default 15px scrollbars with slim CRAFT OS scrollbars
+    // Replace Blockly's chunky default 15px scrollbars with slim PULSAR scrollbars
     (Blockly.Scrollbar as unknown as { scrollbarThickness: number }).scrollbarThickness = 7;
 
     const ws = Blockly.inject(container, {
@@ -1269,7 +1269,7 @@ export function CraftBlocksApp({
       }}
       className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-[var(--craft-surface)]"
     >
-      {/* Compact CRAFT Studio Toolbar */}
+      {/* Compact PULSAR Studio Toolbar */}
       <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-[var(--craft-divider)] bg-[var(--craft-topbar)] px-2.5 select-none">
         <div className="flex items-center gap-2 min-w-0">
           <div className="neu-inset-sm flex items-center gap-0.5 p-0.5 shrink-0">

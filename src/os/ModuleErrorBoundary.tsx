@@ -12,7 +12,7 @@ interface ModuleErrorBoundaryState {
   errorMessage: string;
 }
 
-// Per-window isolation boundary so one crashing module never brings down CRAFT OS
+// Per-window isolation boundary so one crashing module never brings down PULSAR
 export class ModuleErrorBoundary extends Component<
   ModuleErrorBoundaryProps,
   ModuleErrorBoundaryState
@@ -24,7 +24,7 @@ export class ModuleErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error(`CRAFT Module "${this.props.moduleName}" error:`, error, info);
+    console.error(`PULSAR Module "${this.props.moduleName}" error:`, error, info);
   }
 
   render() {

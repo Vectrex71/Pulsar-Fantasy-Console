@@ -563,7 +563,7 @@ function evalExpr(block: Blockly.Block | null, ctx: ExecContext): Val {
       return list[idx] ?? 0;
     }
 
-    // ── CRAFT Motion / Stage Reporters ──
+    // ── PULSAR Motion / Stage Reporters ──
     case 'craft_actor_prop': {
       const name = String(block.getFieldValue('ACTOR') ?? 'player');
       const prop = (block.getFieldValue('PROP') ?? 'x') as ActorPropKey;
@@ -620,7 +620,7 @@ function evalExpr(block: Blockly.Block | null, ctx: ExecContext): Val {
       return ctx.api.getCameraProp(axis);
     }
 
-    // ── CRAFT Scene Reporters ──
+    // ── PULSAR Scene Reporters ──
     case 'craft_current_scene_name':
       return ctx.api.getCurrentSceneName();
 
@@ -633,7 +633,7 @@ function evalExpr(block: Blockly.Block | null, ctx: ExecContext): Val {
     case 'craft_is_scene_active':
       return ctx.api.isSceneActive(String(block.getFieldValue('SCENE') ?? ''));
 
-    // ── CRAFT Sensing & Joypad Reporters ──
+    // ── PULSAR Sensing & Joypad Reporters ──
     case 'craft_input_axis': {
       const axis = block.getFieldValue('AXIS') === 'vertical' ? 'vertical' : 'horizontal';
       return ctx.api.getInputAxis(axis);
@@ -2351,7 +2351,7 @@ export function compileMultiSceneProgram(
 
 /**
  * Compiles ALL scenes purely from persisted Blockly JSON without requiring a live Blockly SVG workspace.
- * Used when loading Store cartridges, switching projects, or importing .pulsar.zip / .craft.json disks.
+ * Used when loading Store cartridges, switching projects, or importing .pulsar.zip / .pulsar.json disks.
  */
 export function compileHeadlessMultiSceneProgram(
   sceneIds: string[],

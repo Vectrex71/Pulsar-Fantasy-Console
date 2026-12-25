@@ -899,7 +899,7 @@ export function CraftWindow({
         </div>
       )}
 
-      {/* Native Resizable Fluid Host for CRAFT OS/Studio Apps OR Strict 16:9 Console Display */}
+      {/* Native Resizable Fluid Host for PULSAR/Studio Apps OR Strict 16:9 Console Display */}
       {fluidHost ? (
         <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--craft-elevated)]">
           <div

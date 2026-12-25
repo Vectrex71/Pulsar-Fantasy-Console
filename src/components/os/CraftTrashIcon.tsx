@@ -17,7 +17,7 @@ const SIZE_CONFIG = {
 } as const;
 
 /**
- * Tactile matte retro-modern CRAFT OS Trash Can icon.
+ * Tactile matte retro-modern PULSAR Trash Can icon.
  * Matches the brushed aluminum / titanium-slate aesthetic of CraftSystemIcon and CraftDrawerArtwork,
  * with a sculpted hinged lid that lifts on drag-over and peeks trashed disk/paper tabs when populated.
  */

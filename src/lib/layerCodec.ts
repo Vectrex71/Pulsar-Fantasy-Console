@@ -1,6 +1,6 @@
 // Shared Multi-Layer EHB-64 RLE Codec, Sanitizers, and Cached Backdrop Compositor
 // Preserves full editable layer stacks across Paint, Stage, LocalStorage,
-// DH0: Local Drive, .craft.json/.pulsar.zip Cartridges, Standalone Exports, and GitHub Store Remixes.
+// DH0: Local Drive, .pulsar.json/.pulsar.zip Cartridges, Standalone Exports, and GitHub Store Remixes.
 
 import { clampUtf8Bytes } from './utf8Bytes';
 import { EHB_PALETTE } from './ehbPalette';
@@ -183,7 +183,7 @@ export function serializePaintLayers(
 }
 
 /**
- * Hydrates SavedPaintLayer[] back into full Int8Array runtime layers for CRAFT Paint.
+ * Hydrates SavedPaintLayer[] back into full Int8Array runtime layers for PULSAR Paint.
  */
 export function deserializePaintLayers(
   saved: SavedPaintLayer[] | undefined,

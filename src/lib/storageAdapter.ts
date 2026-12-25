@@ -40,11 +40,11 @@ import {
   type WallpaperId,
 } from '../types/craft';
 
-const LOCAL_PROFILE_KEY = 'craft_os_desktop_profile_v1';
-const LOCAL_PROFILE_SCHEMA_KEY = 'craft_os_profile_schema_v2';
-const LOCAL_CARTRIDGE_KEY = 'craft_os_cartridge_v1';
-const LOCAL_PROJECTS_KEY = 'craft_os_projects_v1';
-const LOCAL_ACTIVE_PROJECT_KEY = 'craft_os_active_project_v1';
+const LOCAL_PROFILE_KEY = 'pulsar_desktop_profile_v1';
+const LOCAL_PROFILE_SCHEMA_KEY = 'pulsar_profile_schema_v2';
+const LOCAL_CARTRIDGE_KEY = 'pulsar_cartridge_v1';
+const LOCAL_PROJECTS_KEY = 'pulsar_projects_v1';
+const LOCAL_ACTIVE_PROJECT_KEY = 'pulsar_active_project_v1';
 const LOCAL_LIBRARY_ASSETS_KEY = 'pulsar16_library_assets_v1';
 export const DEFAULT_CARTRIDGE_ID = 'default-cartridge';
 
@@ -651,9 +651,11 @@ export class CraftStorageAdapter {
     }
   }
 
-  saveLocalCartridge(cartridge: CraftCartridge): void {
+  saveLocalCartridge(cartridge: CraftCartridge, options?: { skipIdb?: boolean }): void {
     const clean = sanitizeCartridge(cartridge);
-    void pulsarIdbStore.saveProject(clean);
+    if (!options?.skipIdb) {
+      void pulsarIdbStore.saveProject(clean);
+    }
     try {
       window.localStorage.setItem(LOCAL_CARTRIDGE_KEY, JSON.stringify(clean));
     } catch {
@@ -738,20 +740,10 @@ export class CraftStorageAdapter {
       if (cleanList.length >= 32) break;
     }
 
-    void pulsarIdbStore.saveProjects(cleanList).then((idbOk) => {
-      if (!idbOk) {
-        try {
-          window.localStorage.setItem(LOCAL_PROJECTS_KEY, JSON.stringify(cleanList));
-        } catch {
-          onStorageWarning?.(
-            'Browser storage full: please export a .pulsar-backup.zip or remove unused projects.'
-          );
-        }
-      }
-    });
-
+    let localMirrorOk = false;
     try {
       window.localStorage.setItem(LOCAL_PROJECTS_KEY, JSON.stringify(cleanList));
+      localMirrorOk = true;
     } catch {
       // localStorage >5MB quota reached — IndexedDB handles full multi-project persistence cleanly.
       try {
@@ -760,6 +752,14 @@ export class CraftStorageAdapter {
         // ignore cleanup error
       }
     }
+
+    void pulsarIdbStore.saveProjects(cleanList).then((idbOk) => {
+      if (!idbOk && !localMirrorOk) {
+        onStorageWarning?.(
+          'Browser storage full: please export a .pulsar-backup.zip or remove unused projects.'
+        );
+      }
+    });
   }
 
   async deleteLocalProjectFromIdb(projectId: string): Promise<void> {

@@ -61,7 +61,7 @@ interface CraftStoreAppProps {
   onNotify?: (msg: string) => void;
 }
 
-const RATINGS_STORAGE_KEY = 'craft_os_store_ratings_v1';
+const RATINGS_STORAGE_KEY = 'pulsar_store_ratings_v1';
 
 const CATEGORY_LABELS: Record<StoreCatalogItem['category'], string> = {
   game: 'Games',

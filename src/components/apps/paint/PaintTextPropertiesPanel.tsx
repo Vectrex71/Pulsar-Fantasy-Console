@@ -120,7 +120,7 @@ export function PaintTextPropertiesPanel({
           onContextMenu={(e) => e.stopPropagation()}
           className="neu-window fixed z-[1200] flex w-[356px] flex-col overflow-hidden ring-1 ring-[#344052]/40 bg-[var(--craft-surface)] text-[var(--craft-text)] select-none"
         >
-          {/* Native CRAFT OS Window Titlebar (exact 36px / h-9) */}
+          {/* Native PULSAR Window Titlebar (exact 36px / h-9) */}
           <div
             onPointerDown={handleDragStart}
             className="craft-titlebar-active flex h-9 shrink-0 items-center justify-between px-3 select-none cursor-grab active:cursor-grabbing"

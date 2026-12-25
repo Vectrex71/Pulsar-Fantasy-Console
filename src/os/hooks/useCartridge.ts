@@ -29,11 +29,6 @@ import { soundEngine } from '../../lib/soundEngine';
 import { parseCartridgeImport } from '../cartridgeFormat';
 import { mergeCartridgeWithLocalBlockly } from '../cartridgeBlocklyMerge';
 import {
-  exportProjectAsStructuredZip,
-  importProjectFromStructuredZip,
-  isZipBytes,
-} from '../pulsarZip';
-import {
   normalizeSpriteSize,
   type CartridgeBackdrop,
   type CartridgeProjectConfig,
@@ -47,9 +42,67 @@ import {
   type StoreCartridgeSnapshot,
 } from '../../types/craft';
 
-const PROPS_STORAGE_PREFIX = 'craft_os_project_props_v1_';
-const BLOCKLY_STORAGE_PREFIX = 'craft_os_blockly_v2_';
-const SAVE_STORAGE_PREFIX = 'craft_os_save_v1_';
+const PROPS_STORAGE_PREFIX = 'pulsar_project_props_v1_';
+const BLOCKLY_STORAGE_PREFIX = 'pulsar_blockly_v2_';
+const SAVE_STORAGE_PREFIX = 'pulsar_save_v1_';
+const PERSIST_DEBOUNCE_MS = 350;
+
+function hasZipMagicBytes(bytes: Uint8Array): boolean {
+  return (
+    bytes.length >= 4 &&
+    bytes[0] === 0x50 &&
+    bytes[1] === 0x4b &&
+    (bytes[2] === 0x03 || bytes[2] === 0x05 || bytes[2] === 0x07)
+  );
+}
+
+function shallowStringRecordEqual(
+  a: Record<string, string> | undefined,
+  b: Record<string, string> | undefined
+): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const aKeys = Object.keys(a);
+  const bKeys = Object.keys(b);
+  if (aKeys.length !== bKeys.length) return false;
+  for (let i = 0; i < aKeys.length; i += 1) {
+    const k = aKeys[i];
+    if (a[k] !== b[k]) return false;
+  }
+  return true;
+}
+
+function sceneTilemapEqual(a: SceneTilemap | undefined, b: SceneTilemap | null): boolean {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  if (
+    a.cols !== b.cols ||
+    a.rows !== b.rows ||
+    a.tileSize !== b.tileSize ||
+    a.tilesRle !== b.tilesRle ||
+    (a.fgTilesRle ?? '') !== (b.fgTilesRle ?? '') ||
+    a.solidRle !== b.solidRle ||
+    a.palette.length !== b.palette.length
+  ) {
+    return false;
+  }
+  for (let i = 0; i < a.palette.length; i += 1) {
+    if (a.palette[i] !== b.palette[i]) return false;
+  }
+  const aObjs = a.objects ?? [];
+  const bObjs = b.objects ?? [];
+  if (aObjs.length !== bObjs.length) return false;
+  if (aObjs.length > 0 && JSON.stringify(aObjs) !== JSON.stringify(bObjs)) {
+    return false;
+  }
+  const aTriggers = a.triggers ?? [];
+  const bTriggers = b.triggers ?? [];
+  if (aTriggers.length !== bTriggers.length) return false;
+  if (aTriggers.length > 0 && JSON.stringify(aTriggers) !== JSON.stringify(bTriggers)) {
+    return false;
+  }
+  return true;
+}
 
 function clearProjectLocalSidecars(projectId: string): void {
   try {
@@ -106,15 +159,17 @@ export interface CreateProjectOptions {
 }
 
 export function useCartridge(onNotify?: (msg: string) => void) {
-  const [projects, setProjects] = useState<CraftCartridge[]>(() =>
-    storageAdapter.loadLocalProjects()
-  );
-  const [activeProjectId, setActiveProjectId] = useState<string>(() => {
+  const [initialBoot] = useState<{ projects: CraftCartridge[]; activeId: string }>(() => {
     const loaded = storageAdapter.loadLocalProjects();
     const savedId = storageAdapter.loadActiveProjectId();
-    if (savedId && loaded.some((p) => p.id === savedId)) return savedId;
-    return loaded[0]?.id ?? DEFAULT_CARTRIDGE_ID;
+    const activeId =
+      savedId && loaded.some((p) => p.id === savedId)
+        ? savedId
+        : loaded[0]?.id ?? DEFAULT_CARTRIDGE_ID;
+    return { projects: loaded, activeId };
   });
+  const [projects, setProjects] = useState<CraftCartridge[]>(initialBoot.projects);
+  const [activeProjectId, setActiveProjectId] = useState<string>(initialBoot.activeId);
 
   const [selectedPaintColor, setSelectedPaintColor] = useState<number>(3);
   const [copperStops, setCopperStops] = useState<number[]>([1, 10, 9, 27, 1 + 32]);
@@ -127,6 +182,28 @@ export function useCartridge(onNotify?: (msg: string) => void) {
   const activeProjectIdRef = useRef(cartridge.id);
   activeProjectIdRef.current = cartridge.id;
   const hydratedRuntimeSigRef = useRef<string>('');
+  const latestProjectsRef = useRef<CraftCartridge[]>(projects);
+  latestProjectsRef.current = projects;
+  const latestCartridgeRef = useRef<CraftCartridge>(cartridge);
+  latestCartridgeRef.current = cartridge;
+  const onNotifyRef = useRef(onNotify);
+  onNotifyRef.current = onNotify;
+  const hasMountedPersistRef = useRef(false);
+  const hasPendingPersistRef = useRef(false);
+  const persistTimerRef = useRef<number | null>(null);
+
+  const flushPersistence = useCallback(() => {
+    if (persistTimerRef.current !== null) {
+      window.clearTimeout(persistTimerRef.current);
+      persistTimerRef.current = null;
+    }
+    if (!hasPendingPersistRef.current) return;
+    hasPendingPersistRef.current = false;
+    storageAdapter.saveLocalProjects(latestProjectsRef.current, (warnMsg) => {
+      onNotifyRef.current?.(warnMsg);
+    });
+    storageAdapter.saveLocalCartridge(latestCartridgeRef.current, { skipIdb: true });
+  }, []);
 
   const buildRuntimeHydrationSig = useCallback((target: CraftCartridge): string => {
     const startSid =
@@ -167,16 +244,42 @@ export function useCartridge(onNotify?: (msg: string) => void) {
     };
   }, []);
 
+  // Debounce heavy IndexedDB + localStorage persistence during rapid paint/tile/block edits
   useEffect(() => {
-    storageAdapter.saveLocalProjects(projects, (warnMsg) => {
-      onNotify?.(warnMsg);
-    });
-  }, [projects, onNotify]);
+    if (!hasMountedPersistRef.current) {
+      hasMountedPersistRef.current = true;
+      return;
+    }
+    hasPendingPersistRef.current = true;
+    if (persistTimerRef.current !== null) {
+      window.clearTimeout(persistTimerRef.current);
+    }
+    persistTimerRef.current = window.setTimeout(() => {
+      flushPersistence();
+    }, PERSIST_DEBOUNCE_MS);
+  }, [projects, cartridge, flushPersistence]);
 
+  // Keep active project pointer synced immediately (tiny single string)
   useEffect(() => {
     storageAdapter.saveActiveProjectId(cartridge.id);
-    storageAdapter.saveLocalCartridge(cartridge);
-  }, [cartridge]);
+  }, [cartridge.id]);
+
+  // Guarantee pending edits flush synchronously if the user closes/hides the tab
+  useEffect(() => {
+    const onPageHide = () => flushPersistence();
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        flushPersistence();
+      }
+    };
+    window.addEventListener('pagehide', onPageHide);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('pagehide', onPageHide);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      flushPersistence();
+    };
+  }, [flushPersistence]);
 
   const setCartridge = useCallback((action: SetStateAction<CraftCartridge>) => {
     setProjects((prevProjects) => {
@@ -514,7 +617,7 @@ export function useCartridge(onNotify?: (msg: string) => void) {
     (workspaces: Record<string, string>) => {
       const clean = sanitizeBlocklyWorkspaces(workspaces);
       setCartridge((prev) => {
-        if (JSON.stringify(prev.blocklyWorkspaces) === JSON.stringify(clean)) {
+        if (shallowStringRecordEqual(prev.blocklyWorkspaces, clean)) {
           return prev;
         }
         const next: CraftCartridge = {
@@ -538,6 +641,9 @@ export function useCartridge(onNotify?: (msg: string) => void) {
     (sceneId: string, tilemap: SceneTilemap | null) => {
       const clean = tilemap ? sanitizeSceneTilemap(tilemap) : null;
       setCartridge((prev) => {
+        if (sceneTilemapEqual(prev.tilemaps?.[sceneId], clean)) {
+          return prev;
+        }
         const nextMap: Record<string, SceneTilemap> = { ...(prev.tilemaps ?? {}) };
         if (clean) {
           nextMap[sceneId] = clean;
@@ -545,11 +651,6 @@ export function useCartridge(onNotify?: (msg: string) => void) {
           delete nextMap[sceneId];
         }
         const hasEntries = Object.keys(nextMap).length > 0;
-        if (
-          JSON.stringify(prev.tilemaps ?? {}) === JSON.stringify(nextMap)
-        ) {
-          return prev;
-        }
         const next: CraftCartridge = {
           ...prev,
           updatedAtMs: Date.now(),
@@ -911,6 +1012,7 @@ export function useCartridge(onNotify?: (msg: string) => void) {
     async (authorName?: string) => {
       try {
         const prepared = mergeCartridgeWithLocalBlockly(cartridge);
+        const { exportProjectAsStructuredZip } = await import('../pulsarZip');
         const { filename, fileCount } = await exportProjectAsStructuredZip(
           prepared,
           copperStops,
@@ -957,7 +1059,7 @@ export function useCartridge(onNotify?: (msg: string) => void) {
       try {
         const bytes = new Uint8Array(await file.arrayBuffer());
         const looksLikeZip =
-          file.name.toLowerCase().endsWith('.zip') || isZipBytes(bytes);
+          file.name.toLowerCase().endsWith('.zip') || hasZipMagicBytes(bytes);
 
         let parsed: {
           cartridge: CraftCartridge;
@@ -966,6 +1068,7 @@ export function useCartridge(onNotify?: (msg: string) => void) {
         } | null = null;
 
         if (looksLikeZip) {
+          const { importProjectFromStructuredZip } = await import('../pulsarZip');
           parsed = await importProjectFromStructuredZip(bytes, file.name);
         } else {
           const text = new TextDecoder('utf-8').decode(bytes);

@@ -142,7 +142,7 @@ export const STAGE_RESOLUTION_PRESETS: StageResolutionPreset[] = [
   { id: '640x360', modeCode: 'MODE 3', label: '640×360', tier: 'Hi-Res 16:9', width: 640, height: 360, ratio: '16:9' },
 ];
 
-const STORAGE_PREFIX = 'craft_os_project_props_v1_';
+const STORAGE_PREFIX = 'pulsar_project_props_v1_';
 
 export function createDefaultScene(index = 1, name?: string, bgColorIndex = 0): ProjectScene {
   return {

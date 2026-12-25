@@ -433,7 +433,7 @@ export function OsTopBar({
       <input
         ref={importInputRef}
         type="file"
-        accept=".zip,.pulsar.zip,.json,.craft.json,application/zip,application/json"
+        accept=".zip,.pulsar.zip,.json,.pulsar.json,application/zip,application/json"
         className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0];
