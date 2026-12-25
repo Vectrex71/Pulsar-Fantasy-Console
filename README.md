@@ -1,4 +1,5 @@
 # PULSAR
+<img width="2900" height="1207" alt="751414256-35f6a87e-8c90-47b8-9966-65a2a29ff7d3" src="https://github.com/user-attachments/assets/de0d1cb1-a69e-435a-94fa-5343413e350f" />
 
 A standalone 16-bit virtual home computer and creative tool workstation that runs entirely in the browser. Inspired by classic European home computers, PULSAR combines a windowed retro desktop with a pixel editor, visual scripting, live stage, audio tools, portable disk storage, and zero-login offline persistence.
 
