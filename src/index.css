@@ -1,0 +1,2570 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark-neumorph"], [data-theme="dark-neumorph"] *, [data-theme="hybrid-dark"], [data-theme="hybrid-dark"] *));
+
+/* ============================================================================
+   CRAFT OS — 16-Bit Pixel-Retro Hardware Workstation Theme System
+   Symbiosis of a real windowed Workstation OS (Desktop, Windows, Menus, Radio)
+   with crisp 0px pixel geometry, 2px charcoal outlines, tactile 16-bit bevels,
+   cooling louvers, and recessed hardware LEDs.
+   ============================================================================ */
+
+/* Dark Obsidian — Carbon 16-Bit Workstation Chassis & Cyber Cyan (Default) */
+:where(:root),
+[data-theme="dark-neumorph"] {
+  --scanline-line: 1px;
+  --scanline-gap: 2px;
+  --scanline-step: 3px;
+  --craft-bg: #10151e;
+  --craft-surface: #1b2230;
+  --craft-elevated: #273145;
+  --craft-topbar: #1e2636;
+  --craft-inset-bg: #151b26;
+
+  --craft-ink-border: #070a0f;
+  --craft-bevel-hi: #43536e;
+  --craft-bevel-lo: #0d121b;
+  --craft-shadow-dark: rgba(0, 0, 0, 0.56);
+  --craft-shadow-light: rgba(148, 175, 214, 0.14);
+
+  --craft-shadow-out:
+    inset 2px 2px 0 var(--craft-bevel-hi),
+    inset -2px -2px 0 var(--craft-bevel-lo),
+    5px 5px 0 rgba(0, 0, 0, 0.74),
+    0 0 0 1px rgba(148, 175, 214, 0.14);
+  --craft-shadow-out-focus:
+    inset 2px 2px 0 var(--craft-bevel-hi),
+    inset -2px -2px 0 var(--craft-bevel-lo),
+    7px 7px 0 rgba(0, 0, 0, 0.84),
+    0 0 0 1px rgba(148, 175, 214, 0.24);
+  --craft-shadow-sm:
+    inset 2px 2px 0 var(--craft-bevel-hi),
+    inset -2px -2px 0 var(--craft-bevel-lo);
+  --craft-shadow-in:
+    inset 2px 2px 0 var(--craft-bevel-lo),
+    inset -2px -2px 0 var(--craft-bevel-hi);
+  --craft-shadow-in-sm:
+    inset 2px 2px 0 var(--craft-bevel-lo),
+    inset -2px -2px 0 var(--craft-bevel-hi);
+
+  --craft-border: #070a0f;
+  --craft-divider: rgba(168, 189, 219, 0.18);
+  --craft-text: #eef3fa;
+  --craft-text-muted: #98a7be;
+  --craft-accent: #1c6ec7;
+  --craft-accent-bright: #53b0ff;
+  --craft-accent-ink: #60b8ff;
+  --craft-accent-soft: rgba(83, 176, 255, 0.18);
+  --craft-accent-border: #53b0ff;
+  --craft-select-bg: rgba(83, 176, 255, 0.24);
+  --craft-select-border: #53b0ff;
+  --craft-drop-bg: rgba(83, 176, 255, 0.28);
+  --craft-marquee-bg: rgba(83, 176, 255, 0.18);
+  --craft-marquee-border: #53b0ff;
+  --craft-success: #16a34a;
+  --craft-warning: #f59e0b;
+  --craft-danger: #ef4444;
+
+  --craft-radius-win: 0px;
+  --craft-radius-chrome: 4px;
+  --craft-radius-btn: 6px;
+  --craft-radius-panel: 8px;
+
+  --craft-dot-color: rgba(148, 175, 214, 0.22);
+  --craft-icon-label-bg: #1b2230;
+  --craft-icon-label-text: #eef3fa;
+
+  --craft-titlebar-active: #184e91;
+  --craft-titlebar-inactive: #2d3748;
+  --craft-titlebar-border: #070a0f;
+  --craft-titlebar-inactive-border: #1e2636;
+  --craft-titlebar-text: #f8fafc;
+
+  --craft-dock-bg: rgba(10, 14, 22, 0.54);
+  --craft-dock-border: #070a0f;
+  --craft-dock-shadow:
+    inset 2px 2px 0 rgba(0, 0, 0, 0.55),
+    inset -1px -1px 0 rgba(74, 92, 122, 0.25);
+
+  --craft-scroll-track: #151b26;
+  --craft-scroll-thumb: #3b4963;
+  --craft-scroll-thumb-hover: #536688;
+
+  --craft-vent-groove: #0c1018;
+  --craft-vent-shadow: #05070b;
+  --craft-vent-highlight: #3a4861;
+
+  --craft-fdd-chassis: #161a22;
+  --craft-fdd-face-top: #232833;
+  --craft-fdd-face-mid: #191d26;
+  --craft-fdd-face-bot: #12161e;
+  --craft-fdd-slot: #07090d;
+  --craft-fdd-slot-inner: #2a3342;
+  --craft-fdd-recess-top: #0c0f14;
+  --craft-fdd-recess-mid: #161b24;
+  --craft-fdd-recess-bot: #272d39;
+  --craft-fdd-btn-top: #353d4b;
+  --craft-fdd-btn-bot: #1d222c;
+  --craft-fdd-eject-ink: #94a3b8;
+  --craft-fdd-silk: #7b879b;
+  --craft-fdd-led-off: #4b1f24;
+  --craft-fdd-led-frame: #2e3543;
+
+  --craft-bay-screen-bg: #0f1826;
+  --craft-bay-screen-grid: #38bdf8;
+  --craft-bay-screen-trace: #38bdf8;
+  --craft-bay-screen-fill: rgba(56, 189, 248, 0.22);
+  --craft-bay-screen-text: #bae6fd;
+  --craft-vfd-checker: rgba(72, 202, 255, 0.44);
+  --craft-vfd-bar-lo: #0284c7;
+  --craft-vfd-bar-mid: #38bdf8;
+  --craft-vfd-bar-hi: #e0f2fe;
+  --craft-vfd-bar-idle: rgba(125, 211, 252, 0.42);
+}
+
+/* Pixel Studio Slate — Cool Brushed Workstation Chassis & Classic Cobalt */
+[data-theme="light-neumorph"] {
+  --craft-bg: #7f90a6;
+  --craft-surface: #b2becd;
+  --craft-elevated: #c8d2de;
+  --craft-topbar: #bcc7d5;
+  --craft-inset-bg: #a3b1c2;
+
+  --craft-ink-border: #19212e;
+  --craft-bevel-hi: #eaf0f7;
+  --craft-bevel-lo: #7a889c;
+  --craft-shadow-dark: rgba(25, 33, 46, 0.34);
+  --craft-shadow-light: rgba(240, 246, 252, 0.85);
+
+  --craft-shadow-out:
+    inset 2px 2px 0 var(--craft-bevel-hi),
+    inset -2px -2px 0 var(--craft-bevel-lo),
+    4px 4px 0 rgba(16, 22, 32, 0.38);
+  --craft-shadow-out-focus:
+    inset 2px 2px 0 var(--craft-bevel-hi),
+    inset -2px -2px 0 var(--craft-bevel-lo),
+    6px 6px 0 rgba(16, 22, 32, 0.48);
+  --craft-shadow-sm:
+    inset 2px 2px 0 var(--craft-bevel-hi),
+    inset -2px -2px 0 var(--craft-bevel-lo);
+  --craft-shadow-in:
+    inset 2px 2px 0 var(--craft-bevel-lo),
+    inset -2px -2px 0 var(--craft-bevel-hi);
+  --craft-shadow-in-sm:
+    inset 2px 2px 0 var(--craft-bevel-lo),
+    inset -2px -2px 0 var(--craft-bevel-hi);
+
+  --craft-border: #19212e;
+  --craft-divider: rgba(25, 33, 46, 0.28);
+  --craft-text: #131a26;
+  --craft-text-muted: #39485e;
+  --craft-accent: #0b60a4;
+  --craft-accent-bright: #1982d1;
+  --craft-accent-ink: #0b60a4;
+  --craft-accent-soft: rgba(11, 96, 164, 0.16);
+  --craft-accent-border: #0b60a4;
+  --craft-select-bg: rgba(11, 96, 164, 0.22);
+  --craft-select-border: #0b60a4;
+  --craft-drop-bg: rgba(25, 130, 209, 0.28);
+  --craft-marquee-bg: rgba(25, 130, 209, 0.18);
+  --craft-marquee-border: #0b60a4;
+  --craft-success: #15803d;
+  --craft-warning: #c2590a;
+  --craft-danger: #be1e2d;
+
+  --craft-radius-win: 0px;
+  --craft-radius-chrome: 4px;
+  --craft-radius-btn: 6px;
+  --craft-radius-panel: 8px;
+
+  --craft-dot-color: rgba(19, 26, 38, 0.26);
+  --craft-icon-label-bg: #d9e1eb;
+  --craft-icon-label-text: #131a26;
+
+  --craft-titlebar-active: #1f4f8a;
+  --craft-titlebar-inactive: #67778c;
+  --craft-titlebar-border: #19212e;
+  --craft-titlebar-inactive-border: #334155;
+  --craft-titlebar-text: #f8fafc;
+
+  --craft-dock-bg: rgba(24, 33, 48, 0.28);
+  --craft-dock-border: #19212e;
+  --craft-dock-shadow:
+    inset 2px 2px 0 rgba(16, 22, 32, 0.34),
+    inset -1px -1px 0 rgba(235, 243, 252, 0.35);
+
+  --craft-scroll-track: #9aa7b8;
+  --craft-scroll-thumb: #607087;
+  --craft-scroll-thumb-hover: #3d4d63;
+
+  --craft-vent-groove: #5b697d;
+  --craft-vent-shadow: #222c3c;
+  --craft-vent-highlight: #e8eff8;
+
+  --craft-fdd-chassis: #9aa7b8;
+  --craft-fdd-face-top: #d2dce8;
+  --craft-fdd-face-mid: #bac6d6;
+  --craft-fdd-face-bot: #9eabbd;
+  --craft-fdd-slot: #141b26;
+  --craft-fdd-slot-inner: #253142;
+  --craft-fdd-recess-top: #748398;
+  --craft-fdd-recess-mid: #97a5b8;
+  --craft-fdd-recess-bot: #cbd6e4;
+  --craft-fdd-btn-top: #dce5f0;
+  --craft-fdd-btn-bot: #9aa8ba;
+  --craft-fdd-eject-ink: #2c3a4f;
+  --craft-fdd-silk: #334155;
+  --craft-fdd-led-off: #5b252a;
+  --craft-fdd-led-frame: #526075;
+
+  --craft-bay-screen-bg: #121e30;
+  --craft-bay-screen-grid: #60a5fa;
+  --craft-bay-screen-trace: #60a5fa;
+  --craft-bay-screen-fill: rgba(96, 165, 250, 0.24);
+  --craft-bay-screen-text: #dbeafe;
+  --craft-vfd-checker: rgba(96, 165, 250, 0.42);
+  --craft-vfd-bar-lo: #1d4ed8;
+  --craft-vfd-bar-mid: #60a5fa;
+  --craft-vfd-bar-hi: #eff6ff;
+  --craft-vfd-bar-idle: rgba(147, 197, 253, 0.44);
+}
+
+/* Retro Beige '87 — Warm 16-Bit Home Computer Putty Chassis, Signal Orange & Cobalt */
+[data-theme="retro-beige"] {
+  --craft-bg: #a99f89;
+  --craft-surface: #cfc6b1;
+  --craft-elevated: #dfd7c4;
+  --craft-topbar: #d6ceba;
+  --craft-inset-bg: #bfb69f;
+
+  --craft-ink-border: #221c15;
+  --craft-bevel-hi: #f7f2e4;
+  --craft-bevel-lo: #948972;
+  --craft-shadow-dark: rgba(34, 28, 21, 0.38);
+  --craft-shadow-light: rgba(248, 243, 229, 0.88);
+
+  --craft-shadow-out:
+    inset 2px 2px 0 var(--craft-bevel-hi),
+    inset -2px -2px 0 var(--craft-bevel-lo),
+    4px 4px 0 rgba(28, 22, 16, 0.42);
+  --craft-shadow-out-focus:
+    inset 2px 2px 0 var(--craft-bevel-hi),
+    inset -2px -2px 0 var(--craft-bevel-lo),
+    6px 6px 0 rgba(28, 22, 16, 0.52);
+  --craft-shadow-sm:
+    inset 2px 2px 0 var(--craft-bevel-hi),
+    inset -2px -2px 0 var(--craft-bevel-lo);
+  --craft-shadow-in:
+    inset 2px 2px 0 var(--craft-bevel-lo),
+    inset -2px -2px 0 var(--craft-bevel-hi);
+  --craft-shadow-in-sm:
+    inset 2px 2px 0 var(--craft-bevel-lo),
+    inset -2px -2px 0 var(--craft-bevel-hi);
+
+  --craft-border: #221c15;
+  --craft-divider: rgba(34, 28, 21, 0.28);
+  --craft-text: #1f1913;
+  --craft-text-muted: #524739;
+  --craft-accent: #d95d11;
+  --craft-accent-bright: #f2741f;
+  --craft-accent-ink: #c74f08;
+  --craft-accent-soft: rgba(217, 93, 17, 0.18);
+  --craft-accent-border: #d95d11;
+  --craft-select-bg: rgba(217, 93, 17, 0.22);
+  --craft-select-border: #d95d11;
+  --craft-drop-bg: rgba(242, 116, 31, 0.28);
+  --craft-marquee-bg: rgba(242, 116, 31, 0.18);
+  --craft-marquee-border: #d95d11;
+  --craft-success: #1f7a3e;
+  --craft-warning: #c8640e;
+  --craft-danger: #c02828;
+
+  --craft-radius-win: 0px;
+  --craft-radius-chrome: 4px;
+  --craft-radius-btn: 6px;
+  --craft-radius-panel: 8px;
+
+  --craft-dot-color: rgba(34, 28, 21, 0.26);
+  --craft-icon-label-bg: #ebe4d3;
+  --craft-icon-label-text: #1f1913;
+
+  --craft-titlebar-active: #2052a8;
+  --craft-titlebar-inactive: #7f7664;
+  --craft-titlebar-border: #221c15;
+  --craft-titlebar-inactive-border: #4a4337;
+  --craft-titlebar-text: #fcf8ee;
+
+  --craft-dock-bg: rgba(38, 31, 22, 0.28);
+  --craft-dock-border: #221c15;
+  --craft-dock-shadow:
+    inset 2px 2px 0 rgba(28, 22, 16, 0.38),
+    inset -1px -1px 0 rgba(247, 242, 228, 0.36);
+
+  --craft-scroll-track: #b8ae97;
+  --craft-scroll-thumb: #7b715e;
+  --craft-scroll-thumb-hover: #534b3d;
+
+  --craft-vent-groove: #6e6452;
+  --craft-vent-shadow: #2b241a;
+  --craft-vent-highlight: #f7f2e4;
+
+  --craft-fdd-chassis: #bfb49c;
+  --craft-fdd-face-top: #ebe3cf;
+  --craft-fdd-face-mid: #d8ceba;
+  --craft-fdd-face-bot: #beb39b;
+  --craft-fdd-slot: #211a12;
+  --craft-fdd-slot-inner: #382c20;
+  --craft-fdd-recess-top: #857964;
+  --craft-fdd-recess-mid: #a69a82;
+  --craft-fdd-recess-bot: #e7decb;
+  --craft-fdd-btn-top: #f0e9d7;
+  --craft-fdd-btn-bot: #b4a991;
+  --craft-fdd-eject-ink: #403428;
+  --craft-fdd-silk: #4e4132;
+  --craft-fdd-led-off: #5e291d;
+  --craft-fdd-led-frame: #6c604c;
+
+  --craft-bay-screen-bg: #1b1610;
+  --craft-bay-screen-grid: #f59e0b;
+  --craft-bay-screen-trace: #fbbf24;
+  --craft-bay-screen-fill: rgba(245, 158, 11, 0.24);
+  --craft-bay-screen-text: #fef3c7;
+  --craft-vfd-checker: rgba(245, 158, 11, 0.38);
+  --craft-vfd-bar-lo: #c2410c;
+  --craft-vfd-bar-mid: #f59e0b;
+  --craft-vfd-bar-hi: #fef3c7;
+  --craft-vfd-bar-idle: rgba(251, 191, 36, 0.42);
+}
+
+/* Slab Dark — Amiga 500 Ribs & Vents meets Warm Charcoal Neobrutalist Clarity */
+[data-theme="hybrid-dark"] {
+  --craft-bg: #161614;
+  --craft-surface: #1c1b18;
+  --craft-elevated: #242320;
+  --craft-topbar: #1f1e1b;
+  --craft-inset-bg: #141311;
+
+  --craft-ink-border: #0a0a09;
+  --craft-bevel-hi: #3a3731;
+  --craft-bevel-lo: #11100e;
+  --craft-shadow-dark: rgba(0, 0, 0, 0.62);
+  --craft-shadow-light: rgba(242, 239, 233, 0.08);
+
+  --craft-shadow-out:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    4px 4px 0 #080807;
+  --craft-shadow-out-focus:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    6px 6px 0 #060605;
+  --craft-shadow-sm:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    2px 2px 0 #0a0a09;
+  --craft-shadow-in:
+    inset 0 2px 0 rgba(0, 0, 0, 0.35);
+  --craft-shadow-in-sm:
+    inset 0 1px 0 rgba(0, 0, 0, 0.35);
+
+  --craft-border: #0a0a09;
+  --craft-divider: rgba(242, 239, 233, 0.14);
+  --craft-text: #f2efe9;
+  --craft-text-muted: #a8a29a;
+  --craft-accent: #b3541c;
+  --craft-accent-bright: #f5d76e;
+  --craft-accent-ink: #f5d76e;
+  --craft-accent-soft: rgba(245, 215, 110, 0.16);
+  --craft-accent-border: #e5be54;
+  --craft-select-bg: rgba(245, 215, 110, 0.2);
+  --craft-select-border: #e5be54;
+  --craft-drop-bg: rgba(245, 215, 110, 0.24);
+  --craft-marquee-bg: rgba(245, 215, 110, 0.14);
+  --craft-marquee-border: #e5be54;
+  --craft-success: #1f7a56;
+  --craft-warning: #a85b12;
+  --craft-danger: #b93832;
+
+  --craft-radius-win: 2px;
+  --craft-radius-chrome: 4px;
+  --craft-radius-btn: 6px;
+  --craft-radius-panel: 8px;
+
+  --craft-dot-color: rgba(242, 239, 233, 0.16);
+  --craft-icon-label-bg: #242320;
+  --craft-icon-label-text: #f2efe9;
+
+  --craft-titlebar-active: #3a342b;
+  --craft-titlebar-inactive: #2d2b26;
+  --craft-titlebar-border: #0a0a09;
+  --craft-titlebar-inactive-border: #242320;
+  --craft-titlebar-text: #f5f1e8;
+
+  --craft-dock-bg: rgba(10, 10, 9, 0.45);
+  --craft-dock-border: #0a0a09;
+  --craft-dock-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.45);
+
+  --craft-scroll-track: #181715;
+  --craft-scroll-thumb: #45423b;
+  --craft-scroll-thumb-hover: #5e5a51;
+
+  --craft-vent-groove: #0e0e0c;
+  --craft-vent-shadow: #050504;
+  --craft-vent-highlight: #3a3731;
+
+  --craft-fdd-chassis: #181715;
+  --craft-fdd-face-top: #2a2824;
+  --craft-fdd-face-mid: #1f1e1b;
+  --craft-fdd-face-bot: #161513;
+  --craft-fdd-slot: #090908;
+  --craft-fdd-slot-inner: #34312b;
+  --craft-fdd-recess-top: #0f0f0d;
+  --craft-fdd-recess-mid: #1c1b18;
+  --craft-fdd-recess-bot: #2e2c27;
+  --craft-fdd-btn-top: #38352f;
+  --craft-fdd-btn-bot: #22201c;
+  --craft-fdd-eject-ink: #b8b1a6;
+  --craft-fdd-silk: #8f897e;
+  --craft-fdd-led-off: #542824;
+  --craft-fdd-led-frame: #36332d;
+
+  --craft-bay-screen-bg: #12110f;
+  --craft-bay-screen-grid: #f5d76e;
+  --craft-bay-screen-trace: #7ce0b8;
+  --craft-bay-screen-fill: rgba(124, 224, 184, 0.2);
+  --craft-bay-screen-text: #f2efe9;
+  --craft-vfd-checker: rgba(245, 215, 110, 0.34);
+  --craft-vfd-bar-lo: #f28b82;
+  --craft-vfd-bar-mid: #f5d76e;
+  --craft-vfd-bar-hi: #f2efe9;
+  --craft-vfd-bar-idle: rgba(245, 215, 110, 0.34);
+}
+
+/* Slab Cream — Amiga 500 Ribs & Vents meets Warm Sunlit Linen Neobrutalism */
+[data-theme="hybrid-cream"] {
+  --craft-bg: #efe5ca;
+  --craft-surface: #f2ece0;
+  --craft-elevated: #faf6ec;
+  --craft-topbar: #eae2d0;
+  --craft-inset-bg: #ebe4d2;
+
+  --craft-ink-border: #1a1a1a;
+  --craft-bevel-hi: #fffdf7;
+  --craft-bevel-lo: #c9bfa6;
+  --craft-shadow-dark: rgba(26, 26, 26, 0.22);
+  --craft-shadow-light: rgba(255, 253, 247, 0.9);
+
+  --craft-shadow-out:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    4px 4px 0 #1a1a1a;
+  --craft-shadow-out-focus:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    6px 6px 0 #1a1a1a;
+  --craft-shadow-sm:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    2px 2px 0 #1a1a1a;
+  --craft-shadow-in:
+    inset 0 2px 0 rgba(26, 26, 26, 0.08);
+  --craft-shadow-in-sm:
+    inset 0 1px 0 rgba(26, 26, 26, 0.08);
+
+  --craft-border: #1a1a1a;
+  --craft-divider: rgba(26, 26, 26, 0.16);
+  --craft-text: #1a1a1a;
+  --craft-text-muted: #5c5549;
+  --craft-accent: #b85b12;
+  --craft-accent-bright: #e07b18;
+  --craft-accent-ink: #9c4d0c;
+  --craft-accent-soft: rgba(247, 217, 105, 0.34);
+  --craft-accent-border: #1a1a1a;
+  --craft-select-bg: rgba(247, 217, 105, 0.48);
+  --craft-select-border: #1a1a1a;
+  --craft-drop-bg: rgba(124, 224, 184, 0.36);
+  --craft-marquee-bg: rgba(247, 217, 105, 0.24);
+  --craft-marquee-border: #1a1a1a;
+  --craft-success: #0f766e;
+  --craft-warning: #a1520a;
+  --craft-danger: #b91c1c;
+
+  --craft-radius-win: 2px;
+  --craft-radius-chrome: 4px;
+  --craft-radius-btn: 6px;
+  --craft-radius-panel: 8px;
+
+  --craft-dot-color: rgba(26, 26, 26, 0.18);
+  --craft-icon-label-bg: #faf6ec;
+  --craft-icon-label-text: #1a1a1a;
+
+  --craft-titlebar-active: #2e2922;
+  --craft-titlebar-inactive: #c9c0aa;
+  --craft-titlebar-border: #1a1a1a;
+  --craft-titlebar-inactive-border: #6f685a;
+  --craft-titlebar-text: #faf6ec;
+
+  --craft-dock-bg: rgba(26, 26, 26, 0.1);
+  --craft-dock-border: #1a1a1a;
+  --craft-dock-shadow: inset 0 2px 0 rgba(26, 26, 26, 0.12);
+
+  --craft-scroll-track: #e6dec9;
+  --craft-scroll-thumb: #9e9581;
+  --craft-scroll-thumb-hover: #6c6555;
+
+  --craft-vent-groove: #5e584b;
+  --craft-vent-shadow: #1a1a1a;
+  --craft-vent-highlight: #fffdf7;
+
+  --craft-fdd-chassis: #d6ceba;
+  --craft-fdd-face-top: #f7f2e6;
+  --craft-fdd-face-mid: #e6decb;
+  --craft-fdd-face-bot: #d4cab4;
+  --craft-fdd-slot: #1a1a1a;
+  --craft-fdd-slot-inner: #3b3730;
+  --craft-fdd-recess-top: #a69d88;
+  --craft-fdd-recess-mid: #c9c0aa;
+  --craft-fdd-recess-bot: #faf6ec;
+  --craft-fdd-btn-top: #fffdf7;
+  --craft-fdd-btn-bot: #cfc6b0;
+  --craft-fdd-eject-ink: #1a1a1a;
+  --craft-fdd-silk: #453f35;
+  --craft-fdd-led-off: #7a3e38;
+  --craft-fdd-led-frame: #6e6656;
+
+  --craft-bay-screen-bg: #1e1c18;
+  --craft-bay-screen-grid: #f7d969;
+  --craft-bay-screen-trace: #7ce0b8;
+  --craft-bay-screen-fill: rgba(124, 224, 184, 0.22);
+  --craft-bay-screen-text: #faf6ec;
+  --craft-vfd-checker: rgba(247, 217, 105, 0.36);
+  --craft-vfd-bar-lo: #f48b80;
+  --craft-vfd-bar-mid: #f7d969;
+  --craft-vfd-bar-hi: #7ce0b8;
+  --craft-vfd-bar-idle: rgba(247, 217, 105, 0.4);
+}
+
+/* Slab Sage — Amiga 500 Ribs & Vents meets Calm Botanical Matcha Linen */
+[data-theme="hybrid-sage"] {
+  --craft-bg: #cad6c4;
+  --craft-surface: #e4ebe0;
+  --craft-elevated: #f1f5ec;
+  --craft-topbar: #dde5d8;
+  --craft-inset-bg: #d5dfd0;
+
+  --craft-ink-border: #1c241d;
+  --craft-bevel-hi: #f8fbf4;
+  --craft-bevel-lo: #aebca7;
+  --craft-shadow-dark: rgba(28, 36, 29, 0.24);
+  --craft-shadow-light: rgba(248, 251, 244, 0.9);
+
+  --craft-shadow-out:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    4px 4px 0 #1c241d;
+  --craft-shadow-out-focus:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    6px 6px 0 #1c241d;
+  --craft-shadow-sm:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    2px 2px 0 #1c241d;
+  --craft-shadow-in:
+    inset 0 2px 0 rgba(28, 36, 29, 0.08);
+  --craft-shadow-in-sm:
+    inset 0 1px 0 rgba(28, 36, 29, 0.08);
+
+  --craft-border: #1c241d;
+  --craft-divider: rgba(28, 36, 29, 0.16);
+  --craft-text: #1c241d;
+  --craft-text-muted: #4b594c;
+  --craft-accent: #2f6b4f;
+  --craft-accent-bright: #52a37a;
+  --craft-accent-ink: #1f5139;
+  --craft-accent-soft: rgba(47, 107, 79, 0.16);
+  --craft-accent-border: #1c241d;
+  --craft-select-bg: rgba(183, 228, 168, 0.5);
+  --craft-select-border: #1c241d;
+  --craft-drop-bg: rgba(138, 216, 206, 0.4);
+  --craft-marquee-bg: rgba(183, 228, 168, 0.28);
+  --craft-marquee-border: #1c241d;
+  --craft-success: #256e4d;
+  --craft-warning: #a86412;
+  --craft-danger: #b23a36;
+
+  --craft-radius-win: 2px;
+  --craft-radius-chrome: 4px;
+  --craft-radius-btn: 6px;
+  --craft-radius-panel: 8px;
+
+  --craft-dot-color: rgba(28, 36, 29, 0.16);
+  --craft-icon-label-bg: #f1f5ec;
+  --craft-icon-label-text: #1c241d;
+
+  --craft-titlebar-active: #27382c;
+  --craft-titlebar-inactive: #b8c7b1;
+  --craft-titlebar-border: #1c241d;
+  --craft-titlebar-inactive-border: #5a6c59;
+  --craft-titlebar-text: #f1f5ec;
+
+  --craft-dock-bg: rgba(28, 36, 29, 0.1);
+  --craft-dock-border: #1c241d;
+  --craft-dock-shadow: inset 0 2px 0 rgba(28, 36, 29, 0.12);
+
+  --craft-scroll-track: #d7e0d2;
+  --craft-scroll-thumb: #8b9d86;
+  --craft-scroll-thumb-hover: #5d6f59;
+
+  --craft-vent-groove: #4c594c;
+  --craft-vent-shadow: #1c241d;
+  --craft-vent-highlight: #f8fbf4;
+
+  --craft-fdd-chassis: #c3d0bc;
+  --craft-fdd-face-top: #ebf1e6;
+  --craft-fdd-face-mid: #d7e1d1;
+  --craft-fdd-face-bot: #c1ceb9;
+  --craft-fdd-slot: #1c241d;
+  --craft-fdd-slot-inner: #344036;
+  --craft-fdd-recess-top: #92a28b;
+  --craft-fdd-recess-mid: #b6c5ae;
+  --craft-fdd-recess-bot: #f1f5ec;
+  --craft-fdd-btn-top: #f8fbf4;
+  --craft-fdd-btn-bot: #bac9b2;
+  --craft-fdd-eject-ink: #1c241d;
+  --craft-fdd-silk: #3e4d3f;
+  --craft-fdd-led-off: #6f3b36;
+  --craft-fdd-led-frame: #5d6d5a;
+
+  --craft-bay-screen-bg: #172019;
+  --craft-bay-screen-grid: #8ad8ce;
+  --craft-bay-screen-trace: #b7e4a8;
+  --craft-bay-screen-fill: rgba(183, 228, 168, 0.22);
+  --craft-bay-screen-text: #f1f5ec;
+  --craft-vfd-checker: rgba(183, 228, 168, 0.34);
+  --craft-vfd-bar-lo: #f2ca85;
+  --craft-vfd-bar-mid: #b7e4a8;
+  --craft-vfd-bar-hi: #8ad8ce;
+  --craft-vfd-bar-idle: rgba(183, 228, 168, 0.38);
+}
+
+/* Sculpted 16-Bit Square Hardware Cooling Louvers (Kühlrippen) */
+.craft-vent-slat {
+  height: 3px;
+  border-radius: 0px;
+  background-color: var(--craft-vent-groove);
+  box-shadow:
+    inset 0 1px 0 var(--craft-vent-shadow),
+    0 1px 0 var(--craft-vent-highlight);
+}
+
+/* Amiga 500 segmented ventilation cutouts on the right top-bar louvers */
+.craft-vent-slat-slotted {
+  position: relative;
+}
+
+.craft-vent-slat-slotted::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: min(304px, calc(100% - 14px));
+  background-image: linear-gradient(
+    90deg,
+    #090d14 0px,
+    #090d14 44px,
+    var(--craft-topbar) 44px,
+    var(--craft-topbar) 52px,
+    #090d14 52px,
+    #090d14 96px,
+    var(--craft-topbar) 96px,
+    var(--craft-topbar) 104px,
+    #090d14 104px,
+    #090d14 148px,
+    var(--craft-topbar) 148px,
+    var(--craft-topbar) 156px,
+    #090d14 156px,
+    #090d14 200px,
+    var(--craft-topbar) 200px,
+    var(--craft-topbar) 208px,
+    #090d14 208px,
+    #090d14 252px,
+    var(--craft-topbar) 252px,
+    var(--craft-topbar) 260px,
+    #090d14 260px,
+    #090d14 100%
+  );
+  background-repeat: no-repeat;
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.65);
+}
+
+/* Stretch the rightmost dark cutout to each row's stepped tip while keeping all 5 bridges aligned */
+.craft-vent-slat-slotted:nth-child(1)::after {
+  width: min(336px, calc(100% - 14px));
+}
+
+.craft-vent-slat-slotted:nth-child(2)::after {
+  width: min(328px, calc(100% - 14px));
+}
+
+.craft-vent-slat-slotted:nth-child(3)::after {
+  width: min(320px, calc(100% - 14px));
+}
+
+.craft-vent-slat-slotted:nth-child(4)::after {
+  width: min(312px, calc(100% - 14px));
+}
+
+.craft-vent-slat-slotted:nth-child(5)::after {
+  width: min(304px, calc(100% - 14px));
+}
+
+/* Raised 3D 16-Bit Square Hardware LEDs (PWR Green / FDD Red-Orange) matching topbar buttons */
+.craft-led-housing {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 6px;
+  background-color: var(--craft-elevated);
+  border: 2px solid var(--craft-ink-border);
+  border-radius: 0px;
+  box-shadow: var(--craft-shadow-sm);
+}
+
+.craft-led-lens {
+  position: relative;
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 0px;
+  border: 2px solid #12151c;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.55);
+}
+
+.craft-led-green {
+  background-color: #22c55e;
+  box-shadow: inset 2px 2px 0 #bbf7d0;
+}
+
+.craft-led-red-on {
+  background-color: #ef4444;
+  box-shadow: inset 2px 2px 0 #fecaca;
+}
+
+.craft-led-red-idle {
+  background-color: #6b252a;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.18);
+}
+
+.craft-led-orange-on {
+  background-color: #f97316;
+  box-shadow: inset 2px 2px 0 #fed7aa;
+}
+
+/* Amiga 500-inspired Vertical Ribbed Window Titlebars */
+.craft-titlebar-active {
+  background-color: var(--craft-titlebar-active);
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      var(--craft-ink-border) 0px,
+      var(--craft-ink-border) 5px,
+      transparent 5px,
+      transparent 12px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 5px,
+      rgba(255, 255, 255, 0.30) 5px,
+      rgba(255, 255, 255, 0.30) 12px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.42) 0px,
+      rgba(0, 0, 0, 0.42) 1px,
+      rgba(0, 0, 0, 0.28) 1px,
+      rgba(0, 0, 0, 0.28) 4px,
+      rgba(0, 0, 0, 0.36) 4px,
+      rgba(0, 0, 0, 0.36) 5px,
+      rgba(255, 255, 255, 0.24) 5px,
+      rgba(255, 255, 255, 0.24) 6px,
+      transparent 6px,
+      transparent 12px
+    );
+  background-size: 100% 4px, 100% 2px, 100% 100%;
+  background-position: 0 0, 0 0, 0 0;
+  background-repeat: no-repeat;
+  border-bottom: 2px solid var(--craft-ink-border);
+  color: var(--craft-titlebar-text);
+  box-shadow: none;
+}
+
+.craft-titlebar-inactive {
+  background-color: var(--craft-titlebar-inactive);
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      var(--craft-ink-border) 0px,
+      var(--craft-ink-border) 5px,
+      transparent 5px,
+      transparent 12px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 5px,
+      rgba(255, 255, 255, 0.18) 5px,
+      rgba(255, 255, 255, 0.18) 12px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.30) 0px,
+      rgba(0, 0, 0, 0.30) 1px,
+      rgba(0, 0, 0, 0.20) 1px,
+      rgba(0, 0, 0, 0.20) 4px,
+      rgba(0, 0, 0, 0.26) 4px,
+      rgba(0, 0, 0, 0.26) 5px,
+      rgba(255, 255, 255, 0.14) 5px,
+      rgba(255, 255, 255, 0.14) 6px,
+      transparent 6px,
+      transparent 12px
+    );
+  background-size: 100% 4px, 100% 2px, 100% 100%;
+  background-position: 0 0, 0 0, 0 0;
+  background-repeat: no-repeat;
+  border-bottom: 2px solid var(--craft-ink-border);
+  color: var(--craft-text);
+  box-shadow: none;
+}
+
+/* Crisp Square Pixel Window Gadgets (Minimize, Zoom, Close) */
+.craft-titlebar-btn {
+  background-color: var(--craft-elevated);
+  border: 2px solid var(--craft-ink-border);
+  border-radius: 3px;
+  color: var(--craft-text);
+  box-shadow:
+    inset 2px 2px 0 var(--craft-bevel-hi),
+    inset -2px -2px 0 var(--craft-bevel-lo);
+  transition: background-color 110ms ease, color 110ms ease, transform 90ms ease;
+}
+
+.craft-titlebar-btn:hover {
+  background-color: var(--craft-bevel-hi);
+}
+
+.craft-titlebar-btn:active {
+  box-shadow:
+    inset 2px 2px 0 var(--craft-bevel-lo),
+    inset -2px -2px 0 var(--craft-bevel-hi);
+  transform: translate(1px, 1px);
+}
+
+.craft-titlebar-btn-light {
+  background-color: #f4f7fb;
+  border: 2px solid var(--craft-ink-border);
+  border-radius: 3px;
+  color: #18202c;
+  box-shadow:
+    inset 2px 2px 0 #ffffff,
+    inset -2px -2px 0 #94a3b8;
+  transition: background-color 110ms ease, color 110ms ease, transform 90ms ease;
+}
+
+.craft-titlebar-btn-light:hover {
+  background-color: #ffffff;
+}
+
+.craft-titlebar-btn-light:active {
+  box-shadow:
+    inset 2px 2px 0 #94a3b8,
+    inset -2px -2px 0 #ffffff;
+  transform: translate(1px, 1px);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  background-color: var(--craft-bg);
+  color: var(--craft-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.font-pixel {
+  font-family: "Silkscreen", "Pixelify Sans", monospace;
+  letter-spacing: 0.01em;
+}
+
+.font-crt {
+  font-family: "VT323", "Pixelify Sans", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-tech {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.font-tracker-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Unified 16-Bit Pixel Typography inside the OS Workspace (keeps landing page & root rem scale untouched) */
+[data-theme] {
+  font-family: "Pixelify Sans", "Silkscreen", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-theme]:not(html) {
+  font-size: 13px;
+}
+
+:where([data-theme] button, [data-theme] input, [data-theme] select, [data-theme] textarea) {
+  font-family: inherit;
+}
+
+[data-theme] pre,
+[data-theme] code,
+[data-theme] .font-tracker-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-theme] .font-mono-tech {
+  font-family: "Pixelify Sans", "Silkscreen", monospace;
+  letter-spacing: 0.015em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lift tiny thin body/label text inside the OS for crisp readability over scanlines */
+[data-theme] .text-\[8px\]:not(.font-pixel):not(.font-tracker-mono),
+[data-theme] .text-\[8\.5px\]:not(.font-pixel):not(.font-tracker-mono),
+[data-theme] .text-\[9px\]:not(.font-pixel):not(.font-tracker-mono),
+[data-theme] .text-\[9\.5px\]:not(.font-pixel):not(.font-tracker-mono) {
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+[data-theme] .text-\[10px\]:not(.font-pixel):not(.font-tracker-mono),
+[data-theme] .text-\[10\.5px\]:not(.font-pixel):not(.font-tracker-mono) {
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+[data-theme] .text-\[11px\]:not(.font-pixel):not(.font-tracker-mono) {
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+[data-theme] .text-\[12px\]:not(.font-pixel):not(.font-tracker-mono),
+[data-theme] .text-xs:not(.font-pixel):not(.font-tracker-mono) {
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+/* Proportional floor for Silkscreen chrome/labels so headings stay balanced next to Pixelify Sans */
+[data-theme] .font-pixel.text-\[7px\],
+[data-theme] .font-pixel.text-\[7\.5px\],
+[data-theme] .font-pixel.text-\[8px\],
+[data-theme] .font-pixel.text-\[8\.5px\] {
+  font-size: 9px;
+  line-height: 1.15;
+}
+
+[data-theme] .font-pixel.text-\[9px\],
+[data-theme] .font-pixel.text-\[9\.5px\] {
+  font-size: 9.5px;
+  line-height: 1.2;
+}
+
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Tactile 16-Bit Pixel-Hardware Window & Control Primitives (theme-controlled radius & shadows) */
+.neu-window {
+  background-color: var(--craft-elevated);
+  border: 2px solid var(--craft-ink-border);
+  border-radius: var(--craft-radius-win);
+  box-shadow: var(--craft-shadow-out);
+  color: var(--craft-text);
+}
+
+.neu-window-focused {
+  box-shadow: var(--craft-shadow-out-focus);
+}
+
+.neu-bar {
+  background-color: var(--craft-topbar);
+  background-image:
+    linear-gradient(45deg, rgba(0, 0, 0, 0.055) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(0, 0, 0, 0.055) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.035) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.035) 75%);
+  background-size: 4px 4px;
+  background-position: 0 0, 0 2px, 2px -2px, -2px 0;
+  border-color: var(--craft-ink-border);
+  box-shadow:
+    inset 0 2px 0 var(--craft-bevel-hi),
+    inset 0 -2px 0 var(--craft-bevel-lo);
+  --craft-bar-bevel-hi: var(--craft-bevel-hi);
+  color: var(--craft-text);
+}
+
+button:focus {
+  outline: none;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--craft-accent);
+  outline-offset: 1px;
+}
+
+.neu-btn {
+  background-color: var(--craft-elevated);
+  border: 1px solid color-mix(in srgb, var(--craft-ink-border) 68%, transparent);
+  border-radius: var(--craft-radius-btn);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--craft-bevel-hi) 75%, transparent),
+    0 1px 0 rgba(0, 0, 0, 0.16);
+  color: var(--craft-text);
+  transition:
+    color 110ms ease,
+    background-color 110ms ease,
+    border-color 110ms ease,
+    box-shadow 90ms ease;
+}
+
+.neu-btn:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--craft-elevated) 72%, var(--craft-bevel-hi) 28%);
+  border-color: var(--craft-ink-border);
+  color: var(--craft-accent-ink);
+}
+
+.neu-btn:active:not(:disabled),
+.neu-btn-active {
+  background-color: var(--craft-surface);
+  border: 1px solid var(--craft-accent-border);
+  border-radius: var(--craft-radius-btn);
+  box-shadow:
+    inset 0 1px 2px color-mix(in srgb, var(--craft-bevel-lo) 58%, transparent);
+  color: var(--craft-accent-ink);
+}
+
+.neu-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+footer .neu-btn,
+footer .neu-btn-active {
+  border-radius: var(--craft-radius-chrome);
+}
+
+/* Taskbar keycaps — Family 1 (Shell Chrome): unified 4px radius & crisp 1px border matching the top bar */
+.craft-taskbar-btn {
+  background-color: color-mix(in srgb, var(--craft-elevated) 84%, var(--craft-accent) 6%);
+  border: 1px solid color-mix(in srgb, var(--craft-ink-border) 55%, transparent);
+  border-radius: var(--craft-radius-chrome);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--craft-bevel-hi) 74%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--craft-bevel-lo) 42%, transparent),
+    0 1px 0 rgba(0, 0, 0, 0.2);
+  color: var(--craft-text);
+  transition:
+    color 110ms ease,
+    background-color 110ms ease,
+    border-color 110ms ease,
+    box-shadow 90ms ease;
+}
+
+.craft-taskbar-btn:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--craft-elevated) 70%, var(--craft-accent) 14%);
+  border-color: var(--craft-ink-border);
+  color: var(--craft-text);
+}
+
+.craft-taskbar-btn:active:not(:disabled),
+.craft-taskbar-btn-active {
+  background-color: color-mix(in srgb, var(--craft-surface) 88%, var(--craft-inset-bg) 12%);
+  border: 1px solid var(--craft-ink-border);
+  border-radius: var(--craft-radius-chrome);
+  box-shadow:
+    inset 0 1px 2px color-mix(in srgb, var(--craft-bevel-lo) 68%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--craft-bevel-hi) 40%, transparent);
+  color: var(--craft-text);
+  padding-top: 1px;
+}
+
+.craft-taskbar-btn-active:hover:not(:disabled) {
+  background-color: var(--craft-surface);
+  color: var(--craft-text);
+}
+
+.neu-inset {
+  background-color: var(--craft-surface);
+  border: 1px solid color-mix(in srgb, var(--craft-ink-border) 68%, transparent);
+  border-radius: var(--craft-radius-panel);
+  box-shadow:
+    inset 1px 1px 0 color-mix(in srgb, var(--craft-bevel-lo) 65%, transparent),
+    inset -1px -1px 0 color-mix(in srgb, var(--craft-bevel-hi) 40%, transparent);
+}
+
+/* Slab Hybrid Polish: cleaner flat pastel-friendly ribs, subtle bar sheen & active highlight */
+[data-theme="hybrid-dark"] .craft-titlebar-active,
+[data-theme="hybrid-cream"] .craft-titlebar-active,
+[data-theme="hybrid-sage"] .craft-titlebar-active {
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(20, 20, 18, 0.42) 0px,
+      rgba(20, 20, 18, 0.42) 5px,
+      transparent 5px,
+      transparent 12px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 5px,
+      rgba(255, 255, 255, 0.32) 5px,
+      rgba(255, 255, 255, 0.32) 12px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.14) 0px,
+      rgba(0, 0, 0, 0.14) 1px,
+      rgba(0, 0, 0, 0.08) 1px,
+      rgba(0, 0, 0, 0.08) 4px,
+      rgba(0, 0, 0, 0.12) 4px,
+      rgba(0, 0, 0, 0.12) 5px,
+      rgba(255, 255, 255, 0.22) 5px,
+      rgba(255, 255, 255, 0.22) 6px,
+      transparent 6px,
+      transparent 12px
+    );
+  background-size: 100% 3px, 100% 2px, 100% 100%;
+  background-repeat: no-repeat;
+}
+
+[data-theme="hybrid-dark"] .craft-titlebar-btn-light,
+[data-theme="hybrid-cream"] .craft-titlebar-btn-light,
+[data-theme="hybrid-sage"] .craft-titlebar-btn-light {
+  background-color: #faf6ec;
+  color: #1a1a1a;
+  box-shadow: 1px 1px 0 rgba(20, 20, 18, 0.65);
+}
+
+[data-theme="hybrid-dark"] .craft-titlebar-btn-light:hover,
+[data-theme="hybrid-cream"] .craft-titlebar-btn-light:hover,
+[data-theme="hybrid-sage"] .craft-titlebar-btn-light:hover {
+  background-color: #ffffff;
+}
+
+[data-theme="hybrid-dark"] .neu-bar,
+[data-theme="hybrid-cream"] .neu-bar,
+[data-theme="hybrid-sage"] .neu-bar {
+  background-image: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --craft-bar-bevel-hi: transparent;
+}
+
+[data-theme="hybrid-cream"] .neu-btn-active,
+[data-theme="hybrid-cream"] .craft-taskbar-btn-active {
+  background-color: #f7d969;
+  color: #1a1a1a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+[data-theme="hybrid-sage"] .neu-btn-active,
+[data-theme="hybrid-sage"] .craft-taskbar-btn-active {
+  background-color: #b7e4a8;
+  color: #1c241d;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+[data-theme="hybrid-dark"] .neu-btn-active,
+[data-theme="hybrid-dark"] .craft-taskbar-btn-active {
+  background-color: #362e23;
+  border-color: #e5be54;
+  color: #f5d76e;
+  box-shadow: inset 0 1px 0 rgba(245, 215, 110, 0.16);
+}
+
+.neu-inset-sm {
+  background-color: var(--craft-surface);
+  border: 1px solid color-mix(in srgb, var(--craft-ink-border) 62%, transparent);
+  border-radius: var(--craft-radius-btn);
+  box-shadow:
+    inset 1px 1px 0 color-mix(in srgb, var(--craft-bevel-lo) 55%, transparent),
+    inset -1px -1px 0 color-mix(in srgb, var(--craft-bevel-hi) 35%, transparent);
+}
+
+.neu-icon-tile {
+  background-color: var(--craft-elevated);
+  border: 2px solid var(--craft-ink-border);
+  border-radius: 0px;
+  box-shadow: var(--craft-shadow-out);
+  transition: border-color 90ms ease, filter 90ms ease;
+}
+
+.neu-icon-tile:hover {
+  border-color: var(--craft-accent-border);
+  box-shadow:
+    inset 2px 2px 0 var(--craft-bevel-hi),
+    inset -2px -2px 0 var(--craft-bevel-lo),
+    0 0 0 1px var(--craft-accent-bright),
+    4px 4px 0 rgba(0, 0, 0, 0.55);
+  filter: brightness(1.08);
+}
+
+.neu-icon-tile:active {
+  transform: translate(1px, 1px);
+}
+
+.neu-icon-tile-selected {
+  box-shadow: var(--craft-shadow-in);
+  outline: 2px solid var(--craft-accent-bright);
+  outline-offset: 1px;
+}
+
+/* Crisp Pixel Dock Container on Desktop */
+.craft-pixel-dock {
+  background-color: var(--craft-dock-bg);
+  background-image:
+    linear-gradient(45deg, rgba(0, 0, 0, 0.06) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(0, 0, 0, 0.06) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(0, 0, 0, 0.06) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(0, 0, 0, 0.06) 75%);
+  background-size: 4px 4px;
+  background-position: 0 0, 0 2px, 2px -2px, -2px 0;
+  border: 2px solid var(--craft-dock-border);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: var(--craft-dock-shadow);
+}
+
+.craft-dropdown-panel {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.craft-dropdown-panel-attached {
+  border-radius: 0 8px 8px 8px;
+  overflow: hidden;
+}
+
+.craft-topbar-menu-btn {
+  border-radius: var(--craft-radius-chrome);
+  border: 1px solid color-mix(in srgb, var(--craft-ink-border) 48%, transparent);
+  background-color: color-mix(in srgb, var(--craft-elevated) 80%, var(--craft-accent) 8%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--craft-bevel-hi) 72%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--craft-bevel-lo) 34%, transparent),
+    0 1px 0 rgba(0, 0, 0, 0.14);
+  color: var(--craft-text);
+}
+
+.craft-topbar-menu-btn:hover {
+  border-color: var(--craft-ink-border);
+  background-color: color-mix(in srgb, var(--craft-elevated) 78%, var(--craft-accent) 16%);
+}
+
+.craft-topbar-menu-btn-active {
+  border-radius: var(--craft-radius-chrome) var(--craft-radius-chrome) 0 0;
+  border: 1px solid var(--craft-ink-border);
+  background-color: var(--craft-accent);
+  color: #ffffff;
+}
+
+.craft-transport-bay {
+  border-radius: 6px;
+}
+
+.craft-transport-btn {
+  border-radius: var(--craft-radius-chrome);
+  border: 1px solid color-mix(in srgb, var(--craft-ink-border) 48%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--craft-bevel-hi) 72%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--craft-bevel-lo) 32%, transparent);
+  color: var(--craft-text);
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.craft-transport-btn-play {
+  background-color: color-mix(in srgb, var(--craft-elevated) 80%, var(--craft-success) 16%);
+}
+
+.craft-transport-btn-play:hover {
+  border-color: var(--craft-ink-border);
+  background-color: color-mix(in srgb, var(--craft-elevated) 68%, var(--craft-success) 28%);
+}
+
+.craft-transport-btn-play-active {
+  border-color: var(--craft-ink-border);
+  background-color: var(--craft-success);
+  color: #ffffff;
+}
+
+.craft-transport-btn-pause {
+  background-color: color-mix(in srgb, var(--craft-elevated) 82%, var(--craft-accent) 14%);
+}
+
+.craft-transport-btn-pause:not(:disabled):hover {
+  border-color: var(--craft-ink-border);
+  background-color: color-mix(in srgb, var(--craft-elevated) 70%, var(--craft-accent) 26%);
+}
+
+.craft-transport-btn-pause-active {
+  border-color: var(--craft-ink-border);
+  background-color: var(--craft-accent);
+  color: #ffffff;
+}
+
+.craft-transport-btn-reset {
+  background-color: color-mix(in srgb, var(--craft-elevated) 83%, #d97706 14%);
+}
+
+.craft-transport-btn-reset:hover {
+  border-color: var(--craft-ink-border);
+  background-color: color-mix(in srgb, var(--craft-elevated) 72%, #d97706 25%);
+}
+
+.craft-transport-btn-disabled {
+  border-color: color-mix(in srgb, var(--craft-ink-border) 24%, transparent);
+  color: color-mix(in srgb, var(--craft-text-muted) 60%, transparent);
+}
+
+/* Left-edge collapsible dock pull-tab handle — clearly visible metallic chassis grip */
+.craft-dock-tab {
+  --craft-vent-highlight: color-mix(in srgb, var(--craft-bevel-hi) 70%, #ffffff 30%);
+  background-color: color-mix(in srgb, var(--craft-bevel-hi) 92%, #ffffff 8%);
+  border-color: var(--craft-ink-border);
+  border-radius: 0 8px 8px 0;
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--craft-bevel-hi) 55%, #ffffff 45%),
+    inset -2px -2px 0 var(--craft-bevel-lo),
+    3px 3px 0 rgba(12, 18, 28, 0.52);
+  color: var(--craft-text);
+}
+
+.craft-dock-tab:hover,
+.craft-dock-tab-active {
+  --craft-vent-highlight: color-mix(in srgb, var(--craft-bevel-hi) 60%, #ffffff 40%);
+  background-color: color-mix(in srgb, var(--craft-bevel-hi) 82%, #ffffff 18%);
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--craft-bevel-hi) 45%, #ffffff 55%),
+    inset -2px -2px 0 var(--craft-bevel-lo),
+    3px 3px 0 rgba(12, 18, 28, 0.58);
+}
+
+/* Crisp Pixel-Retro Desktop Wallpapers (Slate Theme) */
+.wp-dots-soft {
+  background-color: var(--craft-bg);
+  background-image: radial-gradient(var(--craft-dot-color) 1.5px, transparent 1.5px);
+  background-size: 16px 16px;
+}
+
+.wp-retroarch-waves {
+  background-color: #6b7f98;
+}
+
+.wp-copper-bars {
+  background-color: var(--craft-bg);
+  background-image: repeating-linear-gradient(
+    180deg,
+    rgba(11, 96, 164, 0.16) 0px,
+    rgba(11, 96, 164, 0.16) 4px,
+    rgba(217, 93, 17, 0.14) 4px,
+    rgba(217, 93, 17, 0.14) 8px,
+    transparent 8px,
+    transparent 24px
+  );
+}
+
+.wp-pixel-grid {
+  background-color: var(--craft-bg);
+  background-image:
+    linear-gradient(to right, var(--craft-dot-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--craft-dot-color) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.wp-workbench-blue {
+  background-color: #5c7596;
+  background-image:
+    linear-gradient(45deg, rgba(16, 26, 42, 0.12) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(16, 26, 42, 0.12) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(16, 26, 42, 0.12) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(16, 26, 42, 0.12) 75%);
+  background-size: 4px 4px;
+  background-position: 0 0, 0 2px, 2px -2px, -2px 0;
+}
+
+.wp-parallax-stars {
+  background-color: #101726;
+}
+
+/* Harmonized Retro Beige '87 Pixel Desktop Wallpapers */
+[data-theme="retro-beige"] .wp-retroarch-waves {
+  background-color: #9e937c;
+}
+
+[data-theme="retro-beige"] .wp-copper-bars {
+  background-color: var(--craft-bg);
+  background-image: repeating-linear-gradient(
+    180deg,
+    rgba(32, 82, 168, 0.14) 0px,
+    rgba(32, 82, 168, 0.14) 4px,
+    rgba(217, 93, 17, 0.18) 4px,
+    rgba(217, 93, 17, 0.18) 8px,
+    transparent 8px,
+    transparent 24px
+  );
+}
+
+[data-theme="retro-beige"] .wp-workbench-blue {
+  background-color: #9e947e;
+  background-image:
+    linear-gradient(45deg, rgba(34, 28, 21, 0.1) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(34, 28, 21, 0.1) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(34, 28, 21, 0.1) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(34, 28, 21, 0.1) 75%);
+  background-size: 4px 4px;
+  background-position: 0 0, 0 2px, 2px -2px, -2px 0;
+}
+
+[data-theme="retro-beige"] .wp-parallax-stars {
+  background-color: #1c1712;
+}
+
+/* Dark Obsidian Retro Desktop Wallpapers */
+[data-theme="dark-neumorph"] .wp-retroarch-waves {
+  background-color: #73859c;
+}
+
+[data-theme="dark-neumorph"] .wp-copper-bars {
+  background-color: var(--craft-bg);
+  background-image: repeating-linear-gradient(
+    180deg,
+    rgba(28, 110, 199, 0.22) 0px,
+    rgba(28, 110, 199, 0.22) 4px,
+    rgba(242, 116, 31, 0.16) 4px,
+    rgba(242, 116, 31, 0.16) 8px,
+    transparent 8px,
+    transparent 24px
+  );
+}
+
+[data-theme="dark-neumorph"] .wp-workbench-blue {
+  background-color: #121824;
+  background-image:
+    linear-gradient(45deg, rgba(83, 176, 255, 0.08) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(83, 176, 255, 0.08) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(83, 176, 255, 0.08) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(83, 176, 255, 0.08) 75%);
+  background-size: 4px 4px;
+  background-position: 0 0, 0 2px, 2px -2px, -2px 0;
+}
+
+[data-theme="dark-neumorph"] .wp-parallax-stars {
+  background-color: #080c14;
+}
+
+.wp-pulsar-horizon {
+  background: linear-gradient(180deg, #030712 0%, #071122 57%, #03060f 58%, #070d1b 100%);
+}
+
+[data-theme="retro-beige"] .wp-pulsar-horizon {
+  background: linear-gradient(180deg, #050811 0%, #0b1526 57%, #03060f 58%, #09101d 100%);
+}
+
+[data-theme="dark-neumorph"] .wp-pulsar-horizon {
+  background: linear-gradient(180deg, #02050c 0%, #060f1e 57%, #02040a 58%, #050b16 100%);
+}
+
+.wp-synthwave-horizon {
+  background: linear-gradient(180deg, #1b2840 0%, #2b3c5d 54%, #141e33 55%, #1d2c48 100%);
+}
+
+[data-theme="retro-beige"] .wp-synthwave-horizon {
+  background: linear-gradient(180deg, #27202b 0%, #442f36 54%, #1b161c 55%, #2d2324 100%);
+}
+
+[data-theme="dark-neumorph"] .wp-synthwave-horizon {
+  background: linear-gradient(180deg, #090e1b 0%, #171c3a 54%, #090c18 55%, #11182d 100%);
+}
+
+.wp-color-orbs {
+  background: linear-gradient(135deg, #1b283b 0%, #24354c 52%, #152030 100%);
+}
+
+[data-theme="retro-beige"] .wp-color-orbs {
+  background: linear-gradient(135deg, #211b15 0%, #2d241b 52%, #18130f 100%);
+}
+
+[data-theme="dark-neumorph"] .wp-color-orbs {
+  background: linear-gradient(135deg, #070b14 0%, #0d1526 52%, #05080f 100%);
+}
+
+.wp-hex-circuit {
+  background-color: #1b2a3e;
+}
+
+[data-theme="retro-beige"] .wp-hex-circuit {
+  background-color: #252019;
+}
+
+[data-theme="dark-neumorph"] .wp-hex-circuit {
+  background-color: #091019;
+}
+
+.wp-warp-cubes {
+  background-color: #2c3e55;
+}
+
+[data-theme="retro-beige"] .wp-warp-cubes {
+  background-color: #362e24;
+}
+
+[data-theme="dark-neumorph"] .wp-warp-cubes {
+  background-color: #0b111d;
+}
+
+/* Harmonized Slab Dark & Slab Cream Wallpapers */
+[data-theme="hybrid-dark"] .wp-retroarch-waves {
+  background-color: #1f1e1b;
+}
+
+[data-theme="hybrid-dark"] .wp-copper-bars {
+  background-color: #161614;
+  background-image: repeating-linear-gradient(
+    180deg,
+    rgba(245, 215, 110, 0.12) 0px,
+    rgba(245, 215, 110, 0.12) 4px,
+    rgba(242, 139, 130, 0.1) 4px,
+    rgba(242, 139, 130, 0.1) 8px,
+    transparent 8px,
+    transparent 24px
+  );
+}
+
+[data-theme="hybrid-dark"] .wp-workbench-blue {
+  background: linear-gradient(135deg, #161614 0%, #1d1c19 52%, #19181b 100%);
+}
+
+[data-theme="hybrid-dark"] .wp-parallax-stars {
+  background-color: #12110f;
+}
+
+[data-theme="hybrid-dark"] .wp-pulsar-horizon {
+  background: linear-gradient(180deg, #030712 0%, #071122 57%, #03060f 58%, #070d1b 100%);
+}
+
+[data-theme="hybrid-dark"] .wp-synthwave-horizon {
+  background: linear-gradient(180deg, #141311 0%, #241f1c 56%, #141311 57%, #1c1a17 100%);
+}
+
+[data-theme="hybrid-dark"] .wp-color-orbs {
+  background: linear-gradient(135deg, #161614 0%, #211f1b 52%, #121210 100%);
+}
+
+[data-theme="hybrid-dark"] .wp-hex-circuit {
+  background-color: #181715;
+}
+
+[data-theme="hybrid-dark"] .wp-warp-cubes {
+  background-color: #1a1916;
+}
+
+[data-theme="hybrid-cream"] .wp-retroarch-waves {
+  background: linear-gradient(135deg, #efe5ca 0%, #d8eaf2 100%);
+}
+
+[data-theme="hybrid-cream"] .wp-copper-bars {
+  background-color: #efe5ca;
+  background-image: repeating-linear-gradient(
+    180deg,
+    rgba(247, 217, 105, 0.34) 0px,
+    rgba(247, 217, 105, 0.34) 4px,
+    rgba(244, 139, 128, 0.22) 4px,
+    rgba(244, 139, 128, 0.22) 8px,
+    transparent 8px,
+    transparent 24px
+  );
+}
+
+[data-theme="hybrid-cream"] .wp-workbench-blue {
+  background: linear-gradient(125deg, #efe5ca 0%, #e7eadb 50%, #d8eaf2 100%);
+}
+
+[data-theme="hybrid-cream"] .wp-parallax-stars {
+  background: linear-gradient(135deg, #ebe2c8 0%, #d4e6f0 100%);
+}
+
+[data-theme="hybrid-cream"] .wp-pulsar-horizon {
+  background: linear-gradient(180deg, #030712 0%, #091529 57%, #03060f 58%, #081020 100%);
+}
+
+[data-theme="hybrid-cream"] .wp-synthwave-horizon {
+  background: linear-gradient(180deg, #efe5ca 0%, #f4dcc5 54%, #dce7ee 55%, #cddfe9 100%);
+}
+
+[data-theme="hybrid-cream"] .wp-color-orbs {
+  background: linear-gradient(135deg, #f3ebd5 0%, #ddebf2 100%);
+}
+
+[data-theme="hybrid-cream"] .wp-hex-circuit {
+  background: linear-gradient(135deg, #ede4cb 0%, #dce8ec 100%);
+}
+
+[data-theme="hybrid-cream"] .wp-warp-cubes {
+  background: linear-gradient(135deg, #efe5ca 0%, #d8eaf2 100%);
+}
+
+/* Harmonized Slab Sage Wallpapers */
+[data-theme="hybrid-sage"] .wp-retroarch-waves {
+  background: linear-gradient(135deg, #cad6c4 0%, #b9d1c9 100%);
+}
+
+[data-theme="hybrid-sage"] .wp-copper-bars {
+  background-color: #cad6c4;
+  background-image: repeating-linear-gradient(
+    180deg,
+    rgba(47, 107, 79, 0.16) 0px,
+    rgba(47, 107, 79, 0.16) 4px,
+    rgba(242, 202, 133, 0.28) 4px,
+    rgba(242, 202, 133, 0.28) 8px,
+    transparent 8px,
+    transparent 24px
+  );
+}
+
+[data-theme="hybrid-sage"] .wp-workbench-blue {
+  background: linear-gradient(125deg, #d3dfd0 0%, #cad6c4 52%, #b9cfc5 100%);
+}
+
+[data-theme="hybrid-sage"] .wp-parallax-stars {
+  background: linear-gradient(135deg, #c6d4c2 0%, #b4ccc4 100%);
+}
+
+[data-theme="hybrid-sage"] .wp-pulsar-horizon {
+  background: linear-gradient(180deg, #030712 0%, #081426 57%, #03060f 58%, #070f1d 100%);
+}
+
+[data-theme="hybrid-sage"] .wp-synthwave-horizon {
+  background: linear-gradient(180deg, #dce5d4 0%, #e9dec4 54%, #bfd0c4 55%, #b1c6ba 100%);
+}
+
+[data-theme="hybrid-sage"] .wp-color-orbs {
+  background: linear-gradient(135deg, #d8e2d3 0%, #c1d5cc 100%);
+}
+
+[data-theme="hybrid-sage"] .wp-hex-circuit {
+  background: linear-gradient(135deg, #cdd8c8 0%, #bcd0c7 100%);
+}
+
+[data-theme="hybrid-sage"] .wp-warp-cubes {
+  background: linear-gradient(135deg, #cad6c4 0%, #b9d1c9 100%);
+}
+
+/* Theme-Aware Hardware Panels & Retro Workbench Primitives (Project / Music / Font Studio) */
+.a64-panel {
+  background-color: var(--craft-elevated);
+  border: 2px solid var(--craft-ink-border);
+  box-shadow: var(--craft-shadow-sm);
+  color: var(--craft-text);
+}
+
+.a64-inset {
+  background-color: var(--craft-surface);
+  border: 2px solid var(--craft-ink-border);
+  box-shadow: var(--craft-shadow-in-sm);
+  color: var(--craft-text);
+}
+
+.a64-screen-well {
+  background-color: var(--craft-bay-screen-bg);
+  border: 2px solid var(--craft-ink-border);
+  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.65);
+  color: var(--craft-bay-screen-text);
+}
+
+.a64-cobalt-bar {
+  background-color: var(--craft-titlebar-active);
+  border: 2px solid var(--craft-ink-border);
+  color: var(--craft-titlebar-text);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.22);
+}
+
+.a64-input {
+  background-color: var(--craft-inset-bg);
+  border: 2px solid var(--craft-ink-border);
+  box-shadow: var(--craft-shadow-in-sm);
+  color: var(--craft-text);
+  outline: none;
+}
+
+.a64-input:focus {
+  border-color: var(--craft-accent-border);
+}
+
+.a64-btn {
+  background-color: var(--craft-elevated);
+  border: 2px solid var(--craft-ink-border);
+  box-shadow: var(--craft-shadow-sm);
+  color: var(--craft-text);
+  cursor: pointer;
+  transition: background-color 110ms ease, color 110ms ease;
+}
+
+.a64-btn:hover:not(:disabled) {
+  background-color: var(--craft-bevel-hi);
+  color: var(--craft-accent-ink);
+}
+
+.a64-btn:active:not(:disabled),
+.a64-btn-cobalt:active:not(:disabled),
+.a64-btn-orange:active:not(:disabled),
+.a64-btn-mint:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.36);
+}
+
+.a64-btn-cobalt {
+  background-color: var(--craft-accent);
+  border: 2px solid var(--craft-ink-border);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.28),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.28);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.a64-btn-orange {
+  background-color: #d95d11;
+  border: 2px solid var(--craft-ink-border);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.28),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.28);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.a64-btn-mint {
+  background-color: #15803d;
+  border: 2px solid var(--craft-ink-border);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.28),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.28);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+/* ============================================================================
+   16-BIT AMIGA WORKBENCH PIXEL CURSORS, SCROLLBARS & FORM CONTROLS
+   Strictly scoped to [data-theme] so the editorial landing page stays untouched.
+   ============================================================================ */
+
+/* Iconic Amiga Workbench angled white pixel cursors */
+[data-theme] {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='22' viewBox='0 0 10 11' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h2v1h1v1h1v1h1v1h1v1h1v1h1v2H5v1h1v2H4V9H3V8H2v1H0z' fill='%2305070b'/%3E%3Cpath d='M1 1h1v1h1v1h1v1h1v1h1v1h1v1H4v1h1v2H4V8H3V7H2v1H1z' fill='%23f8fafc'/%3E%3C/svg%3E") 0 0, default;
+}
+
+[data-theme] button:not(:disabled),
+[data-theme] a,
+[data-theme] select:not(:disabled),
+[data-theme] input[type="range"],
+[data-theme] input[type="checkbox"],
+[data-theme] [role="button"],
+[data-theme] .cursor-pointer {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='22' viewBox='0 0 10 11' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h2v1h1v1h1v1h1v1h1v1h1v1h1v2H5v1h1v2H4V9H3V8H2v1H0z' fill='%2305070b'/%3E%3Cpath d='M1 1h1v1h1v1h1v1h1v1h1v1h1v1H4v1h1v2H4V8H3V7H2v1H1z' fill='%23f8fafc'/%3E%3C/svg%3E") 0 0, pointer;
+}
+
+[data-theme] input[type="text"],
+[data-theme] input[type="number"],
+[data-theme] input[type="search"],
+[data-theme] textarea {
+  cursor: text;
+  border-radius: 0px;
+}
+
+[data-theme] select,
+[data-theme] input[type="checkbox"] {
+  border-radius: 0px;
+}
+
+[data-theme] img {
+  image-rendering: auto;
+}
+
+[data-theme] canvas.pixelated,
+[data-theme] img.pixelated,
+[data-theme] svg.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Chunky Square Retro Range Sliders */
+[data-theme] input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  height: 16px;
+}
+
+[data-theme] input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  background-color: var(--craft-inset-bg);
+  border: 2px solid var(--craft-ink-border);
+  box-shadow: inset 1px 1px 0 rgba(0, 0, 0, 0.45);
+}
+
+[data-theme] input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 16px;
+  margin-top: -7px;
+  background-color: var(--craft-elevated);
+  border: 2px solid var(--craft-ink-border);
+  border-radius: 0px;
+  box-shadow:
+    inset 2px 2px 0 var(--craft-bevel-hi),
+    inset -2px -2px 0 var(--craft-bevel-lo);
+}
+
+[data-theme] input[type="range"]::-webkit-slider-thumb:hover {
+  background-color: var(--craft-accent-bright);
+}
+
+[data-theme] input[type="range"]::-moz-range-track {
+  height: 6px;
+  background-color: var(--craft-inset-bg);
+  border: 2px solid var(--craft-ink-border);
+}
+
+[data-theme] input[type="range"]::-moz-range-thumb {
+  width: 10px;
+  height: 14px;
+  background-color: var(--craft-elevated);
+  border: 2px solid var(--craft-ink-border);
+  border-radius: 0px;
+  box-shadow:
+    inset 2px 2px 0 var(--craft-bevel-hi),
+    inset -2px -2px 0 var(--craft-bevel-lo);
+}
+
+/* Global Chunky 14px Checkered 16-Bit Pixel Scrollbars with Directional Endcaps */
+[data-theme] ::-webkit-scrollbar,
+.craft-scroll::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+
+[data-theme] ::-webkit-scrollbar-track,
+.craft-scroll::-webkit-scrollbar-track {
+  background-color: var(--craft-scroll-track);
+  background-image: conic-gradient(
+    rgba(0, 0, 0, 0.16) 0deg 90deg,
+    transparent 90deg 180deg,
+    rgba(0, 0, 0, 0.16) 180deg 270deg,
+    transparent 270deg 360deg
+  );
+  background-size: 4px 4px;
+  border-left: 2px solid var(--craft-ink-border);
+  border-top: 2px solid var(--craft-ink-border);
+}
+
+[data-theme] ::-webkit-scrollbar-thumb,
+.craft-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--craft-scroll-thumb);
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0px,
+    transparent 3px,
+    rgba(0, 0, 0, 0.25) 3px,
+    rgba(0, 0, 0, 0.25) 4px
+  );
+  border: 2px solid var(--craft-ink-border);
+  border-radius: 0px;
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.38),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.38);
+}
+
+[data-theme] ::-webkit-scrollbar-thumb:hover,
+.craft-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: var(--craft-scroll-thumb-hover);
+}
+
+[data-theme] ::-webkit-scrollbar-button:single-button,
+.craft-scroll::-webkit-scrollbar-button:single-button {
+  display: block;
+  width: 14px;
+  height: 14px;
+  background-color: var(--craft-elevated);
+  border: 2px solid var(--craft-ink-border);
+  box-shadow:
+    inset 1px 1px 0 var(--craft-bevel-hi),
+    inset -1px -1px 0 var(--craft-bevel-lo);
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+[data-theme] ::-webkit-scrollbar-button:single-button:vertical:decrement,
+.craft-scroll::-webkit-scrollbar-button:single-button:vertical:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='4' viewBox='0 0 6 4' shape-rendering='crispEdges'%3E%3Cpath d='M2 0h2v1h1v1h1v2H0V2h1V1h1z' fill='%23eef3fa'/%3E%3C/svg%3E");
+}
+
+[data-theme] ::-webkit-scrollbar-button:single-button:vertical:increment,
+.craft-scroll::-webkit-scrollbar-button:single-button:vertical:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='4' viewBox='0 0 6 4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h6v2H5v1H4v1H2V3H1V2H0z' fill='%23eef3fa'/%3E%3C/svg%3E");
+}
+
+[data-theme] ::-webkit-scrollbar-button:single-button:horizontal:decrement,
+.craft-scroll::-webkit-scrollbar-button:single-button:horizontal:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='6' viewBox='0 0 4 6' shape-rendering='crispEdges'%3E%3Cpath d='M2 0h2v6H2V5H1V4H0V2h1V1h1z' fill='%23eef3fa'/%3E%3C/svg%3E");
+}
+
+[data-theme] ::-webkit-scrollbar-button:single-button:horizontal:increment,
+.craft-scroll::-webkit-scrollbar-button:single-button:horizontal:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='6' viewBox='0 0 4 6' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h2v1h1v1h1v2H3v1H2v1H0z' fill='%23eef3fa'/%3E%3C/svg%3E");
+}
+
+[data-theme] ::-webkit-scrollbar-corner,
+.craft-scroll::-webkit-scrollbar-corner {
+  background: var(--craft-surface);
+  border-left: 2px solid var(--craft-ink-border);
+  border-top: 2px solid var(--craft-ink-border);
+}
+
+/* Light-theme scrollbar arrow ink compensation */
+[data-theme="light-neumorph"] ::-webkit-scrollbar-button:single-button:vertical:decrement,
+[data-theme="retro-beige"] ::-webkit-scrollbar-button:single-button:vertical:decrement,
+[data-theme="hybrid-cream"] ::-webkit-scrollbar-button:single-button:vertical:decrement,
+[data-theme="hybrid-sage"] ::-webkit-scrollbar-button:single-button:vertical:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='4' viewBox='0 0 6 4' shape-rendering='crispEdges'%3E%3Cpath d='M2 0h2v1h1v1h1v2H0V2h1V1h1z' fill='%2319212e'/%3E%3C/svg%3E");
+}
+
+[data-theme="light-neumorph"] ::-webkit-scrollbar-button:single-button:vertical:increment,
+[data-theme="retro-beige"] ::-webkit-scrollbar-button:single-button:vertical:increment,
+[data-theme="hybrid-cream"] ::-webkit-scrollbar-button:single-button:vertical:increment,
+[data-theme="hybrid-sage"] ::-webkit-scrollbar-button:single-button:vertical:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='4' viewBox='0 0 6 4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h6v2H5v1H4v1H2V3H1V2H0z' fill='%2319212e'/%3E%3C/svg%3E");
+}
+
+[data-theme="light-neumorph"] ::-webkit-scrollbar-button:single-button:horizontal:decrement,
+[data-theme="retro-beige"] ::-webkit-scrollbar-button:single-button:horizontal:decrement,
+[data-theme="hybrid-cream"] ::-webkit-scrollbar-button:single-button:horizontal:decrement,
+[data-theme="hybrid-sage"] ::-webkit-scrollbar-button:single-button:horizontal:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='6' viewBox='0 0 4 6' shape-rendering='crispEdges'%3E%3Cpath d='M2 0h2v6H2V5H1V4H0V2h1V1h1z' fill='%2319212e'/%3E%3C/svg%3E");
+}
+
+[data-theme="light-neumorph"] ::-webkit-scrollbar-button:single-button:horizontal:increment,
+[data-theme="retro-beige"] ::-webkit-scrollbar-button:single-button:horizontal:increment,
+[data-theme="hybrid-cream"] ::-webkit-scrollbar-button:single-button:horizontal:increment,
+[data-theme="hybrid-sage"] ::-webkit-scrollbar-button:single-button:horizontal:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='6' viewBox='0 0 4 6' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h2v1h1v1h1v2H3v1H2v1H0z' fill='%2319212e'/%3E%3C/svg%3E");
+}
+
+@keyframes guruBlink {
+  0%, 49% {
+    border-color: #ff1e1e;
+  }
+  50%, 100% {
+    border-color: #2b0404;
+  }
+}
+
+.guru-meditation-box {
+  animation: guruBlink 1s steps(1, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Blockly Scratch/Zelos Integration tailored to CRAFT OS */
+.blocklyWidgetDiv,
+.blocklyDropDownDiv,
+.blocklyTooltipDiv {
+  z-index: 1300 !important;
+}
+
+/* Critical: Tailwind Preflight sets `svg { display: block }`, which overrides Blockly's
+   SVG presentation attribute `display="none"` on hidden flyout & workspace scrollbars. */
+.craft-blockly-host svg[display="none"],
+.craft-blockly-host [display="none"] {
+  display: none !important;
+}
+
+.craft-blockly-host .blocklySvg {
+  background-color: var(--craft-inset-bg) !important;
+}
+
+.craft-blockly-host .blocklyMainBackground {
+  stroke: none !important;
+}
+
+.craft-blockly-host .blocklyToolbox {
+  background-color: var(--craft-topbar) !important;
+  border-right: 2px solid var(--craft-ink-border);
+  box-shadow: inset -1px 0 0 var(--craft-bevel-hi);
+  min-width: 152px !important;
+  padding: 8px 6px !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  scrollbar-width: thin;
+}
+
+.craft-blockly-host .blocklyToolboxCategoryGroup {
+  gap: 3px;
+}
+
+.craft-blockly-host .blocklyToolboxCategory {
+  height: 32px !important;
+  line-height: 32px !important;
+  margin: 2px 2px !important;
+  padding: 0 14px 0 10px !important;
+  border-radius: 0px !important;
+  border-left-width: 5px !important;
+  color: var(--craft-text) !important;
+  transition: background-color 100ms ease;
+  cursor: pointer;
+}
+
+.craft-blockly-host .blocklyToolboxCategory:not(.blocklyToolboxSelected):hover {
+  background-color: var(--craft-elevated) !important;
+  box-shadow: var(--craft-shadow-sm);
+}
+
+.craft-blockly-host .blocklyToolboxCategory.blocklyToolboxSelected {
+  background-color: var(--craft-accent-soft) !important;
+  box-shadow: var(--craft-shadow-in-sm);
+}
+
+.craft-blockly-host .blocklyToolboxCategoryLabel {
+  font-family: "Silkscreen", "JetBrains Mono", monospace !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.03em;
+  color: var(--craft-text) !important;
+  cursor: pointer !important;
+}
+
+.craft-blockly-host .blocklyToolboxSelected .blocklyToolboxCategoryLabel {
+  color: var(--craft-text) !important;
+  font-weight: 700 !important;
+}
+
+.craft-blockly-host .blocklyFlyoutLabelText,
+.craft-blockly-host .blocklyFlyoutButton .blocklyText,
+.blocklyWidgetDiv .blocklyHtmlInput,
+.blocklyDropDownDiv .blocklyMenuItemContent,
+.blocklyWidgetDiv .blocklyMenuItemContent,
+.blocklyTooltipDiv {
+  font-family: "Silkscreen", "JetBrains Mono", monospace !important;
+}
+
+.craft-blockly-host .blocklyFlyoutBackground {
+  fill: var(--craft-elevated) !important;
+  fill-opacity: 0.98 !important;
+  stroke: var(--craft-ink-border);
+  stroke-width: 1.5px;
+}
+
+.craft-blockly-host .blocklyFlyoutButton {
+  fill: var(--craft-accent) !important;
+  rx: 0px;
+  ry: 0px;
+}
+
+.craft-blockly-host .blocklyFlyoutButton:hover {
+  fill: var(--craft-accent) !important;
+  filter: brightness(1.08);
+}
+
+.craft-blockly-host .blocklyFlyoutButtonShadow {
+  fill: transparent !important;
+}
+
+/* Crisp Pixel-styled Blockly SVG scrollbars */
+.craft-blockly-host .blocklyScrollbarBackground {
+  fill: transparent !important;
+  stroke: none !important;
+}
+
+.craft-blockly-host .blocklyScrollbarHandle {
+  fill: var(--craft-scroll-thumb) !important;
+  fill-opacity: 0.78 !important;
+  stroke: var(--craft-ink-border) !important;
+  stroke-width: 1px !important;
+  rx: 0px !important;
+  ry: 0px !important;
+  transition: fill 120ms ease, fill-opacity 120ms ease;
+}
+
+.craft-blockly-host .blocklyScrollbarVertical .blocklyScrollbarHandle {
+  width: 7px !important;
+}
+
+.craft-blockly-host .blocklyScrollbarHorizontal .blocklyScrollbarHandle {
+  height: 7px !important;
+}
+
+.craft-blockly-host .blocklyScrollbarHandle:hover {
+  fill: var(--craft-scroll-thumb-hover) !important;
+  fill-opacity: 0.95 !important;
+}
+
+/* Refined low-profile zoom & trash controls */
+.craft-blockly-host .blocklyZoom > image,
+.craft-blockly-host .blocklyTrash {
+  opacity: 0.62 !important;
+  transition: opacity 140ms ease;
+}
+
+.craft-blockly-host .blocklyZoom > image:hover,
+.craft-blockly-host .blocklyTrash:hover {
+  opacity: 0.96 !important;
+}
+
+/* VICO 64 PICO-8 / Picotron Boot Animation Keyframes */
+@keyframes vicoCrtBeamIn {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.18) scaleY(0.08);
+  }
+  45% {
+    opacity: 1;
+    transform: scaleX(1.02) scaleY(0.14);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1) scaleY(1);
+  }
+}
+
+@keyframes vicoBarSweep {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes vicoPixelPop {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.vico-boot-scanlines {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.03) 0px,
+    rgba(255, 255, 255, 0.03) var(--scanline-line, 1px),
+    transparent var(--scanline-line, 1px),
+    transparent var(--scanline-step, 3px)
+  );
+}
+
+.vico-crt-beam-in {
+  animation: vicoCrtBeamIn 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.vico-bar-sweep {
+  transform-origin: left center;
+  animation: vicoBarSweep 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.vico-pixel-pop {
+  animation: vicoPixelPop 220ms steps(4, end) forwards;
+}
+
+/* PULSAR 16 Authentic PVM / Trinitron CRT Display Filter */
+.pulsar-crt-canvas {
+  filter: brightness(1.06) contrast(1.08) saturate(1.12);
+}
+
+.pulsar-crt-scanlines {
+  background-image: repeating-linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) var(--scanline-gap, 2px),
+    rgba(0, 0, 0, 0.28) var(--scanline-gap, 2px),
+    rgba(0, 0, 0, 0.28) var(--scanline-step, 3px)
+  );
+}
+
+.pulsar-crt-aperture {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 64, 64, 0.045) 0px,
+    rgba(255, 64, 64, 0.045) 1px,
+    rgba(64, 255, 128, 0.04) 1px,
+    rgba(64, 255, 128, 0.04) 2px,
+    rgba(64, 160, 255, 0.05) 2px,
+    rgba(64, 160, 255, 0.05) 3px
+  );
+}
+
+.pulsar-crt-vignette {
+  background:
+    radial-gradient(
+      ellipse at center,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(0, 0, 0, 0) 64%,
+      rgba(0, 0, 0, 0.42) 100%
+    );
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.58);
+}
+
+/* Global subtle PVM scanline + glass vignette overlay when CRT mode is active across the machine */
+.pulsar-os-scanlines {
+  background-image:
+    radial-gradient(
+      ellipse at center,
+      rgba(0, 0, 0, 0) 60%,
+      rgba(0, 0, 0, 0.16) 100%
+    ),
+    repeating-linear-gradient(
+      180deg,
+      transparent 0px,
+      transparent var(--scanline-gap, 2px),
+      rgba(0, 0, 0, 0.065) var(--scanline-gap, 2px),
+      rgba(0, 0, 0, 0.065) var(--scanline-step, 3px)
+    );
+  box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.28);
+}
+
+/* PULSAR 16 Editorial Landing Page Utilities (scoped, zero impact on OS themes) */
+.landing-root {
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  scroll-behavior: smooth;
+  background-color: #0f1218;
+  color: #f2f4f8;
+}
+
+.landing-display {
+  font-family: 'Archivo', 'IBM Plex Sans', system-ui, sans-serif;
+  text-wrap: balance;
+}
+
+.landing-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-root {
+    scroll-behavior: auto;
+  }
+  .landing-transition {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Post-Boot Juicy Staggered Chrome Entrance (Top Bar -> Taskbar -> Left Sidebar) */
+@keyframes craftBootBounceTop {
+  0% {
+    opacity: 0;
+    transform: translateY(-48px);
+  }
+  18% {
+    opacity: 1;
+  }
+  52% {
+    transform: translateY(8px);
+  }
+  74% {
+    transform: translateY(-3px);
+  }
+  89% {
+    transform: translateY(1px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes craftBootBounceBottom {
+  0% {
+    opacity: 0;
+    transform: translateY(88px);
+  }
+  18% {
+    opacity: 1;
+  }
+  52% {
+    transform: translateY(-12px);
+  }
+  74% {
+    transform: translateY(4px);
+  }
+  89% {
+    transform: translateY(-1.5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes craftBootBounceLeft {
+  0% {
+    opacity: 0;
+    transform: translateX(-168px);
+  }
+  18% {
+    opacity: 1;
+  }
+  52% {
+    transform: translateX(16px);
+  }
+  74% {
+    transform: translateX(-5px);
+  }
+  89% {
+    transform: translateX(1.5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.craft-boot-top-wait {
+  opacity: 0;
+  transform: translateY(-48px);
+  pointer-events: none;
+}
+
+.craft-boot-top-enter {
+  animation: craftBootBounceTop 580ms cubic-bezier(0.22, 1, 0.36, 1) 820ms backwards;
+  will-change: transform, opacity;
+}
+
+.craft-boot-bottom-wait {
+  opacity: 0;
+  transform: translateY(88px);
+  pointer-events: none;
+}
+
+.craft-boot-bottom-enter {
+  animation: craftBootBounceBottom 640ms cubic-bezier(0.22, 1, 0.36, 1) 960ms backwards;
+  will-change: transform, opacity;
+}
+
+.craft-boot-left-wait {
+  opacity: 0;
+  transform: translateX(-168px);
+  pointer-events: none;
+}
+
+.craft-boot-left-enter {
+  animation: craftBootBounceLeft 640ms cubic-bezier(0.22, 1, 0.36, 1) 1100ms backwards;
+  will-change: transform, opacity;
+}
+
+@keyframes craftBootBlackFadeOut {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.craft-boot-blackout-wait {
+  opacity: 1;
+}
+
+.craft-boot-blackout-enter {
+  animation: craftBootBlackFadeOut 1000ms ease-in-out 0ms both;
+  will-change: opacity;
+}
+
+@keyframes craftFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .craft-boot-top-wait,
+  .craft-boot-bottom-wait,
+  .craft-boot-left-wait {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+  .craft-boot-blackout-wait {
+    opacity: 0;
+  }
+  .craft-boot-top-enter,
+  .craft-boot-bottom-enter,
+  .craft-boot-left-enter,
+  .craft-boot-blackout-enter {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+[data-explorer-drop-hover="true"] {
+  outline: 2px dashed var(--craft-accent);
+  outline-offset: -2px;
+  background-color: var(--craft-drop-bg) !important;
+}
+
+/* ============================================================================
+   PULSAR OS — Signature Neutron-Star Pulse Animations
+   Calm idle breathing; sharper pulse when Stage runs or DH0: syncs.
+   ============================================================================ */
+
+@keyframes pulsarCoreIdle {
+  0%, 100% {
+    opacity: 0.92;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes pulsarCoreActive {
+  0%, 100% {
+    opacity: 0.9;
+    transform: scale(0.96);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+}
+
+@keyframes pulsarCoreBoot {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  100% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+}
+
+@keyframes pulsarJetSweep {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes pulsarRingPulse {
+  0%, 100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes pulsarBootBeamSweep {
+  0% {
+    opacity: 0;
+    transform: rotate(-35deg) translateY(-18px) scaleX(0.45);
+  }
+  30% {
+    opacity: 0.72;
+    transform: rotate(-35deg) translateY(0) scaleX(1.15);
+  }
+  75% {
+    opacity: 0.28;
+    transform: rotate(-35deg) translateY(12px) scaleX(1.02);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(-35deg) translateY(20px) scaleX(0.8);
+  }
+}
+
+.pulsar-core-idle {
+  animation: pulsarCoreIdle 4.2s ease-in-out infinite;
+}
+
+.pulsar-core-active {
+  animation: pulsarCoreActive 1.15s ease-in-out infinite;
+}
+
+.pulsar-core-boot {
+  animation: pulsarCoreBoot 1.1s cubic-bezier(0.16, 1, 0.3, 1) 1 forwards;
+}
+
+.pulsar-jet-idle {
+  animation: pulsarJetSweep 4.2s ease-in-out infinite;
+}
+
+.pulsar-jet-active {
+  animation: pulsarJetSweep 1.15s ease-in-out infinite;
+}
+
+.pulsar-jet-boot {
+  animation: pulsarJetSweep 1.4s ease-in-out infinite;
+}
+
+.pulsar-ring-idle {
+  animation: pulsarRingPulse 4.2s ease-in-out infinite;
+}
+
+.pulsar-ring-active {
+  animation: pulsarRingPulse 1.15s ease-in-out infinite;
+}
+
+.pulsar-boot-beam {
+  animation: pulsarBootBeamSweep 1.45s cubic-bezier(0.22, 1, 0.36, 1) 1 forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulsar-core-idle,
+  .pulsar-core-active,
+  .pulsar-core-boot,
+  .pulsar-jet-idle,
+  .pulsar-jet-active,
+  .pulsar-jet-boot,
+  .pulsar-ring-idle,
+  .pulsar-ring-active,
+  .pulsar-boot-beam {
+    animation: none;
+  }
+}
+
