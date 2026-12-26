@@ -7,6 +7,7 @@ import {
   Copy,
   Flag,
   FolderPlus,
+  Link2,
   Pencil,
   Play,
   Plus,
@@ -36,6 +37,7 @@ import {
 import {
   MAX_SCRIPT_MODULES,
   buildEmptyScriptModuleWorkspace,
+  findImportedScriptModuleKeys,
   isScriptModuleKey,
   listScriptModules,
   makeScriptModuleKey,
@@ -53,6 +55,7 @@ import {
   getCraftBlocklyTheme,
   setBlocklyAssetCatalog,
   setBlocklySceneCatalog,
+  setBlocklyScriptCatalog,
 } from './blocks/craftBlockly';
 import { buildBlockSearchFlyout } from './blocks/craftBlockSearch';
 import {
@@ -241,6 +244,8 @@ export function CraftBlocksApp({
   const lastAssetNonceRef = useRef<number>(0);
   const cloudPushTimerRef = useRef<number | null>(null);
   const lastCompiledProgramRef = useRef<CompiledBlockProgram | null>(null);
+  const lastEmittedWorkspacesRef = useRef<string>('');
+  const prevWorkspacesPropRef = useRef<string>('');
 
   // Sync live catalogs immediately so dynamic dropdowns always reflect real project assets & scenes
   setBlocklyAssetCatalog(assets);
@@ -287,8 +292,11 @@ export function CraftBlocksApp({
   const searchOpenedFlyoutRef = useRef<boolean>(false);
 
   const scriptModules = listScriptModules(blocklyWorkspaces, extraModuleKeys);
+  const importedModuleKeys = findImportedScriptModuleKeys(blocklyWorkspaces);
   const scriptModuleKeysRef = useRef<string[]>(scriptModules.map((m) => m.key));
   scriptModuleKeysRef.current = scriptModules.map((m) => m.key);
+  const scriptModulesSignature = scriptModules.map((m) => `${m.key}:${m.label}`).join('|');
+  setBlocklyScriptCatalog(scriptModules);
 
   const getCurrentTabKey = useCallback(
     () =>
@@ -332,6 +340,11 @@ export function CraftBlocksApp({
           // ignore storage errors
         }
       }
+      const sig = Object.entries(out)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([k, v]) => `${k}:${v.length}:${v.slice(0, 24)}:${v.slice(-24)}`)
+        .join('|');
+      lastEmittedWorkspacesRef.current = sig;
       fn(out);
     },
     [cartridgeId]
@@ -453,14 +466,29 @@ export function CraftBlocksApp({
     [cartridgeId, syncWorkspaceToRuntime]
   );
 
-  // Hydrate missing scenes if cloud blocklyWorkspaces arrive after initial mount
+  // Hydrate missing scenes & reload live canvas when a fresh disk/demo replaces blocklyWorkspaces externally
   useEffect(() => {
-    if (!blocklyWorkspaces) return;
+    if (!blocklyWorkspaces) {
+      prevWorkspacesPropRef.current = '';
+      return;
+    }
+    const incomingSig = Object.entries(blocklyWorkspaces)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, v]) => `${k}:${v.length}:${v.slice(0, 24)}:${v.slice(-24)}`)
+      .join('|');
+    const prevSig = prevWorkspacesPropRef.current;
+    prevWorkspacesPropRef.current = incomingSig;
+
+    const isExternalReplace =
+      prevSig !== '' &&
+      incomingSig !== prevSig &&
+      incomingSig !== lastEmittedWorkspacesRef.current;
+
     let seededActive = false;
     try {
       for (const [sid, rawJson] of Object.entries(blocklyWorkspaces)) {
         const key = getSceneStorageKey(cartridgeId, sid);
-        if (!window.localStorage.getItem(key) && rawJson) {
+        if ((isExternalReplace || !window.localStorage.getItem(key)) && rawJson) {
           window.localStorage.setItem(key, rawJson);
           if (sid === activeSceneIdRef.current) seededActive = true;
         }
@@ -468,8 +496,21 @@ export function CraftBlocksApp({
     } catch {
       // ignore storage errors
     }
+
     const ws = workspaceRef.current;
-    if (seededActive && ws && activeSceneIdRef.current) {
+    if (isExternalReplace) {
+      if (cloudPushTimerRef.current !== null) {
+        window.clearTimeout(cloudPushTimerRef.current);
+        cloudPushTimerRef.current = null;
+      }
+      setBlocklyScriptCatalog(listScriptModules(blocklyWorkspaces));
+      setExtraModuleKeys([]);
+      setEditingGlobal(false);
+      setActiveModuleKey(null);
+      if (ws && activeSceneIdRef.current) {
+        loadSceneIntoWorkspace(ws, activeSceneIdRef.current);
+      }
+    } else if (seededActive && ws && activeSceneIdRef.current) {
       loadSceneIntoWorkspace(ws, activeSceneIdRef.current);
     }
   }, [cartridgeId, blocklyWorkspaces, loadSceneIntoWorkspace]);
@@ -526,6 +567,29 @@ export function CraftBlocksApp({
     }
     syncWorkspaceToRuntime(ws, getCurrentTabKey(), didRepairSceneField);
   }, [scenes, getCurrentTabKey, syncWorkspaceToRuntime]);
+
+  // Refresh dynamic SCRIPT dropdown options whenever script module tabs are added or removed
+  useEffect(() => {
+    const ws = workspaceRef.current;
+    if (!ws) return;
+    const validModKeys = new Set(scriptModuleKeysRef.current);
+    Blockly.Events.disable();
+    try {
+      for (const block of ws.getAllBlocks(false)) {
+        if (block.type !== 'craft_import_script') continue;
+        const field = block.getField('SCRIPT');
+        if (field instanceof Blockly.FieldDropdown) {
+          const curVal = field.getValue();
+          field.getOptions(false);
+          if (curVal && validModKeys.has(curVal)) {
+            field.setValue(curVal);
+          }
+        }
+      }
+    } finally {
+      Blockly.Events.enable();
+    }
+  }, [scriptModulesSignature]);
 
   // Override browser window.prompt for Blockly Variables so creation works inside iframes
   useEffect(() => {
@@ -1457,6 +1521,7 @@ export function CraftBlocksApp({
 
           {scriptModules.map((mod) => {
             const isActiveMod = activeModuleKey === mod.key;
+            const isImportedMod = importedModuleKeys.has(mod.key);
             return (
               <div
                 key={mod.key}
@@ -1464,12 +1529,23 @@ export function CraftBlocksApp({
                   setEditingGlobal(false);
                   setActiveModuleKey(mod.key);
                 }}
+                title={
+                  isImportedMod
+                    ? `${mod.label} — Reusable module (runs only in scenes that import it)`
+                    : `${mod.label} — Auto-runs in every scene (add an "import script" block to scope it)`
+                }
                 className={`group flex h-6 shrink-0 items-center gap-1 rounded-[6px] border px-2 font-pixel text-[10px] font-bold transition-all cursor-pointer ${
                   isActiveMod
                     ? 'border-cyan-800 bg-cyan-700 text-white shadow-xs dark:border-cyan-400'
                     : 'border-cyan-800/55 bg-cyan-600/16 text-cyan-950 hover:bg-cyan-600/26 dark:border-cyan-500/40 dark:bg-cyan-500/12 dark:text-cyan-200 dark:hover:bg-cyan-500/22'
                 }`}
               >
+                {isImportedMod && (
+                  <Link2
+                    size={9}
+                    className={isActiveMod ? 'text-cyan-100 shrink-0' : 'text-cyan-700 dark:text-cyan-300 shrink-0'}
+                  />
+                )}
                 <span className="max-w-[96px] truncate">{mod.label}</span>
                 <button
                   type="button"

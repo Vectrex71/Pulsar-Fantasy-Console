@@ -16,6 +16,7 @@ import {
   getDefaultProjectProperties,
   sanitizeParallaxLayers,
 } from './projectProperties';
+import { MAX_SCRIPT_MODULES } from './scriptModules';
 
 export const GLOBAL_SCENE_ID = '__global__' as const;
 export const TILE_SIZE = 16 as const;
@@ -672,10 +673,15 @@ export function sanitizeBlocklyWorkspaces(
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const out: Record<string, string> = {};
   let count = 0;
-  const maxEntries = MAX_PROJECT_SCENES + 1; // +1 for GLOBAL_SCENE_ID
+  const maxEntries = MAX_PROJECT_SCENES + MAX_SCRIPT_MODULES + 1; // +1 for GLOBAL_SCENE_ID
   for (const [sceneId, jsonRaw] of Object.entries(raw as Record<string, unknown>)) {
     if (count >= maxEntries) break;
-    if (sceneId !== GLOBAL_SCENE_ID && !/^[a-zA-Z0-9_-]{1,48}$/.test(sceneId)) continue;
+    if (
+      sceneId !== GLOBAL_SCENE_ID &&
+      !/^(?:mod:)?[a-zA-Z0-9_-]{1,48}$/.test(sceneId)
+    ) {
+      continue;
+    }
     if (
       typeof jsonRaw !== 'string' ||
       jsonRaw.length === 0 ||

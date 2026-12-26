@@ -5,8 +5,10 @@ import { registerFilesAndOsBlocks } from './defs/filesOsBlocks';
 export {
   setBlocklyAssetCatalog,
   setBlocklySceneCatalog,
+  setBlocklyScriptCatalog,
   getAssetLabelById,
   getSceneLabelById,
+  getScriptLabelById,
   TRANSITION_OPTIONS,
   KEY_OPTIONS,
   SFX_OPTIONS,

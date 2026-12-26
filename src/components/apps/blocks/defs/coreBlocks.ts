@@ -8,6 +8,7 @@ import {
   TRANSITION_OPTIONS,
   getBackdropDropdownOptions,
   getSceneDropdownOptions,
+  getScriptDropdownOptions,
   getSpriteDropdownOptions,
   getTileDropdownOptions,
 } from './catalogState';
@@ -99,6 +100,20 @@ export function registerCoreBlocks(): void {
       this.setNextStatement(true, null);
       this.setColour('#D9820B');
       this.setTooltip('Send a message to trigger all matching "when I receive" blocks.');
+    },
+  };
+
+  Blockly.Blocks['craft_import_script'] = {
+    init() {
+      this.appendDummyInput()
+        .appendField('import script')
+        .appendField(new Blockly.FieldDropdown(getScriptDropdownOptions), 'SCRIPT');
+      this.setPreviousStatement(true, null);
+      this.setNextStatement(true, null);
+      this.setColour('#0E7490');
+      this.setTooltip(
+        'Attach a reusable + Script tab (e.g. Controls, Enemies, HUD) to this scene. Imported modules run only in scenes that import them.'
+      );
     },
   };
 
@@ -1562,6 +1577,227 @@ export function registerCoreBlocks(): void {
       this.setNextStatement(true, null);
       this.setColour('#7C3AED');
       this.setTooltip('Set a tile cell collision zone (Walkable, Wall, Water, Hazard, Platform, or 45° Slope).');
+    },
+  };
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // ACTION-PLATFORMER & TURRICAN HELPERS
+  // ═══════════════════════════════════════════════════════════════════════════
+  Blockly.Blocks['craft_event_collision'] = {
+    init() {
+      this.appendDummyInput()
+        .appendField('when tag')
+        .appendField(new Blockly.FieldTextInput('bullet'), 'TAG_A')
+        .appendField('touches tag')
+        .appendField(new Blockly.FieldTextInput('enemy'), 'TAG_B');
+      this.setNextStatement(true, null);
+      this.setColour('#D9820B');
+      this.setTooltip('Runs whenever an actor with Tag A overlaps an actor with Tag B. Use "collision actor A / B" inside to get their names.');
+    },
+  };
+
+  Blockly.Blocks['craft_collision_actor'] = {
+    init() {
+      this.appendDummyInput()
+        .appendField('collision actor')
+        .appendField(
+          new Blockly.FieldDropdown([
+            ['A (first tag)', 'a'],
+            ['B (second tag)', 'b'],
+          ]),
+          'SLOT'
+        );
+      this.setOutput(true, 'String');
+      this.setColour('#D9820B');
+      this.setTooltip('Returns the exact actor name for Tag A or Tag B inside a "when tag touches tag" event.');
+    },
+  };
+
+  Blockly.Blocks['craft_set_checkpoint'] = {
+    init() {
+      this.appendValueInput('X').setCheck('Number').appendField('set checkpoint x');
+      this.appendValueInput('Y').setCheck('Number').appendField('y');
+      this.appendDummyInput()
+        .appendField('name')
+        .appendField(new Blockly.FieldTextInput('cp_1'), 'NAME');
+      this.setInputsInline(true);
+      this.setPreviousStatement(true, null);
+      this.setNextStatement(true, null);
+      this.setColour('#7C3AED');
+      this.setTooltip('Save a respawn checkpoint at (x, y). Map checkpoint zones also update this automatically.');
+    },
+  };
+
+  Blockly.Blocks['craft_respawn_checkpoint'] = {
+    init() {
+      this.appendDummyInput()
+        .appendField('respawn')
+        .appendField(new Blockly.FieldTextInput('player'), 'ACTOR')
+        .appendField('at checkpoint');
+      this.setInputsInline(true);
+      this.setPreviousStatement(true, null);
+      this.setNextStatement(true, null);
+      this.setColour('#7C3AED');
+      this.setTooltip('Teleport actor to the last reached checkpoint and reset its velocity to 0.');
+    },
+  };
+
+  Blockly.Blocks['craft_checkpoint_prop'] = {
+    init() {
+      this.appendDummyInput()
+        .appendField('checkpoint')
+        .appendField(
+          new Blockly.FieldDropdown([
+            ['x', 'x'],
+            ['y', 'y'],
+            ['name', 'name'],
+            ['active?', 'active'],
+          ]),
+          'PROP'
+        );
+      this.setOutput(true, null);
+      this.setColour('#7C3AED');
+      this.setTooltip('Read the last activated checkpoint position, name, or whether one is active.');
+    },
+  };
+
+  Blockly.Blocks['craft_fire_projectile'] = {
+    init() {
+      this.appendDummyInput()
+        .appendField('fire')
+        .appendField(new Blockly.FieldDropdown(() => getSpriteDropdownOptions()), 'SPRITE')
+        .appendField('from')
+        .appendField(new Blockly.FieldTextInput('player'), 'SOURCE')
+        .appendField('tag')
+        .appendField(new Blockly.FieldTextInput('bullet'), 'TAG');
+      this.appendValueInput('ANGLE').setCheck('Number').appendField('angle°');
+      this.appendValueInput('SPEED').setCheck('Number').appendField('speed');
+      this.appendValueInput('LIFE').setCheck('Number').appendField('life s');
+      this.appendDummyInput().appendField(
+        new Blockly.FieldDropdown([
+          ['destroy on wall', 'ON'],
+          ['pass through walls', 'OFF'],
+        ]),
+        'WALL'
+      );
+      this.setInputsInline(true);
+      this.setPreviousStatement(true, null);
+      this.setNextStatement(true, null);
+      this.setColour('#2563EB');
+      this.setTooltip('Launch a self-cleaning projectile from the actor muzzle. Auto-removes offscreen, after life expires, or on wall hit.');
+    },
+  };
+
+  Blockly.Blocks['craft_set_actor_lifetime'] = {
+    init() {
+      this.appendDummyInput()
+        .appendField('auto-clean')
+        .appendField(new Blockly.FieldTextInput('bullet'), 'ACTOR');
+      this.appendValueInput('LIFE').setCheck('Number').appendField('life s');
+      this.appendDummyInput()
+        .appendField('offscreen')
+        .appendField(
+          new Blockly.FieldDropdown([
+            ['ON', 'ON'],
+            ['OFF', 'OFF'],
+          ]),
+          'OFFSCREEN'
+        )
+        .appendField('wall')
+        .appendField(
+          new Blockly.FieldDropdown([
+            ['ON', 'ON'],
+            ['OFF', 'OFF'],
+          ]),
+          'WALL'
+        );
+      this.setInputsInline(true);
+      this.setPreviousStatement(true, null);
+      this.setNextStatement(true, null);
+      this.setColour('#2563EB');
+      this.setTooltip('Automatically remove an actor after N seconds (0 = never), when offscreen, or when hitting a solid wall.');
+    },
+  };
+
+  Blockly.Blocks['craft_actor_offscreen'] = {
+    init() {
+      this.appendDummyInput()
+        .appendField(new Blockly.FieldTextInput('bullet'), 'ACTOR')
+        .appendField('is offscreen?');
+      this.appendValueInput('MARGIN').setCheck('Number').appendField('margin px');
+      this.setInputsInline(true);
+      this.setOutput(true, 'Boolean');
+      this.setColour('#0891B2');
+      this.setTooltip('True when the actor is outside the current camera view (plus margin pixels).');
+    },
+  };
+
+  Blockly.Blocks['craft_actor_invulnerable'] = {
+    init() {
+      this.appendDummyInput()
+        .appendField('make')
+        .appendField(new Blockly.FieldTextInput('player'), 'ACTOR')
+        .appendField('invulnerable for');
+      this.appendValueInput('SEC').setCheck('Number');
+      this.appendDummyInput().appendField('s');
+      this.setInputsInline(true);
+      this.setPreviousStatement(true, null);
+      this.setNextStatement(true, null);
+      this.setColour('#2563EB');
+      this.setTooltip('Grant invulnerability frames (i-frames) with automatic retro blink feedback.');
+    },
+  };
+
+  Blockly.Blocks['craft_is_actor_invulnerable'] = {
+    init() {
+      this.appendDummyInput()
+        .appendField(new Blockly.FieldTextInput('player'), 'ACTOR')
+        .appendField('is invulnerable?');
+      this.setOutput(true, 'Boolean');
+      this.setColour('#0891B2');
+      this.setTooltip('True while the actor still has active invulnerability frames.');
+    },
+  };
+
+  Blockly.Blocks['craft_ceiling_above'] = {
+    init() {
+      this.appendDummyInput()
+        .appendField('ceiling within');
+      this.appendValueInput('PX').setCheck('Number');
+      this.appendDummyInput()
+        .appendField('px above')
+        .appendField(new Blockly.FieldTextInput('player'), 'ACTOR')
+        .appendField('?');
+      this.setInputsInline(true);
+      this.setOutput(true, 'Boolean');
+      this.setColour('#0891B2');
+      this.setTooltip('True if a solid wall tile is directly above the actor (ideal before uncrouching from Morph-Ball).');
+    },
+  };
+
+  Blockly.Blocks['craft_camera_lookahead'] = {
+    init() {
+      this.appendValueInput('PX').setCheck('Number').appendField('set camera look-ahead x');
+      this.appendDummyInput().appendField('px');
+      this.setInputsInline(true);
+      this.setPreviousStatement(true, null);
+      this.setNextStatement(true, null);
+      this.setColour('#7C3AED');
+      this.setTooltip('Shift the follow camera ahead of the player movement direction (great for fast run-&-gun games).');
+    },
+  };
+
+  Blockly.Blocks['craft_set_parallax_layer'] = {
+    init() {
+      this.appendValueInput('LAYER').setCheck('Number').appendField('set parallax layer #');
+      this.appendValueInput('PX').setCheck('Number').appendField('x');
+      this.appendValueInput('PY').setCheck('Number').appendField('% y');
+      this.appendDummyInput().appendField('%');
+      this.setInputsInline(true);
+      this.setPreviousStatement(true, null);
+      this.setNextStatement(true, null);
+      this.setColour('#7C3AED');
+      this.setTooltip('Override scroll speed for one specific parallax layer (1-based index) without affecting the others.');
     },
   };
 }

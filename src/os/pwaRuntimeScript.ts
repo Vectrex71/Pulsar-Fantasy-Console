@@ -431,6 +431,8 @@ export function buildOfflineRuntimeScript(): string {
         clickHats: [],
         actorClickHats: [],
         broadcastHats: [],
+        collisionHats: [],
+        importedModules: new Set(),
         procs: new Map(),
       };
       if (typeof jsonStr !== 'string' || !jsonStr.trim()) return unit;
@@ -447,6 +449,10 @@ export function buildOfflineRuntimeScript(): string {
       function countTree(b) {
         if (!b || typeof b !== 'object') return 0;
         let n = 1;
+        if (b.type === 'craft_import_script') {
+          const modKey = String((b.fields && b.fields.SCRIPT) || '').trim();
+          if (modKey.startsWith('mod:') && modKey.length > 4) unit.importedModules.add(modKey);
+        }
         if (b.inputs && typeof b.inputs === 'object') {
           for (const k of Object.keys(b.inputs)) {
             const inp = b.inputs[k];
@@ -481,6 +487,10 @@ export function buildOfflineRuntimeScript(): string {
           unit.actorClickHats.push({ actor: String(f.ACTOR ?? 'player').trim(), block: b });
         } else if (b.type === 'craft_event_broadcast') {
           unit.broadcastHats.push({ msg: String(f.MSG ?? '').trim(), block: b });
+        } else if (b.type === 'craft_event_collision') {
+          const tagA = String(f.TAG_A ?? '').trim().toLowerCase();
+          const tagB = String(f.TAG_B ?? '').trim().toLowerCase();
+          if (tagA && tagB) unit.collisionHats.push({ tagA, tagB, block: b });
         } else if (b.type === 'procedures_defnoreturn' || b.type === 'procedures_defreturn') {
           const pname = String(f.NAME ?? '');
           const params = (b.extraState && Array.isArray(b.extraState.params))
@@ -515,6 +525,11 @@ export function buildOfflineRuntimeScript(): string {
       }
     }
 
+    const explicitlyImportedModules = new Set();
+    for (const u of sceneUnits.values()) {
+      for (const mk of u.importedModules) explicitlyImportedModules.add(mk);
+    }
+
     // ───────────────────────────────────────────────────────────────────────────
     // MODE A: Full Blockly Stage Runtime (when >= 1 Block exists)
     // ───────────────────────────────────────────────────────────────────────────
@@ -534,7 +549,10 @@ export function buildOfflineRuntimeScript(): string {
       let bgColorOverride = null;
       let backdropOverride = null;
       let parallaxOverride = null;
-      let cam = { x: 0, y: 0, followActor: '', followSmooth: 0.18, clampBounds: true };
+      const parallaxLayerOverrides = new Map();
+      let collisionCtx = { a: '', b: '' };
+      let projectileSeq = 0;
+      let cam = { x: 0, y: 0, followActor: '', followSmooth: 0.18, clampBounds: true, lookAheadX: 0, currentLookAheadX: 0 };
       let worldGravity = { gx: 0, gy: 0 };
       let frameCount = 0;
       let timerSec = 0;
@@ -1659,10 +1677,13 @@ export function buildOfflineRuntimeScript(): string {
           const pos = cam.clampBounds ? clampCam(nx, ny) : { x: nx, y: ny };
           cam.x = pos.x; cam.y = pos.y;
         },
-        followCameraActor(actorName, smooth, clampBounds) {
+        followCameraActor(actorName, smooth, clampBounds, lookAheadX) {
           cam.followActor = slug(actorName);
           cam.followSmooth = Math.max(0.05, Math.min(1, Number.isFinite(smooth) ? smooth : 0.18));
           cam.clampBounds = clampBounds !== false;
+          if (typeof lookAheadX === 'number' && Number.isFinite(lookAheadX)) {
+            cam.lookAheadX = Math.max(-240, Math.min(240, lookAheadX));
+          }
           const target = actors.get(cam.followActor);
           if (target) {
             const tx = target.x - W / 2;
@@ -1671,14 +1692,115 @@ export function buildOfflineRuntimeScript(): string {
             cam.x = pos.x; cam.y = pos.y;
           }
         },
+        setCameraLookAhead(lookAheadX) {
+          cam.lookAheadX = Math.max(-240, Math.min(240, Number.isFinite(lookAheadX) ? lookAheadX : 0));
+        },
         stopCameraFollow() { cam.followActor = ''; },
         getCameraProp(axis) { return Math.round(axis === 'y' ? cam.y : cam.x); },
-        setBackdropParallax(pxPct, pyPct) {
-          parallaxOverride = {
-            x: Math.max(0, Math.min(200, Math.round(Number.isFinite(pxPct) ? pxPct : 0))),
-            y: Math.max(0, Math.min(200, Math.round(Number.isFinite(pyPct) ? pyPct : 0))),
+        setBackdropParallax(pxPct, pyPct, layerIndex) {
+          const px = Math.max(0, Math.min(200, Math.round(Number.isFinite(pxPct) ? pxPct : 0)));
+          const py = Math.max(0, Math.min(200, Math.round(Number.isFinite(pyPct) ? pyPct : 0)));
+          if (typeof layerIndex === 'number' && Number.isFinite(layerIndex) && layerIndex >= 0) {
+            parallaxLayerOverrides.set(Math.trunc(layerIndex), { x: px, y: py });
+          } else {
+            parallaxOverride = { x: px, y: py };
+          }
+        },
+        setCheckpoint(x, y, name) {
+          lastCheckpoint = {
+            x: Math.round(Number.isFinite(x) ? x : 0),
+            y: Math.round(Number.isFinite(y) ? y : 0),
+            name: String(name || 'cp').trim() || 'cp',
           };
         },
+        getCheckpointProp(prop) {
+          if (prop === 'active') return Boolean(lastCheckpoint);
+          if (prop === 'name') return lastCheckpoint ? lastCheckpoint.name : '';
+          if (prop === 'y') return lastCheckpoint ? lastCheckpoint.y : 0;
+          return lastCheckpoint ? lastCheckpoint.x : 0;
+        },
+        respawnAtCheckpoint(actorName) {
+          const a = actors.get(slug(actorName));
+          if (!lastCheckpoint || !a) return false;
+          a.x = lastCheckpoint.x; a.y = lastCheckpoint.y;
+          a.prevX = lastCheckpoint.x; a.prevY = lastCheckpoint.y;
+          a.vx = 0; a.vy = 0; a.glide = undefined;
+          if (cam.followActor === slug(a.name)) {
+            const pos = cam.clampBounds ? clampCam(a.x - W / 2, a.y - H / 2) : { x: a.x - W / 2, y: a.y - H / 2 };
+            cam.x = pos.x; cam.y = pos.y;
+          }
+          return true;
+        },
+        fireProjectile(sourceActor, templateOrSpriteId, tag, angleDeg, speed, lifeSec, destroyOnWall) {
+          const src = actors.get(slug(sourceActor));
+          projectileSeq += 1;
+          const name = 'proj_' + projectileSeq;
+          const sx = src ? api.getActorProp(src.name, 'muzzleX') : W / 2;
+          const sy = src ? api.getActorProp(src.name, 'muzzleY') : H / 2;
+          const tpl = actors.get(slug(templateOrSpriteId));
+          if (tpl) {
+            api.cloneActor(tpl.name, name);
+          } else {
+            const asset = spriteAssets.get(templateOrSpriteId);
+            const sz = asset && asset.width ? Math.min(48, Math.max(4, asset.width)) : 12;
+            api.spawnActor(name, templateOrSpriteId, sx, sy, sz);
+          }
+          const proj = actors.get(slug(name));
+          if (!proj) return '';
+          const rad = (angleDeg * Math.PI) / 180;
+          const spd = Number.isFinite(speed) ? speed : 8;
+          proj.x = sx; proj.y = sy; proj.prevX = sx; proj.prevY = sy;
+          proj.angle = angleDeg;
+          proj.vx = Math.cos(rad) * spd;
+          proj.vy = Math.sin(rad) * spd;
+          proj.visible = true;
+          proj.tag = String(tag || 'bullet').trim().toLowerCase() || 'bullet';
+          proj.ttl = lifeSec > 0 && Number.isFinite(lifeSec) ? lifeSec : 1.6;
+          proj.destroyOnOffscreen = true;
+          proj.destroyOnWall = Boolean(destroyOnWall);
+          return proj.name;
+        },
+        setActorLifetime(name, lifeSec, destroyOffscreen, destroyOnWall) {
+          const a = actors.get(slug(name));
+          if (!a) return;
+          a.ttl = lifeSec > 0 && Number.isFinite(lifeSec) ? lifeSec : undefined;
+          a.destroyOnOffscreen = Boolean(destroyOffscreen);
+          a.destroyOnWall = Boolean(destroyOnWall);
+        },
+        isActorOffscreen(name, marginPx) {
+          const a = actors.get(slug(name));
+          if (!a) return true;
+          const m = Number.isFinite(marginPx) ? marginPx : 24;
+          const { hw, hh } = actorHalf(a);
+          return a.x + hw < cam.x - m || a.x - hw > cam.x + W + m || a.y + hh < cam.y - m || a.y - hh > cam.y + H + m;
+        },
+        setActorInvulnerable(name, durationSec) {
+          const a = actors.get(slug(name));
+          if (!a) return;
+          a.invulnTimer = Math.max(0, Math.min(30, Number.isFinite(durationSec) ? durationSec : 0));
+        },
+        isActorInvulnerable(name) {
+          const a = actors.get(slug(name));
+          return Boolean(a && a.invulnTimer > 0);
+        },
+        hasActorCeilingAbove(name, clearancePx) {
+          const a = actors.get(slug(name));
+          if (!a) return false;
+          const clr = Math.max(1, Number.isFinite(clearancePx) ? clearancePx : 12);
+          const { cx, cy } = actorHitboxCenter(a);
+          const { hw, hh } = actorHalf(a);
+          const c0 = Math.floor((cx - Math.max(1, hw - 2)) / TILE_SIZE);
+          const c1 = Math.floor((cx + Math.max(1, hw - 2)) / TILE_SIZE);
+          const r0 = Math.floor((cy - hh - clr) / TILE_SIZE);
+          const r1 = Math.floor((cy - hh - 0.5) / TILE_SIZE);
+          for (let r = r0; r <= r1; r++) {
+            for (let c = c0; c <= c1; c++) {
+              if (solidCell(c, r)) return true;
+            }
+          }
+          return false;
+        },
+        getCollisionActor(slot) { return slot === 'b' ? collisionCtx.b : collisionCtx.a; },
         isTouchingActor(a, b) {
           const A = actors.get(slug(a)), B = actors.get(slug(b));
           if (!A || !B || !A.visible || !B.visible) return false;
@@ -1866,11 +1988,12 @@ export function buildOfflineRuntimeScript(): string {
           runSceneExit(currentSceneId);
           currentSceneId = found.id;
           bgColorOverride = null; backdropOverride = null; parallaxOverride = null;
-          cam = { x: 0, y: 0, followActor: '', followSmooth: 0.18, clampBounds: true };
+          parallaxLayerOverrides.clear();
+          cam = { x: 0, y: 0, followActor: '', followSmooth: 0.18, clampBounds: true, lookAheadX: 0, currentLookAheadX: 0 };
           worldGravity = { gx: 0, gy: 0 };
           actors.clear(); particles = []; emitters.clear(); drawings.length = 0; scheduledTasks = [];
           hitstopTimer = 0; timeScale = 1; patrolAccum = 0; afterimages = []; bolts = []; ambientDarkness = { amount: 0, colorIdx: 0 }; lights = [];
-          firedTriggers.clear(); insideTriggers.clear(); lastCheckpoint = null;
+          firedTriggers.clear(); insideTriggers.clear(); lastCheckpoint = null; collisionCtx = { a: '', b: '' };
           loadSceneTilemap(found.id);
           spawnSceneObjects();
           if (trans && trans !== 'none') transition = { kind: trans, timer: 0.35, duration: 0.35 };
@@ -2294,6 +2417,11 @@ export function buildOfflineRuntimeScript(): string {
           case 'craft_fs_disk_exists': return api.pulsarDiskExists(toStr(evalExpr(inBlock(b, 'NAME'), ctx)));
           case 'craft_fs_list_assets': return api.listDiskAssets(fVal(b, 'KIND', 'all'));
           case 'craft_fs_asset_exists': return api.diskAssetExists(toStr(evalExpr(inBlock(b, 'NAME'), ctx)), fVal(b, 'KIND', 'all'));
+          case 'craft_collision_actor': return api.getCollisionActor(fVal(b, 'SLOT', 'a') === 'b' ? 'b' : 'a');
+          case 'craft_checkpoint_prop': return api.getCheckpointProp(String(fVal(b, 'PROP', 'x')));
+          case 'craft_actor_offscreen': return api.isActorOffscreen(fVal(b, 'ACTOR', 'bullet'), toNum(evalExpr(inBlock(b, 'MARGIN'), ctx)));
+          case 'craft_is_actor_invulnerable': return api.isActorInvulnerable(fVal(b, 'ACTOR', 'player'));
+          case 'craft_ceiling_above': return api.hasActorCeilingAbove(fVal(b, 'ACTOR', 'player'), toNum(evalExpr(inBlock(b, 'PX'), ctx)));
           default: return 0;
         }
       }
@@ -2383,10 +2511,17 @@ export function buildOfflineRuntimeScript(): string {
             case 'craft_set_bg_color': api.setBgColor(Number(fVal(cur, 'COLOR', 0))); break;
             case 'craft_set_backdrop': api.setBackdrop(fVal(cur, 'BACKDROP', '')); break;
             case 'craft_set_parallax': api.setBackdropParallax(toNum(evalExpr(inBlock(cur, 'PX'), ctx)), toNum(evalExpr(inBlock(cur, 'PY'), ctx))); break;
+            case 'craft_set_parallax_layer': api.setBackdropParallax(toNum(evalExpr(inBlock(cur, 'PX'), ctx)), toNum(evalExpr(inBlock(cur, 'PY'), ctx)), Math.max(0, Math.round(toNum(evalExpr(inBlock(cur, 'LAYER'), ctx))) - 1)); break;
             case 'craft_camera_set_pos': api.setCameraPos(toNum(evalExpr(inBlock(cur, 'X'), ctx)), toNum(evalExpr(inBlock(cur, 'Y'), ctx))); break;
             case 'craft_camera_move': api.moveCamera(toNum(evalExpr(inBlock(cur, 'DX'), ctx)), toNum(evalExpr(inBlock(cur, 'DY'), ctx))); break;
             case 'craft_camera_follow': api.followCameraActor(fVal(cur, 'ACTOR', 'player'), toNum(evalExpr(inBlock(cur, 'SMOOTH'), ctx)), fVal(cur, 'CLAMP', 'ON') !== 'OFF'); break;
+            case 'craft_camera_lookahead': api.setCameraLookAhead(toNum(evalExpr(inBlock(cur, 'PX'), ctx))); break;
             case 'craft_camera_stop': api.stopCameraFollow(); break;
+            case 'craft_set_checkpoint': api.setCheckpoint(toNum(evalExpr(inBlock(cur, 'X'), ctx)), toNum(evalExpr(inBlock(cur, 'Y'), ctx)), String(fVal(cur, 'NAME', 'cp_1'))); break;
+            case 'craft_respawn_checkpoint': api.respawnAtCheckpoint(fVal(cur, 'ACTOR', 'player')); break;
+            case 'craft_fire_projectile': api.fireProjectile(fVal(cur, 'SOURCE', 'player'), fVal(cur, 'SPRITE', ''), String(fVal(cur, 'TAG', 'bullet')), toNum(evalExpr(inBlock(cur, 'ANGLE'), ctx)), toNum(evalExpr(inBlock(cur, 'SPEED'), ctx)), toNum(evalExpr(inBlock(cur, 'LIFE'), ctx)), fVal(cur, 'WALL', 'ON') !== 'OFF'); break;
+            case 'craft_set_actor_lifetime': api.setActorLifetime(fVal(cur, 'ACTOR', 'bullet'), toNum(evalExpr(inBlock(cur, 'LIFE'), ctx)), fVal(cur, 'OFFSCREEN', 'ON') !== 'OFF', fVal(cur, 'WALL', 'ON') !== 'OFF'); break;
+            case 'craft_actor_invulnerable': api.setActorInvulnerable(fVal(cur, 'ACTOR', 'player'), toNum(evalExpr(inBlock(cur, 'SEC'), ctx))); break;
             case 'craft_camera_shake': api.cameraShake(toNum(evalExpr(inBlock(cur, 'PX'), ctx)), toNum(evalExpr(inBlock(cur, 'SEC'), ctx))); break;
             case 'craft_screen_flash': api.screenFlash(Number(fVal(cur, 'COLOR', 2)), toNum(evalExpr(inBlock(cur, 'SEC'), ctx))); break;
             case 'craft_hitstop': api.hitstop(toNum(evalExpr(inBlock(cur, 'SEC'), ctx))); break;
@@ -2537,6 +2672,7 @@ export function buildOfflineRuntimeScript(): string {
             case 'math_change': { const vk = varKey(cur, 'VAR', ctx.varNamesById); if (vk) ctx.vars.set(vk, toNum(ctx.vars.get(vk) ?? 0) + toNum(evalExpr(inBlock(cur, 'DELTA'), ctx))); break; }
             case 'procedures_callnoreturn': callProc(cur, ctx, false); break;
             case 'procedures_ifreturn': { if (toBool(evalExpr(inBlock(cur, 'CONDITION'), ctx))) { const vb = inBlock(cur, 'VALUE'); ctx.returnValue = vb ? evalExpr(vb, ctx) : 0; ctx.signal = 'return'; } break; }
+            case 'craft_import_script': break;
             default: break;
           }
           cur = nextBlock(cur);
@@ -2545,14 +2681,25 @@ export function buildOfflineRuntimeScript(): string {
 
       const getActiveUnits = (sid) => {
         const list = [];
-        const g = sceneUnits.get(GLOBAL_SCENE_ID);
-        if (g) list.push(g);
+        const visited = new Set();
+        const addUnit = (key, unit) => {
+          if (!unit || visited.has(key)) return;
+          visited.add(key);
+          list.push(unit);
+        };
+        addUnit(GLOBAL_SCENE_ID, sceneUnits.get(GLOBAL_SCENE_ID));
         for (const [id, unit] of sceneUnits.entries()) {
-          if (String(id).startsWith('mod:')) list.push(unit);
+          if (String(id).startsWith('mod:') && !explicitlyImportedModules.has(id)) {
+            addUnit(id, unit);
+          }
         }
         if (sid !== GLOBAL_SCENE_ID && !String(sid).startsWith('mod:')) {
-          const u = sceneUnits.get(sid);
-          if (u) list.push(u);
+          addUnit(sid, sceneUnits.get(sid));
+        }
+        for (let i = 0; i < list.length; i++) {
+          for (const mk of list[i].importedModules) {
+            if (mk && sceneUnits.has(mk)) addUnit(mk, sceneUnits.get(mk));
+          }
         }
         return list;
       };
@@ -2730,9 +2877,15 @@ export function buildOfflineRuntimeScript(): string {
         else { patrolAccum += simScale; while (patrolAccum >= 1) { patrolAccum -= 1; stepPatrolActors(); } }
 
         // Actors
+        const autoDead = [];
         for (const ac of actors.values()) {
           ac.grounded = false;
           if (ac.flashTimer > 0) ac.flashTimer = Math.max(0, ac.flashTimer - simDt);
+          if (ac.invulnTimer > 0) ac.invulnTimer = Math.max(0, ac.invulnTimer - simDt);
+          if (ac.ttl !== undefined) {
+            ac.ttl -= simDt;
+            if (ac.ttl <= 0) { autoDead.push(slug(ac.name)); continue; }
+          }
           if (ac.sayTimer > 0 && ac.sayTimer < 9000) { ac.sayTimer = Math.max(0, ac.sayTimer - simDt); if (ac.sayTimer <= 0) ac.sayText = ''; }
           if (ac.animPlaying) {
             const fr = getSpriteFrames(ac.assetId);
@@ -2792,7 +2945,23 @@ export function buildOfflineRuntimeScript(): string {
             if (ac.x < -hw) ac.x = wdWalls.worldW + hw; else if (ac.x > wdWalls.worldW + hw) ac.x = -hw;
             if (ac.y < -hh) ac.y = wdWalls.worldH + hh; else if (ac.y > wdWalls.worldH + hh) ac.y = -hh;
           }
+          if (ac.destroyOnOffscreen) {
+            const m = 32;
+            if (ac.x + hw < cam.x - m || ac.x - hw > cam.x + W + m || ac.y + hh < cam.y - m || ac.y - hh > cam.y + H + m) {
+              autoDead.push(slug(ac.name)); continue;
+            }
+          }
+          if (ac.destroyOnWall) {
+            const { cx, cy } = actorHitboxCenter(ac);
+            const rhw = Math.max(1, hw * 0.7), rhh = Math.max(1, hh * 0.7);
+            const c0 = Math.floor((cx - rhw) / TILE_SIZE), c1 = Math.floor((cx + rhw) / TILE_SIZE);
+            const r0 = Math.floor((cy - rhh) / TILE_SIZE), r1 = Math.floor((cy + rhh) / TILE_SIZE);
+            let wallHit = false;
+            for (let rr = r0; rr <= r1 && !wallHit; rr++) for (let cc = c0; cc <= c1; cc++) if (solidCell(cc, rr)) { wallHit = true; break; }
+            if (wallHit) { api.spawnParticles(ac.x, ac.y, 4, 2, 'sparks'); autoDead.push(slug(ac.name)); continue; }
+          }
         }
+        if (autoDead.length > 0) for (const dk of autoDead) actors.delete(dk);
         resolveParents();
 
         // Emitters & Particles
@@ -2825,7 +2994,40 @@ export function buildOfflineRuntimeScript(): string {
         }
 
         lights = [];
-        for (const uTick of getActiveUnits(currentSceneId)) for (const h of uTick.tickHats) runHat(uTick, h, 6000);
+        const tickUnits = getActiveUnits(currentSceneId);
+        for (const uTick of tickUnits) for (const h of uTick.tickHats) runHat(uTick, h, 6000);
+        // Dispatch declarative "when tag [A] touches tag [B]" collision hats
+        let firedCols = 0;
+        const prevColCtx = collisionCtx;
+        for (const uCol of tickUnits) {
+          if (!uCol.collisionHats || uCol.collisionHats.length === 0) continue;
+          for (const h of uCol.collisionHats) {
+            if (firedCols >= 64) break;
+            const listA = [], listB = [];
+            for (const act of actors.values()) {
+              if (!act.visible) continue;
+              const t = String(act.tag || '').toLowerCase();
+              if (t === h.tagA) listA.push(act);
+              if (t === h.tagB) listB.push(act);
+            }
+            for (const a of listA) {
+              if (firedCols >= 64) break;
+              if (!actors.has(slug(a.name))) continue;
+              const ha = actorHalf(a), ca = actorHitboxCenter(a);
+              for (const b of listB) {
+                if (firedCols >= 64) break;
+                if (a === b || !actors.has(slug(a.name)) || !actors.has(slug(b.name))) continue;
+                const hb = actorHalf(b), cb = actorHitboxCenter(b);
+                if (Math.abs(ca.cx - cb.cx) < (ha.hw + hb.hw) * 0.9 && Math.abs(ca.cy - cb.cy) < (ha.hh + hb.hh) * 0.9) {
+                  collisionCtx = { a: a.name, b: b.name };
+                  runHat(uCol, h.block, 4000);
+                  firedCols++;
+                }
+              }
+            }
+          }
+        }
+        collisionCtx = prevColCtx;
         resolveParents();
 
         // Trigger zone evaluation (broadcast / checkpoint / camera_lock)
@@ -2868,7 +3070,11 @@ export function buildOfflineRuntimeScript(): string {
         if (cam.followActor) {
           const target = actors.get(cam.followActor);
           if (target) {
-            let tx = target.x - W / 2;
+            const desiredLook = cam.lookAheadX
+              ? (Math.abs(target.vx) > 0.2 ? Math.sign(target.vx) * cam.lookAheadX : (target.flipX ? -cam.lookAheadX : cam.lookAheadX))
+              : 0;
+            cam.currentLookAheadX = (cam.currentLookAheadX || 0) + (desiredLook - (cam.currentLookAheadX || 0)) * 0.08;
+            let tx = target.x + (cam.currentLookAheadX || 0) - W / 2;
             let ty = target.y - H / 2;
             if (activeCamLock) {
               const maxLX = Math.max(activeCamLock.x, activeCamLock.x + activeCamLock.w - W);
@@ -2943,11 +3149,13 @@ export function buildOfflineRuntimeScript(): string {
 
         ctx.imageSmoothingEnabled = false;
         if (backdropOverride === null && Array.isArray(sc.parallaxLayers) && sc.parallaxLayers.length > 0) {
-          for (const layer of sc.parallaxLayers) {
+          for (let li = 0; li < sc.parallaxLayers.length; li++) {
+            const layer = sc.parallaxLayers[li];
             const lc = layer && layer.assetId ? backdropCache.get(layer.assetId) : null;
             if (!lc) continue;
-            const pxPct = parallaxOverride ? parallaxOverride.x : (layer.parallaxX ?? 0);
-            const pyPct = parallaxOverride ? parallaxOverride.y : (layer.parallaxY ?? 0);
+            const lov = parallaxLayerOverrides.get(li);
+            const pxPct = lov ? lov.x : (parallaxOverride ? parallaxOverride.x : (layer.parallaxX ?? 0));
+            const pyPct = lov ? lov.y : (parallaxOverride ? parallaxOverride.y : (layer.parallaxY ?? 0));
             drawParallaxLayer(lc, pxPct, pyPct);
           }
         } else {
@@ -3024,6 +3232,7 @@ export function buildOfflineRuntimeScript(): string {
         ctx.imageSmoothingEnabled = false;
         for (const ac of actors.values()) {
           if (!ac.visible || ac.opacity <= 0) continue;
+          if (ac.invulnTimer > 0 && Math.floor(ac.invulnTimer * 16) % 2 === 1) continue;
           const fr = getSpriteFrames(ac.assetId);
           const spCanvas = fr ? fr[ac.frameIndex % fr.length] : cartSpriteCanvas;
           ctx.save();

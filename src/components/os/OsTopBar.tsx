@@ -6,7 +6,6 @@ import {
   PixelPlayIcon,
   PixelResetIcon,
 } from './PixelChromeIcons';
-import { PulsarLogo } from './PulsarLogo';
 
 interface OsTopBarProps {
   projects: CraftCartridge[];
@@ -58,7 +57,6 @@ export function OsTopBar({
   onLoadStarterDemo,
   onOpenSupport,
   onOpenLandingPage,
-  isSyncing = false,
   bootIntroPhase = 'done',
 }: OsTopBarProps) {
   const [openMenu, setOpenMenu] = useState<MenuKey>(null);
@@ -347,23 +345,8 @@ export function OsTopBar({
         </div>
       </div>
 
-      {/* Center: Live Pulsar Pulse Emblem + Play · Pause · Reset */}
-      <div className="flex items-center justify-center gap-2 shrink-0">
-        <button
-          type="button"
-          onClick={onOpenSupport}
-          title={
-            isSyncing
-              ? 'PULSAR · Syncing DH0:'
-              : stageRunning
-                ? 'PULSAR · Stage Running (60 Hz Pulse)'
-                : 'About PULSAR'
-          }
-          aria-label="About PULSAR"
-          className="flex h-6 w-6 items-center justify-center rounded-[4px] transition-colors hover:bg-[var(--craft-accent-soft)] cursor-pointer"
-        >
-          <PulsarLogo size={18} pulse={stageRunning || isSyncing ? 'active' : 'idle'} />
-        </button>
+      {/* Center: Play · Pause · Reset */}
+      <div className="flex items-center justify-center shrink-0">
         <div
           role="group"
           aria-label="Stage Playback Controls"

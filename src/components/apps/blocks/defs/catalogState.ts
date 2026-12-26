@@ -2,9 +2,12 @@ import * as Blockly from 'blockly';
 import type { ProjectAsset } from '../../../../types/craft';
 import type { ProjectScene } from '../../../../lib/projectProperties';
 
+import { formatScriptModuleLabel, type ScriptModuleEntry } from '../../../../lib/scriptModules';
+
 // Live catalog synced from Project Assets Container so dropdowns always list real project assets
 let liveAssets: ProjectAsset[] = [];
 let liveScenes: ProjectScene[] = [{ id: 'scene_1', name: 'Scene 1', bgColorIndex: 0 }];
+let liveScripts: ScriptModuleEntry[] = [];
 
 export function setBlocklyAssetCatalog(assets: ProjectAsset[]): void {
   liveAssets = assets;
@@ -12,6 +15,10 @@ export function setBlocklyAssetCatalog(assets: ProjectAsset[]): void {
 
 export function setBlocklySceneCatalog(scenes: ProjectScene[]): void {
   liveScenes = scenes.length > 0 ? scenes : [{ id: 'scene_1', name: 'Scene 1', bgColorIndex: 0 }];
+}
+
+export function setBlocklyScriptCatalog(scripts: ScriptModuleEntry[]): void {
+  liveScripts = scripts;
 }
 
 export function getAssetLabelById(id: string): string {
@@ -24,6 +31,19 @@ export function getSceneLabelById(id: string): string {
   if (!id) return liveScenes[0]?.name ?? 'Scene 1';
   const found = liveScenes.find((s) => s.id === id);
   return found ? found.name : id;
+}
+
+export function getScriptLabelById(key: string): string {
+  if (!key) return 'none';
+  const found = liveScripts.find((s) => s.key === key);
+  return found ? found.label : formatScriptModuleLabel(key);
+}
+
+export function getScriptDropdownOptions(): Blockly.MenuOption[] {
+  if (liveScripts.length === 0) {
+    return [['(add + Script tab)', '']];
+  }
+  return liveScripts.map((s): Blockly.MenuOption => [s.label, s.key]);
 }
 
 export function getSceneDropdownOptions(): Blockly.MenuOption[] {
@@ -122,6 +142,9 @@ export const KEY_OPTIONS: Blockly.MenuOption[] = [
   ['D', 'd'],
   ['Z', 'z'],
   ['X', 'x'],
+  ['C', 'c'],
+  ['F', 'f'],
+  ['J', 'j'],
   ['E', 'e'],
   ['Q', 'q'],
   ['Enter', 'Enter'],

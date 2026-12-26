@@ -14,20 +14,25 @@ import type {
 import type { SfxKind } from '../../../lib/soundEngine';
 import type { ProjectAsset } from '../../../types/craft';
 import type { ProjectScene } from '../../../lib/projectProperties';
+import { isScriptModuleKey, listScriptModules } from '../../../lib/scriptModules';
 import {
   ensureCraftBlocksRegistered,
   getAssetLabelById,
   getSceneLabelById,
+  getScriptLabelById,
   setBlocklyAssetCatalog,
   setBlocklySceneCatalog,
+  setBlocklyScriptCatalog,
 } from './craftBlockDefs';
 
 // Re-export modular block definitions, toolbox, and themes for CraftBlocksApp
 export {
   setBlocklyAssetCatalog,
   setBlocklySceneCatalog,
+  setBlocklyScriptCatalog,
   getAssetLabelById,
   getSceneLabelById,
+  getScriptLabelById,
   ensureCraftBlocksRegistered,
 } from './craftBlockDefs';
 
@@ -825,6 +830,34 @@ function evalExpr(block: Blockly.Block | null, ctx: ExecContext): Val {
         String(block.getFieldValue('KIND') ?? 'all')
       );
 
+    // ── Action-Platformer & Turrican Helpers ──
+    case 'craft_collision_actor': {
+      const slot = block.getFieldValue('SLOT') === 'b' ? 'b' : 'a';
+      return ctx.api.getCollisionActor(slot);
+    }
+
+    case 'craft_checkpoint_prop': {
+      const prop = String(block.getFieldValue('PROP') ?? 'x') as 'x' | 'y' | 'name' | 'active';
+      return ctx.api.getCheckpointProp(prop);
+    }
+
+    case 'craft_actor_offscreen': {
+      const name = String(block.getFieldValue('ACTOR') ?? 'bullet');
+      const margin = toNum(evalExpr(block.getInputTargetBlock('MARGIN'), ctx));
+      return ctx.api.isActorOffscreen(name, margin);
+    }
+
+    case 'craft_is_actor_invulnerable': {
+      const name = String(block.getFieldValue('ACTOR') ?? 'player');
+      return ctx.api.isActorInvulnerable(name);
+    }
+
+    case 'craft_ceiling_above': {
+      const name = String(block.getFieldValue('ACTOR') ?? 'player');
+      const px = toNum(evalExpr(block.getInputTargetBlock('PX'), ctx));
+      return ctx.api.hasActorCeilingAbove(name, px);
+    }
+
     default:
       return 0;
   }
@@ -856,6 +889,9 @@ function execChain(startBlock: Blockly.Block | null, ctx: ExecContext): void {
         if (msg) ctx.api.broadcast(msg);
         break;
       }
+      case 'craft_import_script':
+        // Declarative module link resolved by getActiveUnits(); no-op here to avoid double execution.
+        break;
 
       // ── Actors & Looks ──
       case 'craft_spawn_actor': {
@@ -1980,6 +2016,63 @@ function execChain(startBlock: Blockly.Block | null, ctx: ExecContext): void {
         break;
       }
 
+      // ── Action-Platformer & Turrican Helpers ──
+      case 'craft_set_checkpoint': {
+        const x = toNum(evalExpr(cur.getInputTargetBlock('X'), ctx));
+        const y = toNum(evalExpr(cur.getInputTargetBlock('Y'), ctx));
+        const name = String(cur.getFieldValue('NAME') ?? 'cp_1').trim() || 'cp_1';
+        ctx.api.setCheckpoint(x, y, name);
+        break;
+      }
+
+      case 'craft_respawn_checkpoint': {
+        const actor = String(cur.getFieldValue('ACTOR') ?? 'player');
+        ctx.api.respawnAtCheckpoint(actor);
+        break;
+      }
+
+      case 'craft_fire_projectile': {
+        const spriteId = String(cur.getFieldValue('SPRITE') ?? '');
+        const source = String(cur.getFieldValue('SOURCE') ?? 'player');
+        const tag = String(cur.getFieldValue('TAG') ?? 'bullet').trim() || 'bullet';
+        const angle = toNum(evalExpr(cur.getInputTargetBlock('ANGLE'), ctx));
+        const speed = toNum(evalExpr(cur.getInputTargetBlock('SPEED'), ctx));
+        const life = toNum(evalExpr(cur.getInputTargetBlock('LIFE'), ctx));
+        const destroyOnWall = cur.getFieldValue('WALL') !== 'OFF';
+        ctx.api.fireProjectile(source, spriteId, tag, angle, speed, life, destroyOnWall);
+        break;
+      }
+
+      case 'craft_set_actor_lifetime': {
+        const actor = String(cur.getFieldValue('ACTOR') ?? 'bullet');
+        const life = toNum(evalExpr(cur.getInputTargetBlock('LIFE'), ctx));
+        const offscreen = cur.getFieldValue('OFFSCREEN') !== 'OFF';
+        const wall = cur.getFieldValue('WALL') !== 'OFF';
+        ctx.api.setActorLifetime(actor, life, offscreen, wall);
+        break;
+      }
+
+      case 'craft_actor_invulnerable': {
+        const actor = String(cur.getFieldValue('ACTOR') ?? 'player');
+        const sec = toNum(evalExpr(cur.getInputTargetBlock('SEC'), ctx));
+        ctx.api.setActorInvulnerable(actor, sec);
+        break;
+      }
+
+      case 'craft_camera_lookahead': {
+        const px = toNum(evalExpr(cur.getInputTargetBlock('PX'), ctx));
+        ctx.api.setCameraLookAhead(px);
+        break;
+      }
+
+      case 'craft_set_parallax_layer': {
+        const layerOneBased = Math.round(toNum(evalExpr(cur.getInputTargetBlock('LAYER'), ctx)));
+        const px = toNum(evalExpr(cur.getInputTargetBlock('PX'), ctx));
+        const py = toNum(evalExpr(cur.getInputTargetBlock('PY'), ctx));
+        ctx.api.setBackdropParallax(px, py, Math.max(0, layerOneBased - 1));
+        break;
+      }
+
       default:
         break;
     }
@@ -2002,6 +2095,8 @@ interface CompiledSceneUnit {
   clickHats: Blockly.Block[];
   actorClickHats: Array<{ actor: string; block: Blockly.Block }>;
   broadcastHats: Array<{ msg: string; block: Blockly.Block }>;
+  collisionHats: Array<{ tagA: string; tagB: string; block: Blockly.Block }>;
+  importedModules: Set<string>;
   procs: Map<string, ProcDef>;
 }
 
@@ -2022,6 +2117,7 @@ function extractSceneUnit(sceneId: string, workspace: Blockly.Workspace): Compil
   const clickHats: Blockly.Block[] = [];
   const actorClickHats: Array<{ actor: string; block: Blockly.Block }> = [];
   const broadcastHats: Array<{ msg: string; block: Blockly.Block }> = [];
+  const collisionHats: Array<{ tagA: string; tagB: string; block: Blockly.Block }> = [];
   const procs = new Map<string, ProcDef>();
 
   for (const b of topBlocks) {
@@ -2058,6 +2154,12 @@ function extractSceneUnit(sceneId: string, workspace: Blockly.Workspace): Compil
         msg: String(b.getFieldValue('MSG') ?? '').trim(),
         block: b,
       });
+    } else if (b.type === 'craft_event_collision') {
+      const tagA = String(b.getFieldValue('TAG_A') ?? '').trim().toLowerCase();
+      const tagB = String(b.getFieldValue('TAG_B') ?? '').trim().toLowerCase();
+      if (tagA && tagB) {
+        collisionHats.push({ tagA, tagB, block: b });
+      }
     } else if (b.type === 'procedures_defnoreturn' || b.type === 'procedures_defreturn') {
       const name = String(b.getFieldValue('NAME') ?? '');
       const procBlock = b as Blockly.Block & {
@@ -2082,6 +2184,16 @@ function extractSceneUnit(sceneId: string, workspace: Blockly.Workspace): Compil
     }
   }
 
+  const importedModules = new Set<string>();
+  for (const blk of workspace.getAllBlocks(false)) {
+    if (blk.type === 'craft_import_script') {
+      const target = String(blk.getFieldValue('SCRIPT') ?? '').trim();
+      if (isScriptModuleKey(target) && target !== sceneId) {
+        importedModules.add(target);
+      }
+    }
+  }
+
   return {
     sceneId,
     blockCount: workspace.getAllBlocks(false).length,
@@ -2096,6 +2208,8 @@ function extractSceneUnit(sceneId: string, workspace: Blockly.Workspace): Compil
     clickHats,
     actorClickHats,
     broadcastHats,
+    collisionHats,
+    importedModules,
     procs,
   };
 }
@@ -2135,9 +2249,13 @@ function buildCompiledProgramFromUnits(
   ownedHeadlessWorkspaces?: Blockly.Workspace[]
 ): CompiledBlockProgram {
   const sharedVars = new Map<string, Val>();
+  const explicitlyImportedModules = new Set<string>();
   let totalBlocks = 0;
   for (const unit of units.values()) {
     totalBlocks += unit.blockCount;
+    for (const modKey of unit.importedModules) {
+      explicitlyImportedModules.add(modKey);
+    }
   }
 
   const getUnit = (sceneId?: string): CompiledSceneUnit | undefined => {
@@ -2170,15 +2288,29 @@ function buildCompiledProgramFromUnits(
 
   const getActiveUnits = (sceneId?: string): CompiledSceneUnit[] => {
     const out: CompiledSceneUnit[] = [];
-    const globalUnit = units.get('__global__');
-    if (globalUnit) out.push(globalUnit);
+    const visited = new Set<string>();
+    const enqueueUnit = (unit: CompiledSceneUnit | undefined) => {
+      if (!unit || visited.has(unit.sceneId)) return;
+      visited.add(unit.sceneId);
+      out.push(unit);
+    };
+    enqueueUnit(units.get('__global__'));
+    // Auto-run mod:* scripts that are NOT explicitly imported via craft_import_script
+    // (100% backward-compatible with existing projects).
     for (const [id, unit] of units.entries()) {
-      if (id.startsWith('mod:')) out.push(unit);
+      if (id.startsWith('mod:') && !explicitlyImportedModules.has(id)) {
+        enqueueUnit(unit);
+      }
     }
     const resolvedId = sceneId || fallbackSceneId;
     if (resolvedId !== '__global__' && !resolvedId.startsWith('mod:')) {
-      const sceneUnit = getUnit(resolvedId);
-      if (sceneUnit && sceneUnit !== globalUnit) out.push(sceneUnit);
+      enqueueUnit(getUnit(resolvedId));
+    }
+    // Transitively activate modules imported by any active unit (cycle-safe, runs once).
+    for (let i = 0; i < out.length; i++) {
+      for (const modKey of out[i].importedModules) {
+        enqueueUnit(units.get(modKey));
+      }
     }
     return out;
   };
@@ -2281,6 +2413,31 @@ function buildCompiledProgramFromUnits(
         }
       }
     },
+    getCollisionPairs(sceneId) {
+      const seen = new Set<string>();
+      const out: Array<{ tagA: string; tagB: string }> = [];
+      for (const unit of getActiveUnits(sceneId)) {
+        for (const h of unit.collisionHats) {
+          const key = `${h.tagA}\0${h.tagB}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            out.push({ tagA: h.tagA, tagB: h.tagB });
+          }
+        }
+      }
+      return out;
+    },
+    onCollision(tagA, _actorA, tagB, _actorB, api, sceneId) {
+      const ta = tagA.trim().toLowerCase();
+      const tb = tagB.trim().toLowerCase();
+      for (const unit of getActiveUnits(sceneId || api.getCurrentSceneId())) {
+        for (const h of unit.collisionHats) {
+          if (h.tagA === ta && h.tagB === tb) {
+            runHat(unit, h.block, api, 4000);
+          }
+        }
+      }
+    },
     getVariablesSnapshot() {
       const out: Array<{ name: string; value: number | string | boolean }> = [];
       for (const [name, val] of sharedVars.entries()) {
@@ -2373,6 +2530,7 @@ export function compileHeadlessMultiSceneProgram(
   if (options?.scenes) {
     setBlocklySceneCatalog(options.scenes);
   }
+  setBlocklyScriptCatalog(listScriptModules(workspaces));
 
   const createdWorkspaces: Blockly.Workspace[] = [];
   const units = new Map<string, CompiledSceneUnit>();
@@ -2630,6 +2788,11 @@ function formatChain(start: Blockly.Block | null, workspace: Blockly.Workspace, 
     switch (cur.type) {
       case 'craft_broadcast':
         lines.push(`${indent}broadcast(${JSON.stringify(cur.getFieldValue('MSG'))});`);
+        break;
+      case 'craft_import_script':
+        lines.push(
+          `${indent}importScript(${JSON.stringify(getScriptLabelById(String(cur.getFieldValue('SCRIPT') ?? '')))});`
+        );
         break;
       case 'craft_switch_scene':
         lines.push(

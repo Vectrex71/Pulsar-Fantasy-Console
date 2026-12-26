@@ -209,7 +209,7 @@ describe('Local cartridge sanitizers & GitHub Store submission packaging', () =>
     expect(restored?.assets?.some((a) => a.id === 'ast-demo-backdrop' && a.kind === 'backdrop')).toBe(true);
 
     const decodedMap = decodeSceneTilemap(restored?.tilemaps?.scene_1, 320, 180);
-    expect(decodedMap.cols).toBe(40);
+    expect(decodedMap.cols).toBe(64);
     expect(decodedMap.rows).toBe(12);
     expect(decodedMap.solid.some((z) => z === 1)).toBe(true);
     expect(decodedMap.solid.some((z) => z === 2)).toBe(true);
@@ -308,7 +308,35 @@ describe('Local cartridge sanitizers & GitHub Store submission packaging', () =>
           cur.y = y;
         }
       },
+      setCameraLookAhead: () => {},
+      setCheckpoint: () => {},
+      getCheckpointProp: () => 0,
+      respawnAtCheckpoint: () => {},
+      setActorPlatform: () => {},
+      patrolActor: () => {},
+      isGamepadButtonDown: () => false,
+      fireProjectile: () => 'proj_1',
+      setActorLifetime: () => {},
+      isActorOffscreen: () => false,
+      setActorInvulnerable: () => {},
+      isActorInvulnerable: () => false,
+      hasActorCeilingAbove: () => false,
+      drawLightning: () => {},
+      clearDrawings: () => {},
+      drawBar: () => {},
+      drawText: () => {},
+      actorExists: (name: string) => spawnedActors.has(name),
+      distanceBetween: () => 400,
+      getCollisionActor: (which: 'a' | 'b') => (which === 'a' ? colA : colB),
+      hitstop: () => {},
+      cameraShake: () => {},
+      screenFlash: () => {},
+      getCurrentSceneId: () => 'scene_1',
+      getFrameCount: () => 1,
     } as unknown as Parameters<NonNullable<typeof compiled>['onStart']>[0];
+
+    let colA = '';
+    let colB = '';
 
     // Stage & PWA runtime auto-spawn placed scene objects before onStart runs
     for (const obj of decodedMap.objects) {
@@ -318,31 +346,48 @@ describe('Local cartridge sanitizers & GitHub Store submission packaging', () =>
 
     compiled?.onStart(mockApi, 'scene_1');
     expect(spawnedActors.has('player')).toBe(true);
+    expect(spawnedActors.has('walker1')).toBe(true);
+    expect(spawnedActors.has('turret1')).toBe(true);
+    expect(spawnedActors.has('lift1')).toBe(true);
+    expect(spawnedActors.has('boss')).toBe(true);
     expect(spawnedActors.has('coin1')).toBe(true);
-    expect(spawnedActors.has('coin2')).toBe(true);
-    expect(spawnedActors.has('coin3')).toBe(true);
+    expect(spawnedActors.has('coin5')).toBe(true);
     expect(spawnedActors.has('goal')).toBe(true);
     expect(cameraFollowTarget).toBe('player');
     expect(playerGravity).toBeCloseTo(0.3);
 
-    touchTarget = 'coin1';
     compiled?.onTick(mockApi, 'scene_1');
-    expect(lastVx).toBeCloseTo(2.1);
-    expect(lastVy).toBeCloseTo(-5.6);
+    expect(lastVx).toBeCloseTo(2.2);
+    expect(lastVy).toBeCloseTo(-5.8);
     expect(jumpSfx).toBe(true);
     expect(collidedTiles).toBe(true);
+
+    // Declarative collision: player <-> coin1
+    colA = 'player';
+    colB = 'coin1';
+    compiled?.onCollision?.('player', 'player', 'coin', 'coin1', mockApi, 'scene_1');
     expect(spawnedActors.has('coin1')).toBe(false);
     expect(coinSfxCount).toBe(1);
     expect(burstCount).toBe(1);
 
-    // Also verify W key jump + goal collection
+    // Declarative collision: bullet <-> walker1
+    spawnedActors.set('proj_1', { tag: 'bullet', x: 320, y: 152 });
+    colA = 'proj_1';
+    colB = 'walker1';
+    compiled?.onCollision?.('bullet', 'proj_1', 'enemy', 'walker1', mockApi, 'scene_1');
+    expect(spawnedActors.has('proj_1')).toBe(false);
+    expect(spawnedActors.has('walker1')).toBe(false);
+
+    // Also verify W key jump + goal collection via declarative collision
     spaceHeld = false;
     lastVy = 0;
     jumpSfx = false;
-    touchTarget = 'goal';
     compiled?.onTick(mockApi, 'scene_1');
-    expect(lastVy).toBeCloseTo(-5.6);
+    expect(lastVy).toBeCloseTo(-5.8);
     expect(jumpSfx).toBe(true);
+    colA = 'player';
+    colB = 'goal';
+    compiled?.onCollision?.('player', 'player', 'goal', 'goal', mockApi, 'scene_1');
     expect(spawnedActors.has('goal')).toBe(false);
     expect(powerupSfx).toBe(true);
   });

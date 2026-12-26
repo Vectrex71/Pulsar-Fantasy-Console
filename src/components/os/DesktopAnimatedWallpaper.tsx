@@ -275,6 +275,25 @@ function drawPixelCircleOutline(
   }
 }
 
+function mixRgb(
+  a: readonly [number, number, number],
+  b: readonly [number, number, number],
+  t: number
+): string {
+  const k = t <= 0 ? 0 : t >= 1 ? 1 : t;
+  const r = Math.round(a[0] + (b[0] - a[0]) * k);
+  const g = Math.round(a[1] + (b[1] - a[1]) * k);
+  const bl = Math.round(a[2] + (b[2] - a[2]) * k);
+  return `rgb(${r},${g},${bl})`;
+}
+
+const PULSAR_ICE_DEEP: readonly [number, number, number] = [56, 189, 248];
+const PULSAR_ICE_MID: readonly [number, number, number] = [125, 211, 252];
+const PULSAR_ICE_SOFT: readonly [number, number, number] = [186, 230, 253];
+const PULSAR_ICE_PALE: readonly [number, number, number] = [224, 242, 254];
+const PULSAR_WHITE: readonly [number, number, number] = [255, 255, 255];
+const PULSAR_STAR_PALETTE = ['#ffffff', '#e0f2fe', '#bae6fd', '#7dd3fc'];
+
 function drawAudioSpectrumStrip(
   ctx: CanvasRenderingContext2D,
   vw: number,
@@ -491,10 +510,13 @@ export function DesktopAnimatedWallpaper({
       const cx = vw * 0.5;
       const cy = vh * 0.5;
 
+      const starPalette = wallpaper === 'pulsar-horizon' ? PULSAR_STAR_PALETTE : pal.stars;
+      const starHighlight = wallpaper === 'pulsar-horizon' ? '#ffffff' : pal.highlight;
+
       for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
         s.twinkle += dt * (3 + smoothHigh * 6);
-        const col = pal.stars[s.colorIdx % pal.stars.length];
+        const col = starPalette[s.colorIdx % starPalette.length];
         if (isWarp) {
           s.pz = s.z;
           s.z -= dt * (44 + s.layer * 20) * speedBoost;
@@ -517,7 +539,7 @@ export function DesktopAnimatedWallpaper({
           }
           ctx.globalAlpha = 1;
           const sz = s.z < 75 ? 2 : 1;
-          ctx.fillStyle = snarePulse > 0.45 && s.layer === 3 ? pal.highlight : col;
+          ctx.fillStyle = snarePulse > 0.45 && s.layer === 3 ? starHighlight : col;
           ctx.fillRect(sx, sy, sz, sz);
         } else {
           const planeSpeed = (6 + s.layer * 9) * speedBoost;
@@ -534,7 +556,7 @@ export function DesktopAnimatedWallpaper({
           ctx.fillRect(px, py, sz, sz);
           if (audioActive && s.layer === 3 && (snarePulse > 0.35 || smoothHigh > 0.45)) {
             ctx.globalAlpha = Math.min(0.85, 0.25 + snarePulse * 0.55 + smoothHigh * 0.3);
-            ctx.fillStyle = pal.highlight;
+            ctx.fillStyle = starHighlight;
             ctx.fillRect(px - 2, py, 6, 1);
             ctx.fillRect(px, py - 2, 1, 6);
             ctx.globalAlpha = 1;
@@ -822,11 +844,28 @@ export function DesktopAnimatedWallpaper({
         case 'pulsar-horizon': {
           const horizon = Math.floor(vh * 0.58);
           const starCx = vw >> 1;
-          const starCy = Math.max(28, horizon - Math.round(Math.min(vh * 0.14, 30)));
-          const pulseWave = Math.sin(elapsed * 2.4) * 0.5 + 0.5;
-          const starR = Math.round(20 + pulseWave * 3 + smoothBass * 5 + beatPulse * 5);
+          // Fixed sphere radius — never grows or shrinks; pulses purely in color from ice-blue to white
+          const starR = 22;
+          const starCy = Math.max(starR + 12, horizon - starR - 14);
+          const pulseWave = Math.sin(elapsed * 1.55) * 0.5 + 0.5;
+          const lum = Math.min(
+            1,
+            pulseWave * 0.9 +
+              (audioActive ? smoothBass * 0.22 + beatPulse * 0.28 + snarePulse * 0.16 : 0)
+          );
 
-          // Deep cosmic navy-black sky (clean cool Bayer dither near horizon, no orange checkerboard)
+          // Color palette interpolated between cool ice-blue (lum=0) and luminous white (lum=1)
+          const colRim = mixRgb(PULSAR_ICE_DEEP, PULSAR_ICE_SOFT, lum * 0.9);
+          const colOuter = mixRgb(PULSAR_ICE_DEEP, PULSAR_ICE_PALE, lum * 0.85);
+          const colMid = mixRgb(PULSAR_ICE_MID, PULSAR_WHITE, lum * 0.88);
+          const colCore = mixRgb(PULSAR_ICE_SOFT, PULSAR_WHITE, lum);
+          const colHot = mixRgb(PULSAR_ICE_PALE, PULSAR_WHITE, Math.min(1, 0.35 + lum * 0.65));
+          const glowInnerCol = mixRgb(PULSAR_ICE_DEEP, PULSAR_ICE_PALE, lum * 0.7);
+          const glowOuterCol = mixRgb(PULSAR_ICE_DEEP, PULSAR_ICE_MID, lum * 0.48);
+          const jetOuterCol = mixRgb(PULSAR_ICE_DEEP, PULSAR_ICE_SOFT, lum * 0.7);
+          const jetInnerCol = mixRgb(PULSAR_ICE_SOFT, PULSAR_WHITE, lum);
+
+          // Deep cosmic navy-black sky (clean cool Bayer dither near horizon)
           ctx.fillStyle = '#030712';
           ctx.fillRect(0, 0, vw, horizon);
           drawBayerBand(
@@ -848,158 +887,111 @@ export function DesktopAnimatedWallpaper({
             2
           );
 
-          // Wide ambient cosmic glow centered behind the pulsar star
-          const glowR = Math.round(starR * 3.1 + pulseWave * 6 + beatPulse * 8);
-          for (let g = 3; g >= 1; g--) {
-            const rr = Math.round((glowR * g) / 3);
-            ctx.globalAlpha = g === 1 ? 0.14 : g === 2 ? 0.08 : 0.04;
-            ctx.fillStyle = g === 1 ? '#bae6fd' : '#38bdf8';
-            for (let dy = -rr; dy <= rr; dy += 2) {
+          // 1. Soft layered ambient cosmic halo (fixed radius, breathes in luminance only)
+          const glowLayers = [
+            { r: Math.round(starR * 2.8), a: 0.02 + lum * 0.035, col: glowOuterCol },
+            { r: Math.round(starR * 2.2), a: 0.035 + lum * 0.055, col: glowOuterCol },
+            { r: Math.round(starR * 1.72), a: 0.06 + lum * 0.085, col: glowInnerCol },
+            { r: Math.round(starR * 1.38), a: 0.1 + lum * 0.12, col: glowInnerCol },
+            { r: Math.round(starR * 1.14), a: 0.14 + lum * 0.14, col: colOuter },
+          ];
+          for (const g of glowLayers) {
+            ctx.globalAlpha = g.a;
+            ctx.fillStyle = g.col;
+            for (let dy = -g.r; dy <= g.r; dy++) {
               const py = starCy + dy;
               if (py < 0 || py >= horizon) continue;
-              const hw = Math.floor(Math.sqrt(rr * rr - dy * dy));
-              ctx.fillRect(starCx - hw, py, hw * 2, 2);
+              const hw = Math.floor(Math.sqrt(g.r * g.r - dy * dy));
+              ctx.fillRect(starCx - hw, py, hw * 2, 1);
             }
           }
           ctx.globalAlpha = 1;
 
-          // Sweeping diagonal polar energy jet beams (lighthouse neutron-star beams)
-          const jetAngle = -0.58 + Math.sin(elapsed * 0.55) * 0.28;
-          const jetLen = Math.round(Math.min(vw * 0.48, horizon * 1.45));
+          // 2. Smooth sweeping polar lighthouse light beams (constant width, zero speckled gaps)
+          const jetAngle = -0.62 + Math.sin(elapsed * 0.42) * 0.2;
+          const jetLen = Math.round(Math.min(vw * 0.46, horizon * 1.35));
           const cosJ = Math.cos(jetAngle);
           const sinJ = Math.sin(jetAngle);
           const perpX = -sinJ;
           const perpY = cosJ;
 
           for (const dir of [-1, 1] as const) {
-            for (let dist = starR - 2; dist <= jetLen; dist += 2) {
-              const t = dist / jetLen;
-              const bx = starCx + cosJ * dist * dir;
-              const by = starCy + sinJ * dist * dir;
-              if (by >= horizon || by < -4 || bx < -8 || bx > vw + 8) continue;
+            const outerTipX = starCx + cosJ * jetLen * dir;
+            const outerTipY = starCy + sinJ * jetLen * dir;
+            const outerSpread = 12;
+            const innerSpread = 4.2;
 
-              const spread = 1 + t * (7 + pulseWave * 2 + beatPulse * 3);
-              const fade = (1 - t) * (1 - t * 0.55);
+            const beamGrad = ctx.createLinearGradient(starCx, starCy, outerTipX, outerTipY);
+            beamGrad.addColorStop(0, colCore);
+            beamGrad.addColorStop(0.28, jetOuterCol);
+            beamGrad.addColorStop(1, 'rgba(56,189,248,0)');
 
-              // Outer cool cyan cone
-              ctx.globalAlpha = Math.max(0, fade * (0.28 + pulseWave * 0.1 + beatPulse * 0.14));
-              ctx.fillStyle = '#38bdf8';
-              const ox0 = Math.round(bx - perpX * spread);
-              const oy0 = Math.round(by - perpY * spread);
-              const ox1 = Math.round(bx + perpX * spread);
-              const oy1 = Math.round(by + perpY * spread);
-              drawPixelLine(ctx, ox0, oy0, ox1, oy1, vw, horizon);
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, vw, horizon);
+            ctx.clip();
 
-              // Crisp bright white beam spine
-              const innerSpread = Math.max(0.5, spread * 0.34);
-              ctx.globalAlpha = Math.max(0, fade * (0.72 + pulseWave * 0.22));
-              ctx.fillStyle = t < 0.38 ? '#ffffff' : '#e0f2fe';
-              drawPixelLine(
-                ctx,
-                Math.round(bx - perpX * innerSpread),
-                Math.round(by - perpY * innerSpread),
-                Math.round(bx + perpX * innerSpread),
-                Math.round(by + perpY * innerSpread),
-                vw,
-                horizon
-              );
-            }
+            // Outer ice-blue lighthouse cone
+            ctx.globalAlpha = 0.34 + lum * 0.28;
+            ctx.fillStyle = beamGrad;
+            ctx.beginPath();
+            ctx.moveTo(starCx - perpX * 2, starCy - perpY * 2);
+            ctx.lineTo(starCx + perpX * 2, starCy + perpY * 2);
+            ctx.lineTo(outerTipX + perpX * outerSpread, outerTipY + perpY * outerSpread);
+            ctx.lineTo(outerTipX - perpX * outerSpread, outerTipY - perpY * outerSpread);
+            ctx.closePath();
+            ctx.fill();
+
+            // Crisp bright inner white-ice spine cone
+            const spineGrad = ctx.createLinearGradient(starCx, starCy, outerTipX, outerTipY);
+            spineGrad.addColorStop(0, '#ffffff');
+            spineGrad.addColorStop(0.32, jetInnerCol);
+            spineGrad.addColorStop(1, 'rgba(224,242,254,0)');
+
+            ctx.globalAlpha = 0.62 + lum * 0.34;
+            ctx.fillStyle = spineGrad;
+            ctx.beginPath();
+            ctx.moveTo(starCx - perpX * 1.1, starCy - perpY * 1.1);
+            ctx.lineTo(starCx + perpX * 1.1, starCy + perpY * 1.1);
+            ctx.lineTo(outerTipX + perpX * innerSpread, outerTipY + perpY * innerSpread);
+            ctx.lineTo(outerTipX - perpX * innerSpread, outerTipY - perpY * innerSpread);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
           }
           ctx.globalAlpha = 1;
 
-          // Pulsing outer pixel shock rings around the pulsar
-          const ringPhase = (elapsed * 0.55) % 1;
-          const expandR = Math.round(starR + 4 + ringPhase * 28);
-          ctx.globalAlpha = (1 - ringPhase) * (0.38 + beatPulse * 0.25);
-          ctx.fillStyle = '#e0f2fe';
-          drawPixelCircleOutline(ctx, starCx, starCy, expandR);
-          ctx.globalAlpha = 1;
-
-          if (beatPulse > 0.1 || smoothBass > 0.18) {
-            ctx.globalAlpha = Math.min(0.55, 0.16 + beatPulse * 0.3 + smoothBass * 0.16);
-            ctx.fillStyle = '#ffffff';
-            drawPixelCircleOutline(ctx, starCx, starCy, starR + 6 + Math.round(beatPulse * 5));
-            ctx.globalAlpha = 1;
-          }
-
-          // Tilted elliptical orbit rings (back half behind star core)
-          const orbitConfigs = [
-            { rx: starR * 2.35, ry: starR * 0.58, tilt: -0.24, speed: 1.1, col: '#e2e8f0' },
-            { rx: starR * 1.85, ry: starR * 0.44, tilt: 0.26, speed: -0.85, col: '#7dd3fc' },
-          ];
-          const drawOrbitHalf = (isFront: boolean) => {
-            for (const orb of orbitConfigs) {
-              const cosT = Math.cos(orb.tilt);
-              const sinT = Math.sin(orb.tilt);
-              const steps = 64;
-              for (let s = 0; s < steps; s++) {
-                const a = (s / steps) * Math.PI * 2;
-                const sinA = Math.sin(a);
-                if (isFront ? sinA < 0 : sinA >= 0) continue;
-                const lx = Math.cos(a) * orb.rx;
-                const ly = sinA * orb.ry;
-                const px = Math.round(starCx + lx * cosT - ly * sinT);
-                const py = Math.round(starCy + lx * sinT + ly * cosT);
-                if (py >= horizon || py < 0 || px < 0 || px >= vw) continue;
-                const spark = Math.abs(Math.sin(a * 0.5 - elapsed * orb.speed)) > 0.94;
-                ctx.globalAlpha = isFront ? (spark ? 1 : 0.78) : 0.28;
-                ctx.fillStyle = spark ? '#ffffff' : orb.col;
-                ctx.fillRect(px, py, spark ? 2 : 1, spark ? 2 : 1);
-              }
-            }
-            ctx.globalAlpha = 1;
-          };
-
-          drawOrbitHalf(false);
-
-          // Big glowing pixel pulsar star sphere
+          // 3. Fixed-size luminous neutron star sphere with Bayer-dithered radial ice-blue <-> white shading
+          const rSq = starR * starR;
           for (let dy = -starR; dy <= starR; dy++) {
             const py = starCy + dy;
-            if (py >= horizon || py < 0) continue;
-            const halfW = Math.floor(Math.sqrt(starR * starR - dy * dy));
-            const ndy = Math.abs(dy) / starR;
-            // Inner bright white core fading cleanly to crisp ice-blue rim
-            if (ndy < 0.34) {
-              const coreHalf = Math.floor(halfW * 0.72);
-              ctx.fillStyle = '#e0f2fe';
-              ctx.fillRect(starCx - halfW, py, halfW * 2, 1);
-              ctx.fillStyle = '#ffffff';
-              ctx.fillRect(starCx - coreHalf, py, coreHalf * 2, 1);
-            } else if (ndy < 0.68) {
-              const innerHalf = Math.floor(halfW * 0.62);
-              ctx.fillStyle = '#bae6fd';
-              ctx.fillRect(starCx - halfW, py, halfW * 2, 1);
-              ctx.fillStyle = '#f8fafc';
-              ctx.fillRect(starCx - innerHalf, py, innerHalf * 2, 1);
-            } else {
-              ctx.fillStyle = snarePulse > 0.45 ? '#e0f2fe' : '#7dd3fc';
-              ctx.fillRect(starCx - halfW, py, halfW * 2, 1);
+            if (py < 0 || py >= horizon) continue;
+            const halfW = Math.floor(Math.sqrt(rSq - dy * dy));
+            for (let dx = -halfW; dx <= halfW; dx++) {
+              const px = starCx + dx;
+              if (px < 0 || px >= vw) continue;
+              const dist = Math.hypot(dx, dy) / starR;
+              // Crisp 2x2 ordered Bayer dither threshold for authentic 16-bit smooth shading
+              const bx = px & 1;
+              const by = py & 1;
+              const bayer = (bx === 0 ? (by === 0 ? 0 : 0.5) : by === 0 ? 0.75 : 0.25) - 0.375;
+              const d = dist + bayer * 0.14;
+
+              if (d < 0.28) {
+                ctx.fillStyle = colHot;
+              } else if (d < 0.54) {
+                ctx.fillStyle = colCore;
+              } else if (d < 0.78) {
+                ctx.fillStyle = colMid;
+              } else if (d < 0.93) {
+                ctx.fillStyle = colOuter;
+              } else {
+                ctx.fillStyle = colRim;
+              }
+              ctx.fillRect(px, py, 1, 1);
             }
           }
-
-          // Crisp 4-point starburst spikes across the pulsar core
-          const spikeLenH = Math.round(starR * (2.2 + pulseWave * 0.38 + beatPulse * 0.45));
-          const spikeLenV = Math.round(starR * (1.75 + pulseWave * 0.28 + beatPulse * 0.35));
-          for (let i = -spikeLenH; i <= spikeLenH; i++) {
-            const t = 1 - Math.abs(i) / spikeLenH;
-            ctx.globalAlpha = Math.min(1, t * t * 1.15);
-            ctx.fillStyle = t > 0.55 ? '#ffffff' : '#bae6fd';
-            const h = t > 0.7 ? 2 : 1;
-            ctx.fillRect(starCx + i, starCy - (h >> 1), 1, h);
-          }
-          for (let i = -spikeLenV; i <= spikeLenV; i++) {
-            const py = starCy + i;
-            if (py >= horizon || py < 0) continue;
-            const t = 1 - Math.abs(i) / spikeLenV;
-            ctx.globalAlpha = Math.min(1, t * t * 1.1);
-            ctx.fillStyle = t > 0.55 ? '#ffffff' : '#bae6fd';
-            const w = t > 0.7 ? 2 : 1;
-            ctx.fillRect(starCx - (w >> 1), py, w, 1);
-          }
-          ctx.globalAlpha = 1;
-
-          // Tilted elliptical orbit rings (front half in front of star core)
-          drawOrbitHalf(true);
 
           // Distant dark cosmic mountain ridge framing the pulsar with crisp white crests
           const colW = Math.ceil(vw / mountainHeights.length);
@@ -1020,11 +1012,11 @@ export function DesktopAnimatedWallpaper({
           }
           ctx.globalAlpha = 1;
 
-          // Deep dark floor & crisp WHITE scrolling perspective grid lines
+          // Deep dark floor & crisp scrolling perspective grid lines
           ctx.fillStyle = '#03060f';
           ctx.fillRect(0, horizon, vw, vh - horizon);
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, horizon, vw, 1 + (beatPulse > 0.55 ? 1 : 0));
+          ctx.fillStyle = mixRgb(PULSAR_ICE_PALE, PULSAR_WHITE, lum);
+          ctx.fillRect(0, horizon, vw, 1);
 
           const scroll = (elapsed * (0.95 + smoothBass * 1.9 + beatPulse * 1.1)) % 1;
           for (let row = 0; row < 11; row++) {

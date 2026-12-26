@@ -168,7 +168,7 @@ export function PaintAnimationBar({
       {!isTileMode && showAddMenu && (
         <div
           ref={menuRef}
-          className="neu-panel absolute bottom-full left-2 z-30 mb-1.5 flex w-[340px] max-w-[calc(100%-16px)] flex-col gap-2 border-2 border-[var(--craft-ink-border)] p-2.5 shadow-xl"
+          className="neu-window absolute bottom-full left-2 z-30 mb-1.5 flex w-[340px] max-w-[calc(100%-16px)] flex-col gap-2 p-2.5"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-pixel text-[9px] font-bold uppercase tracking-wide text-[var(--craft-text-muted)]">

@@ -2444,55 +2444,46 @@ footer .neu-btn-active {
 
 @keyframes pulsarCoreIdle {
   0%, 100% {
-    opacity: 0.92;
-    transform: scale(1);
+    opacity: 0.14;
   }
   50% {
     opacity: 1;
-    transform: scale(1.06);
   }
 }
 
 @keyframes pulsarCoreActive {
   0%, 100% {
-    opacity: 0.9;
-    transform: scale(0.96);
+    opacity: 0.18;
   }
   45% {
     opacity: 1;
-    transform: scale(1.16);
   }
 }
 
 @keyframes pulsarCoreBoot {
   0% {
-    opacity: 0.35;
-    transform: scale(0.7);
+    opacity: 0.08;
   }
-  45% {
+  50% {
     opacity: 1;
-    transform: scale(1.18);
   }
   100% {
-    opacity: 0.95;
-    transform: scale(1);
+    opacity: 0.72;
   }
 }
 
 @keyframes pulsarJetSweep {
   0%, 100% {
-    opacity: 0.72;
-    transform: scale(0.96);
+    opacity: 0.42;
   }
   50% {
     opacity: 1;
-    transform: scale(1.08);
   }
 }
 
 @keyframes pulsarRingPulse {
   0%, 100% {
-    opacity: 0.6;
+    opacity: 0.52;
   }
   50% {
     opacity: 1;

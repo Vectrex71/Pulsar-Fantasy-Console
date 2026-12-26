@@ -136,10 +136,16 @@ export interface StageRuntimeApi {
   // 2D Camera & Parallax Scrolling
   setCameraPos: (x: number, y: number) => void;
   moveCamera: (dx: number, dy: number) => void;
-  followCameraActor: (actorName: string, smooth: number, clampBounds: boolean) => void;
+  followCameraActor: (
+    actorName: string,
+    smooth: number,
+    clampBounds: boolean,
+    lookAheadX?: number
+  ) => void;
+  setCameraLookAhead: (lookAheadX: number) => void;
   stopCameraFollow: () => void;
   getCameraProp: (axis: 'x' | 'y') => number;
-  setBackdropParallax: (pxPct: number, pyPct: number) => void;
+  setBackdropParallax: (pxPct: number, pyPct: number, layerIndex?: number) => void;
 
   // Collisions, Tiles, Joypad & Sensing
   isTouchingActor: (a: string, b: string) => boolean;
@@ -194,6 +200,31 @@ export interface StageRuntimeApi {
   getCurrentSceneIndex: () => number;
   getSceneCount: () => number;
   isSceneActive: (sceneIdOrName: string) => boolean;
+
+  // Checkpoints, Projectiles & Action-Platformer Helpers
+  setCheckpoint: (x: number, y: number, name: string) => void;
+  getCheckpointProp: (prop: 'x' | 'y' | 'name' | 'active') => number | string | boolean;
+  respawnAtCheckpoint: (actorName: string) => boolean;
+  fireProjectile: (
+    sourceActor: string,
+    templateOrSpriteId: string,
+    tag: string,
+    angleDeg: number,
+    speed: number,
+    lifeSec: number,
+    destroyOnWall: boolean
+  ) => string;
+  setActorLifetime: (
+    name: string,
+    lifeSec: number,
+    destroyOffscreen: boolean,
+    destroyOnWall: boolean
+  ) => void;
+  isActorOffscreen: (name: string, marginPx?: number) => boolean;
+  setActorInvulnerable: (name: string, durationSec: number) => void;
+  isActorInvulnerable: (name: string) => boolean;
+  hasActorCeilingAbove: (name: string, clearancePx: number) => boolean;
+  getCollisionActor: (slot: 'a' | 'b') => string;
 
   // Events & Scheduling
   broadcast: (message: string) => void;
@@ -329,6 +360,17 @@ export interface CompiledBlockProgram {
   onClick: (x: number, y: number, api: StageRuntimeApi, sceneId?: string) => void;
   onActorClick: (actorName: string, api: StageRuntimeApi, sceneId?: string) => void;
   onBroadcast: (message: string, api: StageRuntimeApi, sceneId?: string) => void;
+  /** Distinct tag pairs subscribed via "when tag [A] touches tag [B]" hats. */
+  getCollisionPairs?: (sceneId?: string) => Array<{ tagA: string; tagB: string }>;
+  /** Fires matching collision hats for the given overlapping actor pair. */
+  onCollision?: (
+    tagA: string,
+    actorA: string,
+    tagB: string,
+    actorB: string,
+    api: StageRuntimeApi,
+    sceneId?: string
+  ) => void;
   /** Optional debugger hook exposing live shared variable values. */
   getVariablesSnapshot?: () => Array<{ name: string; value: number | string | boolean }>;
   /** Optional debugger hook to edit a shared variable value live while testing. */

@@ -187,13 +187,11 @@ export function DesktopPrefsApp({
                     )}
                     {wp.id === 'pulsar-horizon' && (
                       <svg viewBox="0 0 60 20" shapeRendering="crispEdges" preserveAspectRatio="none" aria-hidden="true" className="block h-full w-full">
-                        <line x1="16" y1="11" x2="44" y2="1" stroke="#7dd3fc" strokeWidth="1.2" opacity="0.7" />
-                        <line x1="20" y1="9" x2="40" y2="3" stroke="#ffffff" strokeWidth="0.7" opacity="0.9" />
-                        <ellipse cx="30" cy="6" rx="11" ry="2.4" transform="rotate(-14 30 6)" fill="none" stroke="#e2e8f0" strokeWidth="0.8" opacity="0.8" />
-                        <circle cx="30" cy="6" r="4" fill="#bae6fd" />
-                        <circle cx="30" cy="6" r="2.2" fill="#ffffff" />
-                        <rect x="21" y="5.5" width="18" height="1" fill="#ffffff" opacity="0.85" />
-                        <rect x="29.5" y="1" width="1" height="10" fill="#ffffff" opacity="0.8" />
+                        <line x1="15" y1="11" x2="45" y2="1" stroke="#38bdf8" strokeWidth="2.2" opacity="0.55" />
+                        <line x1="18" y1="10" x2="42" y2="2" stroke="#ffffff" strokeWidth="0.9" opacity="0.9" />
+                        <circle cx="30" cy="6" r="5.2" fill="#38bdf8" opacity="0.32" />
+                        <circle cx="30" cy="6" r="3.8" fill="#7dd3fc" />
+                        <circle cx="30" cy="6" r="2" fill="#ffffff" />
                         <rect x="0" y="11" width="60" height="1" fill="#ffffff" />
                         <rect x="0" y="14" width="60" height="1" fill="#e2e8f0" opacity="0.65" />
                         <rect x="0" y="17" width="60" height="1" fill="#ffffff" opacity="0.85" />

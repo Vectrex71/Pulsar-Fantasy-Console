@@ -204,9 +204,32 @@ describe('Standalone HTML & PWA exporter', () => {
 
     const starter = createStarterPlatformerSnapshot();
     const objs = starter.tilemaps?.scene_1?.objects ?? [];
-    expect(objs.map((o) => o.name)).toEqual(['player', 'coin1', 'coin2', 'coin3', 'goal']);
-    expect(objs.filter((o) => o.tag === 'coin')).toHaveLength(3);
-    expect(starter.blocklyWorkspaces?.scene_1).toContain('craft_touching_tag');
+    expect(objs.map((o) => o.name)).toEqual([
+      'player',
+      'walker1',
+      'turret1',
+      'lift1',
+      'walker2',
+      'turret2',
+      'boss',
+      'coin1',
+      'coin2',
+      'coin3',
+      'coin4',
+      'coin5',
+      'goal',
+    ]);
+    expect(objs.filter((o) => o.tag === 'coin')).toHaveLength(5);
+    expect(objs.filter((o) => o.tag === 'enemy')).toHaveLength(4);
+    expect(objs.filter((o) => o.tag === 'boss')).toHaveLength(1);
+    expect(starter.blocklyWorkspaces?.scene_1).toContain('craft_import_script');
+    expect(starter.blocklyWorkspaces?.scene_1).toContain('mod:controls');
+    expect(starter.blocklyWorkspaces?.scene_1).toContain('mod:enemies');
+    expect(starter.blocklyWorkspaces?.scene_1).toContain('mod:hud');
+    expect(starter.blocklyWorkspaces?.scene_1).toContain('craft_event_collision');
+    expect(starter.blocklyWorkspaces?.['mod:controls']).toContain('craft_fire_projectile');
+    expect(starter.blocklyWorkspaces?.['mod:enemies']).toContain('craft_event_collision');
+    expect(starter.blocklyWorkspaces?.['mod:hud']).toContain('craft_draw_hud_bar');
     expect(starter.blocklyWorkspaces?.scene_1).toContain('craft_remove_actor_expr');
     expect(starter.blocklyWorkspaces?.scene_1).not.toContain('craft_spawn_actor');
   });

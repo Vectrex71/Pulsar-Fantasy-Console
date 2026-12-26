@@ -89,6 +89,11 @@ export interface StageActor {
   isPlatform?: boolean;
   platformMode?: 'oneway' | 'solid';
   patrol?: ActorPatrol;
+  // Projectiles, auto-cleanup & invulnerability frames (i-frames)
+  ttl?: number; // seconds remaining before auto-removal (undefined = persistent)
+  destroyOnOffscreen?: boolean;
+  destroyOnWall?: boolean;
+  invulnTimer?: number; // seconds remaining (auto-blinks sprite while > 0)
 }
 
 export interface StageAfterimage {
@@ -217,6 +222,8 @@ export interface StageCameraState {
   followActor: string;
   followSmooth: number;
   clampBounds: boolean;
+  lookAheadX?: number;
+  currentLookAheadX?: number;
 }
 
 export type DrawCmd =
@@ -1077,6 +1084,35 @@ export function isActorStandingOnPlatform(
     const pTop = cP.cy - extP.halfH;
     const overlapX = Math.abs(cA.cx - cP.cx) < extA.halfW + extP.halfW - 1;
     if (overlapX && Math.abs(feetY - pTop) <= 2.5) return true;
+  }
+  return false;
+}
+
+/**
+ * Check whether any solid wall tile lies directly above the actor's hitbox
+ * within `clearancePx` pixels (useful for safe crouch/morph-ball uncrouching).
+ */
+export function hasActorCeilingAbove(
+  a: StageActor,
+  clearancePx: number,
+  tileSize: number,
+  isSolidCell: (col: number, row: number) => boolean
+): boolean {
+  const clearance = Math.max(1, Number.isFinite(clearancePx) ? clearancePx : 12);
+  const { cx, cy } = getActorHitboxCenter(a);
+  const { halfW, halfH } = getActorHalfExtents(a);
+  const left = cx - Math.max(1, halfW - 2);
+  const right = cx + Math.max(1, halfW - 2);
+  const top = cy - halfH;
+  const checkTop = top - clearance;
+  const c0 = Math.floor(left / tileSize);
+  const c1 = Math.floor(right / tileSize);
+  const r0 = Math.floor(checkTop / tileSize);
+  const r1 = Math.floor((top - 0.5) / tileSize);
+  for (let r = r0; r <= r1; r += 1) {
+    for (let c = c0; c <= c1; c += 1) {
+      if (isSolidCell(c, r)) return true;
+    }
   }
   return false;
 }

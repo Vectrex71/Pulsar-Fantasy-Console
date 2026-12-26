@@ -15,7 +15,16 @@ export function AddScriptModulePopover({
   onClose,
 }: AddScriptModulePopoverProps) {
   return (
-    <div className="neu-panel absolute top-full left-2 z-50 mt-1 flex w-[280px] flex-col gap-2 border-2 border-[var(--craft-ink-border)] p-2.5 shadow-xl">
+    <div
+      data-esc-local="true"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          onClose();
+        }
+      }}
+      className="neu-window absolute top-full left-2 z-[60] mt-1.5 flex w-[290px] flex-col gap-2.5 p-3"
+    >
       <div className="flex items-center justify-between">
         <span className="font-pixel text-[9px] font-bold uppercase text-cyan-900 dark:text-cyan-300">
           New Script Module
@@ -29,6 +38,9 @@ export function AddScriptModulePopover({
           <X size={10} />
         </button>
       </div>
+      <p className="font-mono-tech text-[9px] leading-snug text-[var(--craft-text-muted)]">
+        Split big games into clean tabs. Use <span className="font-bold text-cyan-700 dark:text-cyan-300">import script</span> to reuse a tab only in chosen scenes.
+      </p>
       <div className="flex flex-wrap gap-1">
         {SCRIPT_MODULE_PRESETS.map((preset) => (
           <button

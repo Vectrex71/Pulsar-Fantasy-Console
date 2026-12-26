@@ -30,6 +30,9 @@ export const CRAFT_TOOLBOX: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: 'block', type: 'craft_event_actor_clicked' },
         { kind: 'block', type: 'craft_event_broadcast' },
         { kind: 'block', type: 'craft_broadcast' },
+        { kind: 'block', type: 'craft_import_script' },
+        { kind: 'block', type: 'craft_event_collision' },
+        { kind: 'block', type: 'craft_collision_actor' },
       ],
     },
     // 2. ACTORS & LOOKS
@@ -177,6 +180,25 @@ export const CRAFT_TOOLBOX: Blockly.utils.toolbox.ToolboxDefinition = {
           },
         },
         { kind: 'block', type: 'craft_clear_actor_hitbox' },
+        {
+          kind: 'block',
+          type: 'craft_fire_projectile',
+          inputs: {
+            ANGLE: numShadow(0),
+            SPEED: numShadow(9),
+            LIFE: numShadow(1.6),
+          },
+        },
+        {
+          kind: 'block',
+          type: 'craft_set_actor_lifetime',
+          inputs: { LIFE: numShadow(1.6) },
+        },
+        {
+          kind: 'block',
+          type: 'craft_actor_invulnerable',
+          inputs: { SEC: numShadow(1.2) },
+        },
         { kind: 'block', type: 'craft_remove_actor' },
         {
           kind: 'block',
@@ -308,8 +330,18 @@ export const CRAFT_TOOLBOX: Blockly.utils.toolbox.ToolboxDefinition = {
         },
         {
           kind: 'block',
+          type: 'craft_set_parallax_layer',
+          inputs: { LAYER: numShadow(1), PX: numShadow(30), PY: numShadow(0) },
+        },
+        {
+          kind: 'block',
           type: 'craft_camera_follow',
           inputs: { SMOOTH: numShadow(0.18) },
+        },
+        {
+          kind: 'block',
+          type: 'craft_camera_lookahead',
+          inputs: { PX: numShadow(80) },
         },
         {
           kind: 'block',
@@ -323,6 +355,13 @@ export const CRAFT_TOOLBOX: Blockly.utils.toolbox.ToolboxDefinition = {
         },
         { kind: 'block', type: 'craft_camera_stop' },
         { kind: 'block', type: 'craft_camera_prop' },
+        {
+          kind: 'block',
+          type: 'craft_set_checkpoint',
+          inputs: { X: numShadow(120), Y: numShadow(200) },
+        },
+        { kind: 'block', type: 'craft_respawn_checkpoint' },
+        { kind: 'block', type: 'craft_checkpoint_prop' },
         {
           kind: 'block',
           type: 'craft_camera_shake',
@@ -608,6 +647,17 @@ export const CRAFT_TOOLBOX: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: 'block', type: 'craft_touching_mouse' },
         { kind: 'block', type: 'craft_touching_solid_tile' },
         { kind: 'block', type: 'craft_touching_tile_zone' },
+        {
+          kind: 'block',
+          type: 'craft_ceiling_above',
+          inputs: { PX: numShadow(12) },
+        },
+        {
+          kind: 'block',
+          type: 'craft_actor_offscreen',
+          inputs: { MARGIN: numShadow(24) },
+        },
+        { kind: 'block', type: 'craft_is_actor_invulnerable' },
         {
           kind: 'block',
           type: 'craft_solid_tile_at',

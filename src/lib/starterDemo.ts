@@ -5,6 +5,7 @@ import type {
   CartridgeBackdrop,
   ProjectAsset,
   SceneObjectPlacement,
+  SceneTriggerZone,
   StoreCartridgeSnapshot,
 } from '../types/craft';
 
@@ -63,22 +64,22 @@ function paintTileIntoSheet(
   }
 }
 
-// Crisp 16x16 Hero Sprite (2-frame idle bounce)
+// ── 16×16 Armored Cyber-Bot Hero (Turrican-inspired battle suit, 2-frame run) ──
 const HERO_FRAME_1 = parseSpritePattern([
   '....kkkkkk......',
-  '...krrrrrrk.....',
-  '..krrrrrrrrk....',
-  '..krrwwwwrrk....',
-  '..krwccccwrk....',
-  '..krrwwwwrrk....',
+  '...kssssssk.....',
+  '..kswwwwwwsk....',
+  '..kskccccksk....',
+  '..ksmmmmmmsk....',
   '...kkkkkkkk.....',
-  '...kuuuuuuk.....',
-  '..kuyyyyyyuk....',
-  '..kuyyyyyyuk....',
-  '..k.uuuuuu.k....',
-  '....kuuuuk......',
+  '..krrssssrrk....',
+  '..krsuuuussswww.',
+  '..k.succusmmcci.',
+  '....suuuuskkkk..',
+  '....kmmmmk......',
   '...kdd..ddk.....',
-  '...kdd..ddk.....',
+  '...kss..ssk.....',
+  '..kddk..kddk....',
   '..ksssk.ksssk...',
   '..kkkk...kkkk...',
 ]);
@@ -86,23 +87,200 @@ const HERO_FRAME_1 = parseSpritePattern([
 const HERO_FRAME_2 = parseSpritePattern([
   '................',
   '....kkkkkk......',
-  '...krrrrrrk.....',
-  '..krrrrrrrrk....',
-  '..krrwwwwrrk....',
-  '..krwccccwrk....',
-  '..krrwwwwrrk....',
-  '...kkkkkkkk.....',
-  '...kuuuuuuk.....',
-  '..kuyyyyyyuk....',
-  '..kuyyyyyyuk....',
-  '....uuuuuu......',
-  '...kdd..ddk.....',
+  '...kssssssk.....',
+  '..kswwwwwwsk....',
+  '..kskccccksk....',
+  '..ksmmmmmmsk....',
+  '..krrssssrrk....',
+  '..krsuuuussswww.',
+  '..k.succusmmcci.',
+  '....suuuuskkkk..',
+  '...kmmmmmmk.....',
   '..kddk..kddk....',
-  '..ksssk..ksssk..',
-  '..kkkk....kkkk..',
+  '..kssk..kssk....',
+  '.kddk....kddk...',
+  '.ksssk..ksssk...',
+  '.kkkk....kkkk...',
 ]);
 
-// Spinning 16x16 Gold Coin (2-frame)
+// ── 16×16 Player Plasma Bolt (hot white-ice core, cyan trail) ──
+const BULLET_FRAME_1 = parseSpritePattern([
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '....ccccccccww..',
+  '...ciiiiiiiwwwi.',
+  '...ciiiiiiiwwwi.',
+  '....ccccccccww..',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+]);
+
+// ── 16×16 Enemy Plasma Orb (glowing red-gold) ──
+const ENEMY_SHOT_FRAME_1 = parseSpritePattern([
+  '................',
+  '................',
+  '................',
+  '................',
+  '......kkkk......',
+  '.....krrrrk.....',
+  '....krroorrk....',
+  '....kroyyork....',
+  '....kroyyork....',
+  '....krroorrk....',
+  '.....krrrrk.....',
+  '......kkkk......',
+  '................',
+  '................',
+  '................',
+  '................',
+]);
+
+// ── 16×16 Patrol Combat Walker Bot (2-frame) ──
+const WALKER_FRAME_1 = parseSpritePattern([
+  '................',
+  '....kkkkkkkk....',
+  '...kmmmmmmmmk...',
+  '..kmssssssssmk..',
+  '..kdkkrrrrkkdk..',
+  '..kdkrooyorkdk..',
+  '..kmmkkkkkkmmk..',
+  '.kddmmmmmmmmddk.',
+  '.kmdkddddddkdmk.',
+  '..kk.kmmmmk.kk..',
+  '....kdd..ddk....',
+  '...kmmk..kmmk...',
+  '...kdk....kdk...',
+  '..kssk....kssk..',
+  '..kkkk....kkkk..',
+  '................',
+]);
+
+const WALKER_FRAME_2 = parseSpritePattern([
+  '................',
+  '................',
+  '....kkkkkkkk....',
+  '...kmmmmmmmmk...',
+  '..kmssssssssmk..',
+  '..kdkkrrrrkkdk..',
+  '..kdkryyoyrkdk..',
+  '..kmmkkkkkkmmk..',
+  '.kddmmmmmmmmddk.',
+  '.kmdkddddddkdmk.',
+  '...k.kmmmmk.k...',
+  '...kddk..kddk...',
+  '..kmmk....kmmk..',
+  '..kssk....kssk..',
+  '..kkkk....kkkk..',
+  '................',
+]);
+
+// ── 16×16 Auto-Turret (2-frame pulsing sensor eye) ──
+const TURRET_FRAME_1 = parseSpritePattern([
+  '................',
+  '................',
+  '......kkkkkk....',
+  '.....kssssssk...',
+  '..kkkmssssssmk..',
+  '.kwwwkrrwwrrmk..',
+  '.kccckrroorrmk..',
+  '..kkkmssssssmk..',
+  '.....kddddddk...',
+  '....kmmmmmmmmk..',
+  '...kddkmmmmkddk.',
+  '...kmk.kddk.kmk.',
+  '..kssk.kssk.kssk',
+  '..kkkk.kkkk.kkkk',
+  '................',
+  '................',
+]);
+
+const TURRET_FRAME_2 = parseSpritePattern([
+  '................',
+  '................',
+  '......kkkkkk....',
+  '.....kssssssk...',
+  '..kkkmssssssmk..',
+  '.kccckrryyrrmk..',
+  '.kwwwkrroorrmk..',
+  '..kkkmssssssmk..',
+  '.....kddddddk...',
+  '....kmmmmmmmmk..',
+  '...kddkmmmmkddk.',
+  '...kmk.kddk.kmk.',
+  '..kssk.kssk.kssk',
+  '..kkkk.kkkk.kkkk',
+  '................',
+  '................',
+]);
+
+// ── 16×16 Core Guardian Mini-Boss (scaled to 28px in Stage, 2-frame glow) ──
+const BOSS_FRAME_1 = parseSpritePattern([
+  '..kkkkkkkkkkkk..',
+  '.kssmmmmmmmmssk.',
+  'ksmmddddddddmmsk',
+  'kmdkrrwwwwrrkdmk',
+  'kmdkrooyyoorkdmk',
+  'ksmkrrwwwwrrkmsk',
+  '.kmmddddddddmmk.',
+  'kddksssssssskddk',
+  'krrksmkcckmskrrk',
+  'krrksmkwwkmskrrk',
+  'kddksmkcckmskddk',
+  '.kmmkkkkkkkkmmk.',
+  '..kddksssskddk..',
+  '..kmmk.kk.kmmk..',
+  '.ksssk....ksssk.',
+  '.kkkkk....kkkkk.',
+]);
+
+const BOSS_FRAME_2 = parseSpritePattern([
+  '..kkkkkkkkkkkk..',
+  '.kssmmmmmmmmssk.',
+  'ksmmddddddddmmsk',
+  'kmdkrrccccrrkdmk',
+  'kmdkrcwwwccrkdmk',
+  'ksmkrrccccrrkmsk',
+  '.kmmddddddddmmk.',
+  'kddksssssssskddk',
+  'kooksmkwwkmskook',
+  'kooksmkyykmskook',
+  'kddksmkwwkmskddk',
+  '.kmmkkkkkkkkmmk.',
+  '..kddksssskddk..',
+  '.kmmk..kk..kmmk.',
+  '.ksssk....ksssk.',
+  '.kkkkk....kkkkk.',
+]);
+
+// ── 16×16 Moving Girder Lift Platform ──
+const LIFT_FRAME_1 = parseSpritePattern([
+  '................',
+  '................',
+  '................',
+  '................',
+  'kkkkkkkkkkkkkkkk',
+  'kcccciiwwiicccck',
+  'kddddmmmmmmddddk',
+  'kdyydkddddkdyydk',
+  'kddddmmmmmmddddk',
+  'kkkkkkkkkkkkkkkk',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+  '................',
+]);
+
+// Spinning 16x16 Gold Energy Coin (2-frame)
 const COIN_FRAME_1 = parseSpritePattern([
   '................',
   '.....kkkkkk.....',
@@ -180,47 +358,47 @@ const GOAL_FRAME_2 = parseSpritePattern([
   '................',
 ]);
 
-// Tile #0: Grass & Dirt Ground
+// Tile #0: Tech-Grass & Dark Industrial Ground
 const TILE_GRASS_DIRT = [
   'llllllllllllllll',
   'lglglglglglglglg',
   'gggggggggggggggg',
   'ghghghghghghghgh',
-  'zzzzzxzzzzxzzzzz',
-  'zxzxzzzxzzzxzzxz',
-  'zzzzzzzxzzzzxzzz',
-  'zzxzzxzzzzzzzzxz',
-  'zzzzzzzzzxzzzzzz',
-  'zxzzzzxzzzzxzxzz',
-  'zzzzzzzzzzzzzzzz',
-  'zzxzzzzxzzxzzzzz',
-  'zzzzxzzzzzzzzxzz',
-  'zxzxzzzxzzzzzzzz',
-  'zzzzzzzzzzxzzxzz',
-  'zzzzxzzzzzzzzzzz',
+  'nnnnnnnnnnnnnnnn',
+  'nddmddddddmddddn',
+  'ndddddmddddddddn',
+  'nmdmdmddddmdmddn',
+  'ndddddddddmddddn',
+  'nddmddddmdmddddn',
+  'nddddddddddddddn',
+  'nmdmddmddmdmdddn',
+  'ndddmddddddddmdn',
+  'ndmdmddmdddddddd',
+  'ndddddddddmddmdn',
+  'ndddmddddddddddn',
 ];
 
-// Tile #1: Stone Brick Wall
+// Tile #1: Riveted Bunker Steel Wall
 const TILE_BRICK = [
   'nnnnnnnnnnnnnnnn',
   'nsssssssnssssssn',
   'nsmmmmmmnsmmmmmn',
-  'nsmmmmddnsmmmmmn',
+  'nsmdddmdnsmddmdn',
   'nsmdddddnndddddn',
   'nnnnnnnnnnnnnnnn',
   'nmmmnsssssssnmmn',
   'nmmmnmmmmmmmnmmn',
-  'ndddnmmmmmmmnmmn',
+  'ndddnmddddmmnmmn',
   'ndddndddddddnddn',
   'nnnnnnnnnnnnnnnn',
   'nsssssssnssssssn',
-  'nsmmmmmmnsmmmmmn',
+  'nsmdddmmnsmddmdn',
   'nsmdddddnmmddddn',
   'ndddddddnddddddn',
   'nnnnnnnnnnnnnnnn',
 ];
 
-// Tile #2: Shimmering Water (3-frame animated wave cycle)
+// Tile #2: Shimmering Water / Plasma Pool (3-frame animated wave cycle)
 const TILE_WATER = [
   'cccccccccccccccc',
   'ciicciicciicciic',
@@ -278,7 +456,7 @@ const TILE_WATER_FRAME_3 = [
   'bbbbbbbbbbbbbbbb',
 ];
 
-// Tile #3: One-Way Platform Ledge
+// Tile #3: One-Way Hazard Girder Platform
 const TILE_PLATFORM = [
   'yyyyyyyyyyyyyyyy',
   'yoooyyyoooyyyooy',
@@ -308,19 +486,11 @@ function buildRetroParallaxBackdrop(): CartridgeBackdrop {
   const height = 180;
   const px = new Int8Array(width * height);
 
-  // Ordered 2x2 Bayer matrix thresholds (0..3)
   const bayer = [
     [0, 2],
     [3, 1],
   ];
 
-  // Twilight Amiga Copper Sky stops: EHB indices
-  // 0: Void Black (#10141F)
-  // 33: Studio Blue EHB 50% (#002A55)
-  // 43: Indigo Depth EHB 50% (#2A2266)
-  // 60: Royal Plum EHB 50% (#3B194C)
-  // 53: Rust Copper EHB 50% (#5D3619)
-  // 54: Ochre Sand EHB 50% (#6E552A)
   const skyBands: Array<{ yStart: number; colorA: number; colorB: number; ditherRows: number }> = [
     { yStart: 0, colorA: 0, colorB: 33, ditherRows: 6 },
     { yStart: 26, colorA: 33, colorB: 43, ditherRows: 6 },
@@ -359,30 +529,30 @@ function buildRetroParallaxBackdrop(): CartridgeBackdrop {
     px[y * width + wx] = color;
   };
 
-  // Twinkling twilight starfield
+  // Twinkling ice-blue & white starfield
   const stars: Array<[number, number, number, boolean]> = [
     [18, 9, 2, true],
     [44, 17, 26, false],
-    [71, 8, 48, false],
-    [98, 22, 23, true],
+    [71, 8, 2, false],
+    [98, 22, 26, true],
     [131, 12, 26, false],
     [164, 19, 2, false],
-    [188, 7, 48, false],
+    [188, 7, 26, false],
     [214, 24, 26, true],
     [240, 14, 2, false],
-    [292, 11, 23, false],
-    [309, 29, 48, false],
-    [56, 39, 48, false],
+    [292, 11, 2, false],
+    [309, 29, 26, false],
+    [56, 39, 26, false],
     [117, 35, 26, false],
-    [203, 41, 48, false],
+    [203, 41, 2, false],
   ];
   for (const [sx, sy, col, twinkle] of stars) {
     putWrap(sx, sy, col);
     if (twinkle) {
-      putWrap(sx - 1, sy, 48);
-      putWrap(sx + 1, sy, 48);
-      putWrap(sx, sy - 1, 48);
-      putWrap(sx, sy + 1, 48);
+      putWrap(sx - 1, sy, 26);
+      putWrap(sx + 1, sy, 26);
+      putWrap(sx, sy - 1, 26);
+      putWrap(sx, sy + 1, 26);
     }
   }
 
@@ -394,7 +564,7 @@ function buildRetroParallaxBackdrop(): CartridgeBackdrop {
       const distMain = dx * dx + dy * dy;
       const distCut = (dx - 4) * (dx - 4) + (dy + 2) * (dy + 2);
       if (distMain <= 72 && distCut >= 48) {
-        putWrap(moonX + dx, moonY + dy, distMain > 52 ? 5 : 23);
+        putWrap(moonX + dx, moonY + dy, distMain > 52 ? 26 : 2);
       }
     }
   }
@@ -433,7 +603,6 @@ function buildRetroParallaxBackdrop(): CartridgeBackdrop {
   const twoPi = Math.PI * 2;
   for (let x = 0; x < width; x++) {
     const t = (x / width) * twoPi;
-    // Triangle/harmonic mountain peaks that wrap seamlessly at x=0 and x=320
     const ridge1 =
       Math.abs(Math.sin(t * 1.5)) * 28 +
       Math.abs(Math.sin(t * 3 + 0.8)) * 12 +
@@ -450,14 +619,14 @@ function buildRetroParallaxBackdrop(): CartridgeBackdrop {
 
     for (let y = peakY; y < height; y++) {
       if (y - peakY < 5 && peakY < 96) {
-        px[y * width + x] = sunwardSlope ? 26 : 16; // Snow cap
+        px[y * width + x] = sunwardSlope ? 26 : 16;
       } else {
-        px[y * width + x] = sunwardSlope ? 50 : 43; // Slate/Indigo shaded face
+        px[y * width + x] = sunwardSlope ? 50 : 43;
       }
     }
   }
 
-  // Seamless nearer rolling green/pine foothills
+  // Seamless distant industrial skyline silhouettes on top of rolling hills
   for (let x = 0; x < width; x++) {
     const t = (x / width) * twoPi;
     const hillH =
@@ -469,9 +638,9 @@ function buildRetroParallaxBackdrop(): CartridgeBackdrop {
       );
     for (let y = hillH; y < height; y++) {
       if (y === hillH || y === hillH + 1) {
-        px[y * width + x] = 24; // Forest Moss rim
+        px[y * width + x] = 24;
       } else {
-        px[y * width + x] = y > 152 ? 51 : 56; // Deep Halfbrite Moss -> Charcoal Pine
+        px[y * width + x] = y > 152 ? 51 : 56;
       }
     }
   }
@@ -490,375 +659,660 @@ function buildRetroParallaxBackdrop(): CartridgeBackdrop {
   };
 }
 
-function makeTagCollectibleCheckBlock(
-  tag: string,
-  sfxName: 'coin' | 'powerup',
-  particleStyle: 'sparks' | 'confetti',
-  particleCount: number,
-  nextBlock?: Record<string, unknown>,
-  winSayText?: string
-): Record<string, unknown> {
-  let doChain: Record<string, unknown> = {
-    type: 'craft_particle_burst_actor',
-    fields: { STYLE: particleStyle, ACTOR: 'player', COLOR: '5' },
-    inputs: {
-      COUNT: { shadow: { type: 'math_number', fields: { NUM: particleCount } } },
-      DX: { shadow: { type: 'math_number', fields: { NUM: 0 } } },
-      DY: { shadow: { type: 'math_number', fields: { NUM: -5 } } },
-    },
-  };
+// ── Tiny declarative Blockly JSON builders (zero boilerplate, 100% real blocks) ──
+type BlockJson = Record<string, unknown>;
 
-  if (winSayText) {
-    doChain = {
-      ...doChain,
-      next: {
-        block: {
-          type: 'craft_actor_say',
-          fields: { ACTOR: 'player' },
-          inputs: {
-            TEXT: { shadow: { type: 'text', fields: { TEXT: winSayText } } },
-            SEC: { shadow: { type: 'math_number', fields: { NUM: 3 } } },
-          },
-        },
-      },
-    };
+const num = (v: number): BlockJson => ({ shadow: { type: 'math_number', fields: { NUM: v } } });
+const txt = (v: string): BlockJson => ({ shadow: { type: 'text', fields: { TEXT: v } } });
+const vget = (id: string): BlockJson => ({ type: 'variables_get', fields: { VAR: { id } } });
+const vset = (id: string, valBlock: BlockJson): BlockJson => ({
+  type: 'variables_set',
+  fields: { VAR: { id } },
+  inputs: { VALUE: valBlock },
+});
+const vchange = (id: string, delta: number): BlockJson => ({
+  type: 'math_change',
+  fields: { VAR: { id } },
+  inputs: { DELTA: num(delta) },
+});
+const chain = (list: BlockJson[]): BlockJson | undefined => {
+  if (list.length === 0) return undefined;
+  let head: BlockJson = { ...list[list.length - 1] };
+  for (let i = list.length - 2; i >= 0; i--) {
+    head = { ...list[i], next: { block: head } };
   }
-
+  return head;
+};
+const ifDo = (cond: BlockJson, body: BlockJson[]): BlockJson => {
+  const doChain = chain(body);
   return {
     type: 'controls_if',
     inputs: {
-      IF0: {
-        block: {
-          type: 'craft_touching_tag',
-          fields: { ACTOR: 'player', TAG: tag },
-        },
-      },
-      DO0: {
-        block: {
-          type: 'craft_remove_actor_expr',
-          inputs: {
-            ACTOR: {
-              block: {
-                type: 'craft_actor_touching_name',
-                fields: { TAG: tag, ACTOR: 'player' },
-              },
-            },
-          },
-          next: {
-            block: {
-              type: 'craft_play_sfx',
-              fields: { SFX: sfxName },
-              next: {
-                block: doChain,
-              },
-            },
-          },
-        },
-      },
+      IF0: { block: cond },
+      ...(doChain ? { DO0: { block: doChain } } : {}),
     },
-    ...(nextBlock ? { next: { block: nextBlock } } : {}),
   };
+};
+const ifElseDo = (cond: BlockJson, yesBody: BlockJson[], noBody: BlockJson[]): BlockJson => {
+  const yesChain = chain(yesBody);
+  const noChain = chain(noBody);
+  return {
+    type: 'controls_if',
+    extraState: { hasElse: true },
+    inputs: {
+      IF0: { block: cond },
+      ...(yesChain ? { DO0: { block: yesChain } } : {}),
+      ...(noChain ? { ELSE: { block: noChain } } : {}),
+    },
+  };
+};
+const cmp = (op: 'EQ' | 'NEQ' | 'LT' | 'LTE' | 'GT' | 'GTE', a: BlockJson, b: BlockJson): BlockJson => ({
+  type: 'logic_compare',
+  fields: { OP: op },
+  inputs: { A: a, B: b },
+});
+const logicOp = (op: 'AND' | 'OR', a: BlockJson, b: BlockJson): BlockJson => ({
+  type: 'logic_operation',
+  fields: { OP: op },
+  inputs: { A: { block: a }, B: { block: b } },
+});
+const notB = (b: BlockJson): BlockJson => ({
+  type: 'logic_negate',
+  inputs: { BOOL: { block: b } },
+});
+const mathOp = (op: 'ADD' | 'MINUS' | 'MULTIPLY' | 'DIVIDE', a: BlockJson, b: BlockJson): BlockJson => ({
+  type: 'math_arithmetic',
+  fields: { OP: op },
+  inputs: { A: a, B: b },
+});
+const prop = (actor: string, p: string): BlockJson => ({
+  type: 'craft_actor_prop',
+  fields: { ACTOR: actor, PROP: p },
+});
+const keyHeld = (k: string): BlockJson => ({
+  type: 'craft_key_held',
+  fields: { KEY: k },
+});
+const sfx = (name: 'jump' | 'coin' | 'laser' | 'explosion' | 'powerup' | 'bounce'): BlockJson => ({
+  type: 'craft_play_sfx',
+  fields: { SFX: name },
+});
+const textJoin = (items: BlockJson[]): BlockJson => {
+  const inputs: Record<string, BlockJson> = {};
+  items.forEach((it, idx) => {
+    inputs[`ADD${idx}`] = it;
+  });
+  return {
+    type: 'text_join',
+    extraState: { itemCount: items.length },
+    inputs,
+  };
+};
+const colActor = (slot: 'a' | 'b'): BlockJson => ({
+  type: 'craft_collision_actor',
+  fields: { SLOT: slot },
+});
+const fireBullet = (
+  source: string,
+  spriteId: string,
+  tag: string,
+  angle: BlockJson,
+  speed: number,
+  life: number
+): BlockJson => ({
+  type: 'craft_fire_projectile',
+  fields: { SPRITE: spriteId, SOURCE: source, TAG: tag, WALL: 'ON' },
+  inputs: {
+    ANGLE: angle,
+    SPEED: num(speed),
+    LIFE: num(life),
+  },
+});
+const burstActor = (actor: string, style: string, color: string, count: number, dy = 0): BlockJson => ({
+  type: 'craft_particle_burst_actor',
+  fields: { STYLE: style, ACTOR: actor, COLOR: color },
+  inputs: { COUNT: num(count), DX: num(0), DY: num(dy) },
+});
+const say = (actor: string, msg: string, sec: number): BlockJson => ({
+  type: 'craft_actor_say',
+  fields: { ACTOR: actor },
+  inputs: { TEXT: txt(msg), SEC: num(sec) },
+});
+const shake = (px: number, sec: number): BlockJson => ({
+  type: 'craft_camera_shake',
+  inputs: { PX: num(px), SEC: num(sec) },
+});
+const flash = (color: string, sec: number): BlockJson => ({
+  type: 'craft_screen_flash',
+  fields: { COLOR: color },
+  inputs: { SEC: num(sec) },
+});
+const hitstop = (sec: number): BlockJson => ({
+  type: 'craft_hitstop',
+  inputs: { SEC: num(sec) },
+});
+
+// Shared variable IDs for the Turrican 0.2 demo
+const VAR_SCORE = 'var_score';
+const VAR_HP = 'var_hp';
+const VAR_MAX_HP = 'var_max_hp';
+const VAR_COINS = 'var_coins';
+const VAR_KILLS = 'var_kills';
+const VAR_BOSS_HP = 'var_boss_hp';
+const VAR_FACING = 'var_facing';
+const VAR_FIRE_CD = 'var_fire_cd';
+const VAR_BEAM_CD = 'var_beam_cd';
+const VAR_AIM = 'var_aim';
+
+function buildDamagePlayerBlock(): BlockJson {
+  return ifDo(notB({ type: 'craft_is_actor_invulnerable', fields: { ACTOR: 'player' } }), [
+    vchange(VAR_HP, -1),
+    { type: 'craft_actor_invulnerable', fields: { ACTOR: 'player' }, inputs: { SEC: num(1.2) } },
+    { type: 'craft_actor_flash', fields: { ACTOR: 'player', COLOR: '3' }, inputs: { SEC: num(0.2) } },
+    flash('3', 0.12),
+    shake(4, 0.2),
+    sfx('explosion'),
+    {
+      type: 'craft_set_actor_vel',
+      fields: { ACTOR: 'player' },
+      inputs: { VX: { block: prop('player', 'vx') }, VY: num(-3.2) },
+    },
+    ifDo(cmp('LTE', { block: vget(VAR_HP) }, num(0)), [
+      vset(VAR_HP, { block: vget(VAR_MAX_HP) }),
+      { type: 'craft_respawn_checkpoint', fields: { ACTOR: 'player' } },
+      say('player', 'RESPAWN!', 1.4),
+    ]),
+  ]);
 }
 
-const waterHazardBlock: Record<string, unknown> = {
-  type: 'controls_if',
-  inputs: {
-    IF0: {
-      block: {
-        type: 'craft_touching_tile_zone',
-        fields: { ACTOR: 'player', ZONE: 'water' },
-      },
-    },
-    DO0: {
-      block: {
-        type: 'craft_play_sfx',
-        fields: { SFX: 'bounce' },
-        next: {
-          block: {
-            type: 'craft_actor_flash',
-            fields: { ACTOR: 'player', COLOR: '9' },
-            inputs: {
-              SEC: { shadow: { type: 'math_number', fields: { NUM: 0.15 } } },
-            },
-            next: {
-              block: {
-                type: 'craft_set_actor_pos',
-                fields: { ACTOR: 'player' },
-                inputs: {
-                  X: {
-                    block: {
-                      type: 'variables_get',
-                      fields: { VAR: { id: 'var_start_x' } },
-                    },
-                  },
-                  Y: {
-                    block: {
-                      type: 'variables_get',
-                      fields: { VAR: { id: 'var_start_y' } },
-                    },
-                  },
-                },
-                next: {
-                  block: {
-                    type: 'craft_set_actor_vel',
-                    fields: { ACTOR: 'player' },
-                    inputs: {
-                      VX: { shadow: { type: 'math_number', fields: { NUM: 0 } } },
-                      VY: { shadow: { type: 'math_number', fields: { NUM: 0 } } },
-                    },
-                    next: {
-                      block: {
-                        type: 'craft_actor_say',
-                        fields: { ACTOR: 'player' },
-                        inputs: {
-                          TEXT: { shadow: { type: 'text', fields: { TEXT: 'SPLASH!' } } },
-                          SEC: { shadow: { type: 'math_number', fields: { NUM: 1.2 } } },
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
+function buildEnemyShootBlock(shooterName: string): BlockJson {
+  return ifDo(
+    logicOp(
+      'AND',
+      { type: 'craft_actor_exists', fields: { ACTOR: shooterName } },
+      cmp(
+        'LT',
+        { type: 'craft_distance_actors', fields: { ACTOR_A: shooterName, ACTOR_B: 'player' } },
+        num(240)
+      )
+    ),
+    [
+      vset(VAR_AIM, {
+        block: {
+          type: 'craft_atan2',
+          inputs: {
+            X1: { block: prop(shooterName, 'x') },
+            Y1: { block: prop(shooterName, 'y') },
+            X2: { block: prop('player', 'x') },
+            Y2: { block: prop('player', 'y') },
           },
         },
-      },
-    },
-  },
-};
+      }),
+      fireBullet(shooterName, 'ast-demo-enemy-shot', 'enemy_shot', { block: vget(VAR_AIM) }, 2.9, 2.2),
+    ]
+  );
+}
 
-const goalTagCheckBlock = makeTagCollectibleCheckBlock(
-  'goal',
-  'powerup',
-  'confetti',
-  18,
-  waterHazardBlock,
-  'STAGE CLEAR!'
-);
-const coinTagCheckBlock = makeTagCollectibleCheckBlock(
-  'coin',
-  'coin',
-  'sparks',
-  10,
-  goalTagCheckBlock
-);
+const importScript = (modKey: string): BlockJson => ({
+  type: 'craft_import_script',
+  fields: { SCRIPT: modKey },
+});
 
-export const STARTER_BLOCKLY_JSON = JSON.stringify({
-  variables: [
-    { id: 'var_start_x', name: 'startX' },
-    { id: 'var_start_y', name: 'startY' },
-  ],
+const DEMO_VARIABLES = [
+  { id: VAR_SCORE, name: 'score' },
+  { id: VAR_HP, name: 'hp' },
+  { id: VAR_MAX_HP, name: 'maxHp' },
+  { id: VAR_COINS, name: 'coins' },
+  { id: VAR_KILLS, name: 'kills' },
+  { id: VAR_BOSS_HP, name: 'bossHp' },
+  { id: VAR_FACING, name: 'facing' },
+  { id: VAR_FIRE_CD, name: 'fireCd' },
+  { id: VAR_BEAM_CD, name: 'beamCd' },
+  { id: VAR_AIM, name: 'aimAngle' },
+];
+
+// ── MODULE 1: Controls (mod:controls) — Reusable Run-&-Gun movement & weapons ──
+export const STARTER_CONTROLS_JSON = JSON.stringify({
+  variables: DEMO_VARIABLES,
   blocks: {
     languageVersion: 0,
     blocks: [
+      // Movement, Jump, Plasma Cannon, Lightning Beam, Tile & Water Checkpoint checks
       {
-        type: 'craft_event_start',
-        x: 24,
-        y: 24,
-        next: {
-          block: {
-            type: 'craft_set_bg_color',
-            fields: { COLOR: '0' },
-            next: {
-              block: {
-                type: 'craft_set_actor_gravity',
-                fields: { ACTOR: 'player' },
-                inputs: {
-                  GRAVITY: { shadow: { type: 'math_number', fields: { NUM: 0.3 } } },
-                },
-                next: {
-                  block: {
-                    type: 'craft_camera_follow',
-                    fields: { ACTOR: 'player', CLAMP: 'ON' },
-                    inputs: {
-                      SMOOTH: { shadow: { type: 'math_number', fields: { NUM: 0.18 } } },
-                    },
-                    next: {
-                      block: {
-                        type: 'variables_set',
-                        fields: { VAR: { id: 'var_start_x' } },
-                        inputs: {
-                          VALUE: {
-                            block: {
-                              type: 'craft_actor_prop',
-                              fields: { ACTOR: 'player', PROP: 'x' },
-                            },
-                          },
-                        },
-                        next: {
-                          block: {
-                            type: 'variables_set',
-                            fields: { VAR: { id: 'var_start_y' } },
-                            inputs: {
-                              VALUE: {
-                                block: {
-                                  type: 'craft_actor_prop',
-                                  fields: { ACTOR: 'player', PROP: 'y' },
-                                },
-                              },
-                            },
-                            next: {
-                              block: {
-                                type: 'craft_actor_say',
-                                fields: { ACTOR: 'player' },
-                                inputs: {
-                                  TEXT: {
-                                    shadow: { type: 'text', fields: { TEXT: 'COLLECT COINS -> GOAL!' } },
-                                  },
-                                  SEC: { shadow: { type: 'math_number', fields: { NUM: 2.5 } } },
-                                },
-                              },
-                            },
-                          },
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-      {
-        type: 'craft_event_tick',
-        x: 24,
-        y: 340,
-        next: {
-          block: {
+        ...chain([
+          { type: 'craft_event_tick' },
+          ifDo(cmp('GT', { block: vget(VAR_FIRE_CD) }, num(0)), [vchange(VAR_FIRE_CD, -1)]),
+          ifDo(cmp('GT', { block: vget(VAR_BEAM_CD) }, num(0)), [vchange(VAR_BEAM_CD, -1)]),
+          {
             type: 'craft_set_actor_vel',
             fields: { ACTOR: 'player' },
             inputs: {
               VX: {
-                block: {
-                  type: 'math_arithmetic',
-                  fields: { OP: 'MULTIPLY' },
-                  inputs: {
-                    A: { block: { type: 'craft_input_axis', fields: { AXIS: 'horizontal' } } },
-                    B: { shadow: { type: 'math_number', fields: { NUM: 2.1 } } },
-                  },
-                },
+                block: mathOp(
+                  'MULTIPLY',
+                  { block: { type: 'craft_input_axis', fields: { AXIS: 'horizontal' } } },
+                  num(2.2)
+                ),
               },
-              VY: {
-                block: { type: 'craft_actor_prop', fields: { ACTOR: 'player', PROP: 'vy' } },
-              },
+              VY: { block: prop('player', 'vy') },
             },
-            next: {
-              block: {
-                type: 'controls_if',
+          },
+          ifDo(
+            cmp('LT', { block: { type: 'craft_input_axis', fields: { AXIS: 'horizontal' } } }, num(0)),
+            [
+              vset(VAR_FACING, num(180)),
+              { type: 'craft_set_actor_flip', fields: { ACTOR: 'player', AXIS: 'x', STATE: 'ON' } },
+            ]
+          ),
+          ifDo(
+            cmp('GT', { block: { type: 'craft_input_axis', fields: { AXIS: 'horizontal' } } }, num(0)),
+            [
+              vset(VAR_FACING, num(0)),
+              { type: 'craft_set_actor_flip', fields: { ACTOR: 'player', AXIS: 'x', STATE: 'OFF' } },
+            ]
+          ),
+          // Jump (Space / ArrowUp / W / Gamepad A)
+          ifDo(
+            logicOp(
+              'AND',
+              logicOp(
+                'OR',
+                keyHeld(' '),
+                logicOp(
+                  'OR',
+                  keyHeld('ArrowUp'),
+                  logicOp(
+                    'OR',
+                    keyHeld('w'),
+                    { type: 'craft_gamepad_button', fields: { PAD: '0', BTN: 'a' } }
+                  )
+                )
+              ),
+              { type: 'craft_is_grounded', fields: { ACTOR: 'player' } }
+            ),
+            [
+              {
+                type: 'craft_set_actor_vel',
+                fields: { ACTOR: 'player' },
+                inputs: { VX: { block: prop('player', 'vx') }, VY: num(-5.8) },
+              },
+              sfx('jump'),
+            ]
+          ),
+          // Solid tile & world bounds collision
+          { type: 'craft_collide_solid_tiles', fields: { ACTOR: 'player' } },
+          { type: 'craft_keep_in_bounds', fields: { ACTOR: 'player' } },
+          // Water hazard -> Respawn at latest Checkpoint + brief i-frames!
+          ifDo(
+            { type: 'craft_touching_tile_zone', fields: { ACTOR: 'player', ZONE: 'water' } },
+            [
+              sfx('bounce'),
+              { type: 'craft_actor_flash', fields: { ACTOR: 'player', COLOR: '9' }, inputs: { SEC: num(0.15) } },
+              { type: 'craft_respawn_checkpoint', fields: { ACTOR: 'player' } },
+              { type: 'craft_actor_invulnerable', fields: { ACTOR: 'player' }, inputs: { SEC: num(0.9) } },
+              say('player', 'SPLASH!', 1.1),
+            ]
+          ),
+        ]),
+        x: 24,
+        y: 24,
+      },
+      // Weapons stack placed cleanly beside Movement
+      {
+        ...chain([
+          { type: 'craft_event_tick' },
+          // Plasma Cannon Fire (F / X / J / Gamepad X) using self-cleaning projectiles
+          ifDo(
+            logicOp(
+              'AND',
+              cmp('LTE', { block: vget(VAR_FIRE_CD) }, num(0)),
+              logicOp(
+                'OR',
+                keyHeld('f'),
+                logicOp(
+                  'OR',
+                  keyHeld('x'),
+                  logicOp(
+                    'OR',
+                    keyHeld('j'),
+                    { type: 'craft_gamepad_button', fields: { PAD: '0', BTN: 'x' } }
+                  )
+                )
+              )
+            ),
+            [
+              vset(VAR_FIRE_CD, num(9)),
+              fireBullet('player', 'ast-demo-bullet', 'bullet', { block: vget(VAR_FACING) }, 5.6, 1.1),
+              sfx('laser'),
+            ]
+          ),
+          // Iconic Turrican Lightning Whip / Beam (E / C / Gamepad B)
+          ifDo(
+            logicOp(
+              'AND',
+              cmp('LTE', { block: vget(VAR_BEAM_CD) }, num(0)),
+              logicOp(
+                'OR',
+                keyHeld('e'),
+                logicOp(
+                  'OR',
+                  keyHeld('c'),
+                  { type: 'craft_gamepad_button', fields: { PAD: '0', BTN: 'b' } }
+                )
+              )
+            ),
+            [
+              vset(VAR_BEAM_CD, num(34)),
+              {
+                type: 'craft_draw_lightning',
+                fields: { COLOR: '9' },
                 inputs: {
-                  IF0: {
-                    block: {
-                      type: 'logic_compare',
-                      fields: { OP: 'LT' },
-                      inputs: {
-                        A: { block: { type: 'craft_input_axis', fields: { AXIS: 'horizontal' } } },
-                        B: { shadow: { type: 'math_number', fields: { NUM: 0 } } },
-                      },
-                    },
-                  },
-                  DO0: {
-                    block: {
-                      type: 'craft_set_actor_flip',
-                      fields: { ACTOR: 'player', AXIS: 'x', STATE: 'ON' },
-                    },
-                  },
-                },
-                next: {
-                  block: {
-                    type: 'controls_if',
-                    inputs: {
-                      IF0: {
+                  X1: { block: prop('player', 'x') },
+                  Y1: { block: prop('player', 'y') },
+                  X2: {
+                    block: mathOp(
+                      'ADD',
+                      { block: prop('player', 'x') },
+                      {
                         block: {
-                          type: 'logic_compare',
-                          fields: { OP: 'GT' },
+                          type: 'logic_ternary',
                           inputs: {
-                            A: { block: { type: 'craft_input_axis', fields: { AXIS: 'horizontal' } } },
-                            B: { shadow: { type: 'math_number', fields: { NUM: 0 } } },
+                            IF: { block: cmp('EQ', { block: vget(VAR_FACING) }, num(180)) },
+                            THEN: num(-96),
+                            ELSE: num(96),
                           },
                         },
-                      },
-                      DO0: {
-                        block: {
-                          type: 'craft_set_actor_flip',
-                          fields: { ACTOR: 'player', AXIS: 'x', STATE: 'OFF' },
-                        },
-                      },
-                    },
-                    next: {
-                      block: {
-                        type: 'controls_if',
-                        inputs: {
-                          IF0: {
-                            block: {
-                              type: 'logic_operation',
-                              fields: { OP: 'AND' },
-                              inputs: {
-                                A: {
-                                  block: {
-                                    type: 'logic_operation',
-                                    fields: { OP: 'OR' },
-                                    inputs: {
-                                      A: { block: { type: 'craft_key_held', fields: { KEY: ' ' } } },
-                                      B: {
-                                        block: {
-                                          type: 'logic_operation',
-                                          fields: { OP: 'OR' },
-                                          inputs: {
-                                            A: { block: { type: 'craft_key_held', fields: { KEY: 'ArrowUp' } } },
-                                            B: { block: { type: 'craft_key_held', fields: { KEY: 'w' } } },
-                                          },
-                                        },
-                                      },
-                                    },
-                                  },
-                                },
-                                B: { block: { type: 'craft_is_grounded', fields: { ACTOR: 'player' } } },
-                              },
-                            },
-                          },
-                          DO0: {
-                            block: {
-                              type: 'craft_set_actor_vel',
-                              fields: { ACTOR: 'player' },
-                              inputs: {
-                                VX: {
-                                  block: { type: 'craft_actor_prop', fields: { ACTOR: 'player', PROP: 'vx' } },
-                                },
-                                VY: { shadow: { type: 'math_number', fields: { NUM: -5.6 } } },
-                              },
-                              next: {
-                                block: {
-                                  type: 'craft_play_sfx',
-                                  fields: { SFX: 'jump' },
-                                },
-                              },
-                            },
-                          },
-                        },
-                        next: {
-                          block: {
-                            type: 'craft_collide_solid_tiles',
-                            fields: { ACTOR: 'player' },
-                            next: {
-                              block: {
-                                type: 'craft_keep_in_bounds',
-                                fields: { ACTOR: 'player' },
-                                next: {
-                                  block: coinTagCheckBlock,
-                                },
-                              },
-                            },
-                          },
-                        },
-                      },
-                    },
+                      }
+                    ),
                   },
+                  Y2: { block: prop('player', 'y') },
+                  W: num(2),
+                  JITTER: num(7),
+                  SEC: num(0.18),
                 },
+              },
+              shake(3, 0.12),
+              sfx('laser'),
+              fireBullet('player', 'ast-demo-bullet', 'bullet', { block: vget(VAR_FACING) }, 6.8, 0.35),
+            ]
+          ),
+        ]),
+        x: 560,
+        y: 24,
+      },
+    ],
+  },
+});
+
+// ── MODULE 2: Enemies (mod:enemies) — Turret AI, Boss HP & Combat Collisions ──
+export const STARTER_ENEMIES_JSON = JSON.stringify({
+  variables: DEMO_VARIABLES,
+  blocks: {
+    languageVersion: 0,
+    blocks: [
+      // Enemy Turret & Boss aimed firing every 1.6s
+      {
+        ...chain([
+          { type: 'craft_event_tick' },
+          {
+            type: 'craft_every_n_seconds',
+            inputs: {
+              SEC: num(1.6),
+              DO: {
+                block: chain([
+                  buildEnemyShootBlock('turret1'),
+                  buildEnemyShootBlock('turret2'),
+                  buildEnemyShootBlock('boss'),
+                ]),
               },
             },
           },
-        },
+        ]),
+        x: 24,
+        y: 24,
+      },
+      // Player bullet hits regular enemy
+      {
+        ...chain([
+          { type: 'craft_event_collision', fields: { TAG_A: 'bullet', TAG_B: 'enemy' } },
+          { type: 'craft_remove_actor_expr', inputs: { ACTOR: { block: colActor('a') } } },
+          { type: 'craft_remove_actor_expr', inputs: { ACTOR: { block: colActor('b') } } },
+          vchange(VAR_SCORE, 250),
+          vchange(VAR_KILLS, 1),
+          hitstop(0.03),
+          shake(3, 0.14),
+          sfx('explosion'),
+        ]),
+        x: 24,
+        y: 260,
+      },
+      // Player bullet hits Boss (multi-HP bar, flash, explosion at 0!)
+      {
+        ...chain([
+          { type: 'craft_event_collision', fields: { TAG_A: 'bullet', TAG_B: 'boss' } },
+          { type: 'craft_remove_actor_expr', inputs: { ACTOR: { block: colActor('a') } } },
+          { type: 'craft_actor_flash', fields: { ACTOR: 'boss', COLOR: '2' }, inputs: { SEC: num(0.1) } },
+          burstActor('boss', 'sparks', '5', 8),
+          vchange(VAR_BOSS_HP, -1),
+          vchange(VAR_SCORE, 100),
+          shake(2, 0.08),
+          sfx('explosion'),
+          ifDo(cmp('LTE', { block: vget(VAR_BOSS_HP) }, num(0)), [
+            burstActor('boss', 'fire', '4', 24),
+            burstActor('boss', 'confetti', '5', 16),
+            { type: 'craft_remove_actor', fields: { ACTOR: 'boss' } },
+            vchange(VAR_SCORE, 2000),
+            hitstop(0.08),
+            flash('2', 0.25),
+            shake(7, 0.35),
+            sfx('powerup'),
+            say('player', 'BOSS DOWN! +2000', 2.4),
+          ]),
+        ]),
+        x: 420,
+        y: 24,
+      },
+      // Enemy shot hits Player (uses i-frames!)
+      {
+        ...chain([
+          { type: 'craft_event_collision', fields: { TAG_A: 'player', TAG_B: 'enemy_shot' } },
+          { type: 'craft_remove_actor_expr', inputs: { ACTOR: { block: colActor('b') } } },
+          buildDamagePlayerBlock(),
+        ]),
+        x: 840,
+        y: 24,
+      },
+      // Player touches Enemy body (uses i-frames!)
+      {
+        ...chain([
+          { type: 'craft_event_collision', fields: { TAG_A: 'player', TAG_B: 'enemy' } },
+          buildDamagePlayerBlock(),
+        ]),
+        x: 840,
+        y: 290,
+      },
+      // Player touches Boss body (uses i-frames!)
+      {
+        ...chain([
+          { type: 'craft_event_collision', fields: { TAG_A: 'player', TAG_B: 'boss' } },
+          buildDamagePlayerBlock(),
+        ]),
+        x: 840,
+        y: 520,
+      },
+    ],
+  },
+});
+
+// ── MODULE 3: HUD (mod:hud) — Fixed Screen HP, Score, Coins & Boss Bar ──
+export const STARTER_HUD_JSON = JSON.stringify({
+  variables: DEMO_VARIABLES,
+  blocks: {
+    languageVersion: 0,
+    blocks: [
+      {
+        ...chain([
+          { type: 'craft_event_tick' },
+          { type: 'craft_clear_drawings' },
+          {
+            type: 'craft_draw_hud_bar',
+            fields: { COLOR: '7' },
+            inputs: {
+              X: num(8),
+              Y: num(8),
+              W: num(54),
+              H: num(7),
+              VAL: { block: vget(VAR_HP) },
+              MAX: { block: vget(VAR_MAX_HP) },
+            },
+          },
+          {
+            type: 'craft_draw_hud_text',
+            fields: { COLOR: '2' },
+            inputs: {
+              TEXT: { block: textJoin([txt('SCR '), { block: vget(VAR_SCORE) }]) },
+              X: num(68),
+              Y: num(15),
+              SIZE: num(9),
+            },
+          },
+          {
+            type: 'craft_draw_hud_text',
+            fields: { COLOR: '5' },
+            inputs: {
+              TEXT: { block: textJoin([txt('C:'), { block: vget(VAR_COINS) }]) },
+              X: num(148),
+              Y: num(15),
+              SIZE: num(9),
+            },
+          },
+          ifDo(
+            logicOp(
+              'AND',
+              { type: 'craft_actor_exists', fields: { ACTOR: 'boss' } },
+              cmp(
+                'LT',
+                { type: 'craft_distance_actors', fields: { ACTOR_A: 'player', ACTOR_B: 'boss' } },
+                num(260)
+              )
+            ),
+            [
+              {
+                type: 'craft_draw_hud_text',
+                fields: { COLOR: '3' },
+                inputs: { TEXT: txt('BOSS'), X: num(212), Y: num(15), SIZE: num(9) },
+              },
+              {
+                type: 'craft_draw_hud_bar',
+                fields: { COLOR: '3' },
+                inputs: {
+                  X: num(244),
+                  Y: num(8),
+                  W: num(68),
+                  H: num(7),
+                  VAL: { block: vget(VAR_BOSS_HP) },
+                  MAX: num(10),
+                },
+              },
+            ]
+          ),
+        ]),
+        x: 24,
+        y: 24,
+      },
+    ],
+  },
+});
+
+// ── SCENE 1 (scene_1): Clean Level Orchestrator importing reusable modules ──
+export const STARTER_BLOCKLY_JSON = JSON.stringify({
+  variables: DEMO_VARIABLES,
+  blocks: {
+    languageVersion: 0,
+    blocks: [
+      // 1. START: Import reusable modules, init vars, camera, checkpoint & patrols
+      {
+        ...chain([
+          { type: 'craft_event_start' },
+          importScript('mod:controls'),
+          importScript('mod:enemies'),
+          importScript('mod:hud'),
+          { type: 'craft_set_bg_color', fields: { COLOR: '0' } },
+          vset(VAR_SCORE, num(0)),
+          vset(VAR_MAX_HP, num(5)),
+          vset(VAR_HP, num(5)),
+          vset(VAR_COINS, num(0)),
+          vset(VAR_KILLS, num(0)),
+          vset(VAR_BOSS_HP, num(10)),
+          vset(VAR_FACING, num(0)),
+          vset(VAR_FIRE_CD, num(0)),
+          vset(VAR_BEAM_CD, num(0)),
+          { type: 'craft_set_actor_gravity', fields: { ACTOR: 'player' }, inputs: { GRAVITY: num(0.3) } },
+          {
+            type: 'craft_camera_follow',
+            fields: { ACTOR: 'player', CLAMP: 'ON' },
+            inputs: { SMOOTH: num(0.16) },
+          },
+          { type: 'craft_camera_lookahead', inputs: { PX: num(38) } },
+          {
+            type: 'craft_set_checkpoint',
+            fields: { NAME: 'start' },
+            inputs: { X: num(48), Y: num(152) },
+          },
+          // Moving ferry platform over the mid-level plasma trench
+          { type: 'craft_set_actor_platform', fields: { ACTOR: 'lift1', MODE: 'oneway' } },
+          {
+            type: 'craft_actor_patrol',
+            fields: { ACTOR: 'lift1' },
+            inputs: { X1: num(496), Y1: num(128), X2: num(572), Y2: num(128), SPEED: num(1.1) },
+          },
+          // Enemy walker patrols & Boss patrol
+          {
+            type: 'craft_actor_patrol',
+            fields: { ACTOR: 'walker1' },
+            inputs: { X1: num(284), Y1: num(152), X2: num(380), Y2: num(152), SPEED: num(0.95) },
+          },
+          {
+            type: 'craft_actor_patrol',
+            fields: { ACTOR: 'walker2' },
+            inputs: { X1: num(604), Y1: num(152), X2: num(688), Y2: num(152), SPEED: num(1.15) },
+          },
+          {
+            type: 'craft_actor_patrol',
+            fields: { ACTOR: 'boss' },
+            inputs: { X1: num(864), Y1: num(146), X2: num(944), Y2: num(146), SPEED: num(1.25) },
+          },
+          say('player', 'SPACE JUMP · F SHOOT · E BEAM', 3.2),
+        ]),
+        x: 24,
+        y: 24,
+      },
+      // 2. Coin pickup (+100 score)
+      {
+        ...chain([
+          { type: 'craft_event_collision', fields: { TAG_A: 'player', TAG_B: 'coin' } },
+          { type: 'craft_remove_actor_expr', inputs: { ACTOR: { block: colActor('b') } } },
+          vchange(VAR_SCORE, 100),
+          vchange(VAR_COINS, 1),
+          burstActor('player', 'sparks', '5', 8, -4),
+          sfx('coin'),
+        ]),
+        x: 520,
+        y: 24,
+      },
+      // 3. Goal Trophy reached!
+      {
+        ...chain([
+          { type: 'craft_event_collision', fields: { TAG_A: 'player', TAG_B: 'goal' } },
+          { type: 'craft_remove_actor_expr', inputs: { ACTOR: { block: colActor('b') } } },
+          vchange(VAR_SCORE, 1000),
+          burstActor('player', 'confetti', '5', 24, -6),
+          flash('2', 0.2),
+          sfx('powerup'),
+          say('player', 'STAGE CLEAR!', 3.5),
+        ]),
+        x: 520,
+        y: 220,
       },
     ],
   },
@@ -888,13 +1342,112 @@ export function createStarterPlatformerSnapshot(): StoreCartridgeSnapshot {
     height: 16,
     layers: [{ id: 'l1', name: 'Body', visible: true, pixelsRle: encodeInt8PixelsRle(HERO_FRAME_1) }],
     frames: [
-      [{ id: 'l1', name: 'Frame 1', visible: true, pixelsRle: encodeInt8PixelsRle(HERO_FRAME_1) }],
-      [{ id: 'l1', name: 'Frame 2', visible: true, pixelsRle: encodeInt8PixelsRle(HERO_FRAME_2) }],
+      [{ id: 'l1', name: 'Run 1', visible: true, pixelsRle: encodeInt8PixelsRle(HERO_FRAME_1) }],
+      [{ id: 'l1', name: 'Run 2', visible: true, pixelsRle: encodeInt8PixelsRle(HERO_FRAME_2) }],
     ],
     animFps: 8,
     animStates: [
       { id: 'idle', name: 'Idle', startFrame: 0, endFrame: 1, fps: 6, loop: true },
     ],
+    hitbox: {
+      x: 2,
+      y: 1,
+      w: 11,
+      h: 15,
+    },
+    anchor: { x: 15, y: 8 },
+    updatedAtMs: now,
+  };
+
+  const bulletAsset: ProjectAsset = {
+    id: 'ast-demo-bullet',
+    kind: 'sprite',
+    name: 'Plasma Bolt',
+    width: 16,
+    height: 16,
+    layers: [{ id: 'l1', name: 'Bolt', visible: true, pixelsRle: encodeInt8PixelsRle(BULLET_FRAME_1) }],
+    hitbox: { x: 3, y: 6, w: 12, h: 4 },
+    updatedAtMs: now,
+  };
+
+  const enemyShotAsset: ProjectAsset = {
+    id: 'ast-demo-enemy-shot',
+    kind: 'sprite',
+    name: 'Enemy Orb',
+    width: 16,
+    height: 16,
+    layers: [{ id: 'l1', name: 'Orb', visible: true, pixelsRle: encodeInt8PixelsRle(ENEMY_SHOT_FRAME_1) }],
+    hitbox: { x: 5, y: 5, w: 6, h: 6 },
+    updatedAtMs: now,
+  };
+
+  const walkerAsset: ProjectAsset = {
+    id: 'ast-demo-walker',
+    kind: 'sprite',
+    name: 'Walker Bot',
+    width: 16,
+    height: 16,
+    layers: [{ id: 'l1', name: 'Bot', visible: true, pixelsRle: encodeInt8PixelsRle(WALKER_FRAME_1) }],
+    frames: [
+      [{ id: 'l1', name: 'Walk 1', visible: true, pixelsRle: encodeInt8PixelsRle(WALKER_FRAME_1) }],
+      [{ id: 'l1', name: 'Walk 2', visible: true, pixelsRle: encodeInt8PixelsRle(WALKER_FRAME_2) }],
+    ],
+    animFps: 5,
+    animStates: [
+      { id: 'idle', name: 'Idle', startFrame: 0, endFrame: 1, fps: 5, loop: true },
+    ],
+    hitbox: { x: 2, y: 2, w: 12, h: 13 },
+    updatedAtMs: now,
+  };
+
+  const turretAsset: ProjectAsset = {
+    id: 'ast-demo-turret',
+    kind: 'sprite',
+    name: 'Auto Turret',
+    width: 16,
+    height: 16,
+    layers: [{ id: 'l1', name: 'Turret', visible: true, pixelsRle: encodeInt8PixelsRle(TURRET_FRAME_1) }],
+    frames: [
+      [{ id: 'l1', name: 'Scan 1', visible: true, pixelsRle: encodeInt8PixelsRle(TURRET_FRAME_1) }],
+      [{ id: 'l1', name: 'Scan 2', visible: true, pixelsRle: encodeInt8PixelsRle(TURRET_FRAME_2) }],
+    ],
+    animFps: 3,
+    animStates: [
+      { id: 'idle', name: 'Idle', startFrame: 0, endFrame: 1, fps: 3, loop: true },
+    ],
+    hitbox: { x: 2, y: 2, w: 12, h: 12 },
+    anchor: { x: 1, y: 6 },
+    updatedAtMs: now,
+  };
+
+  const bossAsset: ProjectAsset = {
+    id: 'ast-demo-boss',
+    kind: 'sprite',
+    name: 'Core Guardian',
+    width: 16,
+    height: 16,
+    layers: [{ id: 'l1', name: 'Boss', visible: true, pixelsRle: encodeInt8PixelsRle(BOSS_FRAME_1) }],
+    frames: [
+      [{ id: 'l1', name: 'Core 1', visible: true, pixelsRle: encodeInt8PixelsRle(BOSS_FRAME_1) }],
+      [{ id: 'l1', name: 'Core 2', visible: true, pixelsRle: encodeInt8PixelsRle(BOSS_FRAME_2) }],
+    ],
+    animFps: 4,
+    animStates: [
+      { id: 'idle', name: 'Idle', startFrame: 0, endFrame: 1, fps: 4, loop: true },
+    ],
+    hitbox: { x: 1, y: 1, w: 14, h: 14 },
+    anchor: { x: 2, y: 5 },
+    updatedAtMs: now,
+  };
+
+  const liftAsset: ProjectAsset = {
+    id: 'ast-demo-lift',
+    kind: 'sprite',
+    name: 'Hover Lift',
+    width: 16,
+    height: 16,
+    layers: [{ id: 'l1', name: 'Lift', visible: true, pixelsRle: encodeInt8PixelsRle(LIFT_FRAME_1) }],
+    hitbox: { x: 0, y: 4, w: 16, h: 6 },
     updatedAtMs: now,
   };
 
@@ -978,16 +1531,16 @@ export function createStarterPlatformerSnapshot(): StoreCartridgeSnapshot {
     updatedAtMs: now,
   };
 
-  // 2-screen scrolling Lo-Res world (40x12 tiles = 640x192 in 320x180 viewport)
-  const cols = 40;
+  // 3.2-screen scrolling Lo-Res action level (64x12 tiles = 1024x192 in 320x180 viewport)
+  const cols = 64;
   const rows = 12;
   const tiles = new Array<number>(cols * rows).fill(0);
   const solid = new Array<number>(cols * rows).fill(0);
   const palette = [
-    'ast-demo-tiles__t0', // 1 = Grass/Dirt
-    'ast-demo-tiles__t1', // 2 = Brick Wall
-    'ast-demo-tiles__t2', // 3 = Water
-    'ast-demo-tiles__t3', // 4 = Platform
+    'ast-demo-tiles__t0', // 1 = Industrial Ground
+    'ast-demo-tiles__t1', // 2 = Riveted Bunker Wall
+    'ast-demo-tiles__t2', // 3 = Animated Plasma Water
+    'ast-demo-tiles__t3', // 4 = One-Way Girder Platform
   ];
 
   const setCell = (c: number, r: number, tileVal: number, zoneCode: number) => {
@@ -997,51 +1550,97 @@ export function createStarterPlatformerSnapshot(): StoreCartridgeSnapshot {
     solid[idx] = zoneCode;
   };
 
-  // Floor rows 10 & 11 with water pit at cols 12..16
+  // Ground rows 10 & 11 with two plasma water trenches
   for (let c = 0; c < cols; c++) {
-    if (c >= 12 && c <= 16) {
+    if ((c >= 12 && c <= 16) || (c >= 30 && c <= 36)) {
       setCell(c, 10, 3, 2); // Water
       setCell(c, 11, 3, 2); // Water
     } else {
-      setCell(c, 10, 1, 1); // Solid grass/dirt
-      setCell(c, 11, 1, 1); // Solid grass/dirt
+      setCell(c, 10, 1, 1); // Solid ground
+      setCell(c, 11, 1, 1); // Solid ground
     }
   }
 
-  // Starter brick steps leading up toward water bridge
-  setCell(7, 9, 2, 1);
+  // Sector 1: Bunker steps & bridge over Trench 1
   setCell(8, 9, 2, 1);
-  setCell(8, 8, 2, 1);
+  setCell(9, 9, 2, 1);
+  setCell(9, 8, 2, 1);
+  for (let c = 12; c <= 16; c++) setCell(c, 7, 4, 4);
 
-  // Floating one-way platform bridge above water (Coin 1 sits above center col 14)
-  for (let c = 12; c <= 16; c++) {
-    setCell(c, 7, 4, 4);
-  }
+  // Sector 2: Multi-tier combat corridor + Turret deck
+  for (let c = 21; c <= 24; c++) setCell(c, 7, 4, 4);
+  setCell(27, 9, 2, 1);
+  setCell(28, 9, 2, 1);
+  setCell(28, 8, 2, 1);
 
-  // Second screen stepping platforms & brick obstacle
-  for (let c = 20; c <= 22; c++) {
-    setCell(c, 8, 4, 4);
-  }
-  for (let c = 25; c <= 27; c++) {
-    setCell(c, 6, 4, 4);
-  }
-  setCell(30, 9, 2, 1);
-  setCell(30, 8, 2, 1);
+  // High bonus girder above Trench 2 (crossed by moving lift1 below)
+  for (let c = 32; c <= 34; c++) setCell(c, 6, 4, 4);
 
-  // Brick pedestal & Goal dais near right end
-  setCell(36, 9, 2, 1);
-  setCell(37, 9, 2, 1);
-  setCell(38, 9, 2, 1);
+  // Sector 3: Boss Arena flank girders & Goal dais
+  for (let c = 48; c <= 51; c++) setCell(c, 7, 4, 4);
+  for (let c = 55; c <= 57; c++) setCell(c, 7, 4, 4);
+  setCell(60, 9, 2, 1);
+  setCell(61, 9, 2, 1);
+  setCell(62, 9, 2, 1);
 
   const sceneObjects: SceneObjectPlacement[] = [
     { id: 'obj-player', name: 'player', assetId: 'ast-demo-hero', x: 48, y: 152, tag: 'player', size: 16 },
-    { id: 'obj-coin1', name: 'coin1', assetId: 'ast-demo-coin', x: 232, y: 100, tag: 'coin', size: 16 },
-    { id: 'obj-coin2', name: 'coin2', assetId: 'ast-demo-coin', x: 344, y: 116, tag: 'coin', size: 16 },
-    { id: 'obj-coin3', name: 'coin3', assetId: 'ast-demo-coin', x: 424, y: 84, tag: 'coin', size: 16 },
-    { id: 'obj-goal', name: 'goal', assetId: 'ast-demo-goal', x: 600, y: 136, tag: 'goal', size: 16 },
+    { id: 'obj-walker1', name: 'walker1', assetId: 'ast-demo-walker', x: 320, y: 152, tag: 'enemy', size: 16 },
+    { id: 'obj-turret1', name: 'turret1', assetId: 'ast-demo-turret', x: 376, y: 104, tag: 'enemy', size: 16 },
+    { id: 'obj-lift1', name: 'lift1', assetId: 'ast-demo-lift', x: 528, y: 128, tag: 'platform', size: 32 },
+    { id: 'obj-walker2', name: 'walker2', assetId: 'ast-demo-walker', x: 640, y: 152, tag: 'enemy', size: 16 },
+    { id: 'obj-turret2', name: 'turret2', assetId: 'ast-demo-turret', x: 808, y: 104, tag: 'enemy', size: 16 },
+    { id: 'obj-boss', name: 'boss', assetId: 'ast-demo-boss', x: 912, y: 146, tag: 'boss', size: 28 },
+    { id: 'obj-coin1', name: 'coin1', assetId: 'ast-demo-coin', x: 104, y: 132, tag: 'coin', size: 16 },
+    { id: 'obj-coin2', name: 'coin2', assetId: 'ast-demo-coin', x: 232, y: 92, tag: 'coin', size: 16 },
+    { id: 'obj-coin3', name: 'coin3', assetId: 'ast-demo-coin', x: 360, y: 92, tag: 'coin', size: 16 },
+    { id: 'obj-coin4', name: 'coin4', assetId: 'ast-demo-coin', x: 536, y: 76, tag: 'coin', size: 16 },
+    { id: 'obj-coin5', name: 'coin5', assetId: 'ast-demo-coin', x: 792, y: 92, tag: 'coin', size: 16 },
+    { id: 'obj-goal', name: 'goal', assetId: 'ast-demo-goal', x: 984, y: 136, tag: 'goal', size: 16 },
   ];
 
-  const sceneTilemap = encodeSceneTilemap(cols, rows, palette, tiles, solid, sceneObjects);
+  const sceneTriggers: SceneTriggerZone[] = [
+    {
+      id: 'trg-cp1',
+      name: 'cp_sector2',
+      kind: 'checkpoint',
+      x: 280,
+      y: 112,
+      w: 28,
+      h: 48,
+      once: true,
+    },
+    {
+      id: 'trg-cp2',
+      name: 'cp_boss',
+      kind: 'checkpoint',
+      x: 708,
+      y: 112,
+      w: 28,
+      h: 48,
+      once: true,
+    },
+    {
+      id: 'trg-boss-lock',
+      name: 'boss_arena',
+      kind: 'camera_lock',
+      x: 704,
+      y: 0,
+      w: 320,
+      h: 192,
+    },
+  ];
+
+  const sceneTilemap = encodeSceneTilemap(
+    cols,
+    rows,
+    palette,
+    tiles,
+    solid,
+    sceneObjects,
+    undefined,
+    sceneTriggers
+  );
   const backdrop = buildRetroParallaxBackdrop();
 
   const backdropAsset: ProjectAsset = {
@@ -1057,6 +1656,8 @@ export function createStarterPlatformerSnapshot(): StoreCartridgeSnapshot {
   const sfxAssets: ProjectAsset[] = [
     { id: 'ast-demo-sfx-jump', kind: 'sfx', name: 'Jump', sfxKind: 'jump', sfxParams: { ...SFX_PRESETS.jump }, updatedAtMs: now },
     { id: 'ast-demo-sfx-coin', kind: 'sfx', name: 'Coin', sfxKind: 'coin', sfxParams: { ...SFX_PRESETS.coin }, updatedAtMs: now },
+    { id: 'ast-demo-sfx-laser', kind: 'sfx', name: 'Plasma Shot', sfxKind: 'laser', sfxParams: { ...SFX_PRESETS.laser }, updatedAtMs: now },
+    { id: 'ast-demo-sfx-explosion', kind: 'sfx', name: 'Explosion', sfxKind: 'explosion', sfxParams: { ...SFX_PRESETS.explosion }, updatedAtMs: now },
     { id: 'ast-demo-sfx-powerup', kind: 'sfx', name: 'Goal Fanfare', sfxKind: 'powerup', sfxParams: { ...SFX_PRESETS.powerup }, updatedAtMs: now },
     { id: 'ast-demo-sfx-bounce', kind: 'sfx', name: 'Splash', sfxKind: 'bounce', sfxParams: { ...SFX_PRESETS.bounce }, updatedAtMs: now },
   ];
@@ -1084,20 +1685,35 @@ export function createStarterPlatformerSnapshot(): StoreCartridgeSnapshot {
     spritePixels: HERO_FRAME_1,
     spriteLayers: heroAsset.layers,
     backdrop,
-    assets: [heroAsset, coinAsset, goalAsset, tileSheetAsset, backdropAsset, ...sfxAssets, codeAsset],
+    assets: [
+      heroAsset,
+      bulletAsset,
+      enemyShotAsset,
+      walkerAsset,
+      turretAsset,
+      bossAsset,
+      liftAsset,
+      coinAsset,
+      goalAsset,
+      tileSheetAsset,
+      backdropAsset,
+      ...sfxAssets,
+      codeAsset,
+    ],
     stageConfig,
     projectConfig: {
-      version: '0.1.0',
+      version: '0.2.0',
       coderName: 'PULSAR Crew',
-      credits: 'Playable 16-bit Lo-Res Platformer Demo',
-      description: 'Chunky 320x180 16-bit Lo-Res platformer with parallax sky, scrolling camera, coins, and water hazards.',
+      credits: 'Turrican 0.2 — Playable 16-bit Run-&-Gun Showcase',
+      description:
+        'Armored cyber-bot action demo! Arrows/WASD move, Space jump, F/X/J plasma cannon, E/C lightning beam. Features patrolling bots, firing turrets, moving hover lift, checkpoints, camera-lock boss arena & live HUD.',
       stageWidth: 320,
       stageHeight: 180,
       stageGrid: false,
       scenes: [
         {
           id: 'scene_1',
-          name: 'Level 1',
+          name: 'Sector 1',
           bgColorIndex: 0,
           backdropAssetId: 'ast-demo-backdrop',
           parallaxX: 35,
@@ -1107,6 +1723,9 @@ export function createStarterPlatformerSnapshot(): StoreCartridgeSnapshot {
       startSceneId: 'scene_1',
     },
     blocklyWorkspaces: {
+      'mod:controls': STARTER_CONTROLS_JSON,
+      'mod:enemies': STARTER_ENEMIES_JSON,
+      'mod:hud': STARTER_HUD_JSON,
       scene_1: STARTER_BLOCKLY_JSON,
     },
     ...(sceneTilemap ? { tilemaps: { scene_1: sceneTilemap } } : {}),

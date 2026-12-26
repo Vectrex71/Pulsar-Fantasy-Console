@@ -7,9 +7,9 @@ export interface PulsarLogoProps {
 }
 
 /**
- * Geometric neutron-star / pulsar emblem for PULSAR OS.
- * Renders two angled polar energy jets, a tilted elliptical orbit ring,
- * and a crisp 4-point star core with optional subtle CSS pulse motion.
+ * Iconic PULSAR emblem: a fixed-size luminous ice-blue to white neutron-star
+ * sphere with angled polar light beams. Pulses strictly in color/luminance
+ * (never scales in size) to match the Pulsar Horizon desktop wallpaper.
  */
 export function PulsarLogo({
   size = 24,
@@ -17,10 +17,13 @@ export function PulsarLogo({
   className = '',
 }: PulsarLogoProps) {
   const uid = useId().replace(/:/g, '');
-  const jetGradId = `pulsar-jet-${uid}`;
-  const coreGlowId = `pulsar-glow-${uid}`;
+  const haloGradId = `pulsar-halo-${uid}`;
+  const sphereIceId = `pulsar-sphere-ice-${uid}`;
+  const sphereWhiteId = `pulsar-sphere-white-${uid}`;
+  const beamConeId = `pulsar-beam-cone-${uid}`;
+  const beamSpineId = `pulsar-beam-spine-${uid}`;
 
-  const coreClass =
+  const whiteVeilClass =
     pulse === 'boot'
       ? 'pulsar-core-boot'
       : pulse === 'active'
@@ -38,7 +41,7 @@ export function PulsarLogo({
           ? 'pulsar-jet-idle'
           : '';
 
-  const ringClass =
+  const haloClass =
     pulse === 'boot' || pulse === 'active'
       ? 'pulsar-ring-active'
       : pulse === 'idle'
@@ -55,89 +58,116 @@ export function PulsarLogo({
       className={`inline-block shrink-0 select-none overflow-visible ${className}`}
     >
       <defs>
-        <linearGradient id={jetGradId} x1="10" y1="54" x2="54" y2="10" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#38BDF8" stopOpacity="0" />
-          <stop offset="32%" stopColor="#38BDF8" stopOpacity="0.65" />
-          <stop offset="50%" stopColor="#F0F9FF" stopOpacity="1" />
-          <stop offset="68%" stopColor="#38BDF8" stopOpacity="0.65" />
-          <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
-        </linearGradient>
-        <radialGradient id={coreGlowId} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#E0F2FE" stopOpacity="0.95" />
-          <stop offset="40%" stopColor="#38BDF8" stopOpacity="0.42" />
+        <radialGradient id={haloGradId} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#BAE6FD" stopOpacity="0.88" />
+          <stop offset="48%" stopColor="#38BDF8" stopOpacity="0.34" />
           <stop offset="100%" stopColor="#0284C7" stopOpacity="0" />
         </radialGradient>
+
+        <radialGradient id={sphereIceId} cx="46%" cy="44%" r="56%">
+          <stop offset="0%" stopColor="#E0F2FE" />
+          <stop offset="42%" stopColor="#7DD3FC" />
+          <stop offset="78%" stopColor="#38BDF8" />
+          <stop offset="100%" stopColor="#0EA5E9" />
+        </radialGradient>
+
+        <radialGradient id={sphereWhiteId} cx="48%" cy="46%" r="52%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="1" />
+          <stop offset="56%" stopColor="#F0F9FF" stopOpacity="0.92" />
+          <stop offset="86%" stopColor="#BAE6FD" stopOpacity="0.48" />
+          <stop offset="100%" stopColor="#7DD3FC" stopOpacity="0" />
+        </radialGradient>
+
+        <linearGradient id={beamConeId} x1="4" y1="56" x2="60" y2="8" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#38BDF8" stopOpacity="0" />
+          <stop offset="22%" stopColor="#38BDF8" stopOpacity="0.46" />
+          <stop offset="50%" stopColor="#BAE6FD" stopOpacity="0.92" />
+          <stop offset="78%" stopColor="#38BDF8" stopOpacity="0.46" />
+          <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
+        </linearGradient>
+
+        <linearGradient id={beamSpineId} x1="6" y1="54" x2="58" y2="10" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#E0F2FE" stopOpacity="0" />
+          <stop offset="28%" stopColor="#E0F2FE" stopOpacity="0.72" />
+          <stop offset="50%" stopColor="#FFFFFF" stopOpacity="1" />
+          <stop offset="72%" stopColor="#E0F2FE" stopOpacity="0.72" />
+          <stop offset="100%" stopColor="#E0F2FE" stopOpacity="0" />
+        </linearGradient>
       </defs>
 
-      {/* Soft pulsar radial halo */}
+      {/* Soft ambient ice-blue radial halo */}
       <circle
         cx="32"
         cy="32"
-        r="24"
-        fill={`url(#${coreGlowId})`}
-        className={coreClass}
-        style={{ transformOrigin: '32px 32px' }}
+        r="27"
+        fill={`url(#${haloGradId})`}
+        className={haloClass}
       />
 
-      {/* Tilted elliptical orbit ring */}
-      <g transform="rotate(-24 32 32)">
-        <ellipse
-          cx="32"
-          cy="32"
-          rx="25"
-          ry="8.5"
-          stroke="#7DD3FC"
-          strokeWidth="2"
-          strokeOpacity="0.72"
-          className={ringClass}
-          style={{ transformOrigin: '32px 32px' }}
+      {/* Angled polar lighthouse beam cones (fixed size, smooth color/opacity pulse) */}
+      <g>
+        <path
+          d="M32 32 L1.5 52.5 L10 61 Z"
+          fill={`url(#${beamConeId})`}
+          opacity="0.78"
         />
-        <ellipse
-          cx="32"
-          cy="32"
-          rx="18"
-          ry="5.5"
-          stroke="#BAE6FD"
-          strokeWidth="1"
-          strokeOpacity="0.45"
+        <path
+          d="M32 32 L62.5 11.5 L54 3 Z"
+          fill={`url(#${beamConeId})`}
+          opacity="0.78"
         />
-      </g>
-
-      {/* Angled polar energy jets */}
-      <g className={jetClass} style={{ transformOrigin: '32px 32px' }}>
         <line
-          x1="9"
-          y1="55"
-          x2="55"
-          y2="9"
-          stroke={`url(#${jetGradId})`}
-          strokeWidth="3.2"
+          x1="5"
+          y1="56.5"
+          x2="59"
+          y2="7.5"
+          stroke={`url(#${beamSpineId})`}
+          strokeWidth="2.4"
           strokeLinecap="round"
+          className={jetClass}
         />
         <line
-          x1="15"
-          y1="49"
-          x2="49"
-          y2="15"
+          x1="10"
+          y1="52"
+          x2="54"
+          y2="12"
           stroke="#FFFFFF"
           strokeWidth="1.2"
           strokeLinecap="round"
-          strokeOpacity="0.85"
+          className={jetClass}
         />
       </g>
 
-      {/* 4-point star neutron core */}
-      <g className={coreClass} style={{ transformOrigin: '32px 32px' }}>
-        <path
-          d="M32 14 L36.2 27.8 L50 32 L36.2 36.2 L32 50 L27.8 36.2 L14 32 L27.8 27.8 Z"
-          fill="#F8FAFC"
-          stroke="#070A0F"
-          strokeWidth="1.6"
-          strokeLinejoin="miter"
-        />
-        <circle cx="32" cy="32" r="4.2" fill="#38BDF8" />
-        <circle cx="32" cy="32" r="2" fill="#FFFFFF" />
-      </g>
+      {/* Base fixed-size ice-blue neutron star sphere */}
+      <circle
+        cx="32"
+        cy="32"
+        r="12.5"
+        fill={`url(#${sphereIceId})`}
+        stroke="#082038"
+        strokeOpacity="0.38"
+        strokeWidth="1"
+      />
+
+      {/* Pulsing pure-white luminance layer (cross-fades smoothly between ice-blue and white) */}
+      <circle
+        cx="32"
+        cy="32"
+        r="12"
+        fill={`url(#${sphereWhiteId})`}
+        className={whiteVeilClass}
+        opacity={pulse === 'off' ? 0.65 : undefined}
+      />
+
+      {/* Subtle bright inner nucleus keeping crisp white core even at deep ice-blue trough */}
+      <circle
+        cx="32"
+        cy="32"
+        r="4.2"
+        fill="#FFFFFF"
+        opacity="0.88"
+        className={whiteVeilClass}
+      />
     </svg>
   );
 }

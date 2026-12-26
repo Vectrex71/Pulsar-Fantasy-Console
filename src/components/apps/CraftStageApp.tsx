@@ -76,6 +76,7 @@ import {
   createStyledParticle,
   getActorHalfExtents,
   getActorHitboxCenter,
+  hasActorCeilingAbove,
   hasActorGroundUnderFeet,
   isActorStandingOnPlatform,
   isPadButtonPressed,
@@ -334,6 +335,9 @@ export function CraftStageApp({
   const bgColorOverrideRef = useRef<number | null>(null);
   const backdropOverrideRef = useRef<string | null>(null);
   const parallaxOverrideRef = useRef<{ x: number; y: number } | null>(null);
+  const parallaxLayerOverridesRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const collisionContextRef = useRef<{ a: string; b: string }>({ a: '', b: '' });
+  const projectileSeqRef = useRef(0);
   const frameCountRef = useRef<number>(0);
   const timerRef = useRef<number>(0);
 
@@ -664,6 +668,8 @@ export function CraftStageApp({
     bgColorOverrideRef.current = null;
     backdropOverrideRef.current = null;
     parallaxOverrideRef.current = null;
+    parallaxLayerOverridesRef.current.clear();
+    lastCheckpointRef.current = null;
     reloadTilemapForScene(propActiveSceneId);
     if (
       actorsRef.current.size === 0 &&
@@ -942,6 +948,9 @@ export function CraftStageApp({
     bgColorOverrideRef.current = null;
     backdropOverrideRef.current = null;
     parallaxOverrideRef.current = null;
+    parallaxLayerOverridesRef.current.clear();
+    lastCheckpointRef.current = null;
+    collisionContextRef.current = { a: '', b: '' };
     firedTriggersRef.current.clear();
     insideTriggersRef.current.clear();
   };
@@ -1679,11 +1688,14 @@ export function CraftStageApp({
       cam.x = pos.x;
       cam.y = pos.y;
     },
-    followCameraActor: (actorName, smooth, clampBounds) => {
+    followCameraActor: (actorName, smooth, clampBounds, lookAheadX) => {
       const cam = cameraRef.current;
       cam.followActor = actorName.trim().toLowerCase();
       cam.followSmooth = Math.max(0.05, Math.min(1, Number.isFinite(smooth) ? smooth : 0.18));
       cam.clampBounds = clampBounds;
+      if (typeof lookAheadX === 'number' && Number.isFinite(lookAheadX)) {
+        cam.lookAheadX = Math.max(-240, Math.min(240, lookAheadX));
+      }
       const target = actorsRef.current.get(cam.followActor);
       if (target) {
         const { w, h } = dimsRef.current;
@@ -1694,15 +1706,23 @@ export function CraftStageApp({
         cam.y = pos.y;
       }
     },
+    setCameraLookAhead: (lookAheadX) => {
+      const cam = cameraRef.current;
+      cam.lookAheadX = Math.max(-240, Math.min(240, Number.isFinite(lookAheadX) ? lookAheadX : 0));
+    },
     stopCameraFollow: () => {
       cameraRef.current.followActor = '';
     },
     getCameraProp: (axis) =>
       Math.round(axis === 'y' ? cameraRef.current.y : cameraRef.current.x),
-    setBackdropParallax: (pxPct, pyPct) => {
+    setBackdropParallax: (pxPct, pyPct, layerIndex) => {
       const px = Math.max(0, Math.min(200, Math.round(Number.isFinite(pxPct) ? pxPct : 0)));
       const py = Math.max(0, Math.min(200, Math.round(Number.isFinite(pyPct) ? pyPct : 0)));
-      parallaxOverrideRef.current = { x: px, y: py };
+      if (typeof layerIndex === 'number' && Number.isFinite(layerIndex) && layerIndex >= 0) {
+        parallaxLayerOverridesRef.current.set(Math.trunc(layerIndex), { x: px, y: py });
+      } else {
+        parallaxOverrideRef.current = { x: px, y: py };
+      }
     },
 
     // ── Collisions, Tiles, Joypad & Sensing ──────────────────────────────────
@@ -2004,6 +2024,116 @@ export function CraftStageApp({
         fn,
       });
     },
+
+    // ── Checkpoints, Projectiles & Action-Platformer Helpers ─────────────────
+    setCheckpoint: (x, y, name) => {
+      lastCheckpointRef.current = {
+        x: Math.round(Number.isFinite(x) ? x : 0),
+        y: Math.round(Number.isFinite(y) ? y : 0),
+        name: String(name || 'cp').trim() || 'cp',
+      };
+    },
+    getCheckpointProp: (prop) => {
+      const cp = lastCheckpointRef.current;
+      if (prop === 'active') return Boolean(cp);
+      if (prop === 'name') return cp ? cp.name : '';
+      if (prop === 'y') return cp ? cp.y : 0;
+      return cp ? cp.x : 0;
+    },
+    respawnAtCheckpoint: (actorName) => {
+      const cp = lastCheckpointRef.current;
+      const a = getActorByName(actorName);
+      if (!cp || !a) return false;
+      a.x = cp.x;
+      a.y = cp.y;
+      a.prevX = cp.x;
+      a.prevY = cp.y;
+      a.vx = 0;
+      a.vy = 0;
+      a.glide = undefined;
+      if (cameraRef.current.followActor === a.name.toLowerCase()) {
+        const { w, h } = dimsRef.current;
+        const pos = cameraRef.current.clampBounds
+          ? clampCameraPos(cp.x - w / 2, cp.y - h / 2)
+          : { x: cp.x - w / 2, y: cp.y - h / 2 };
+        cameraRef.current.x = pos.x;
+        cameraRef.current.y = pos.y;
+      }
+      return true;
+    },
+    fireProjectile: (sourceActor, templateOrSpriteId, tag, angleDeg, speed, lifeSec, destroyOnWall) => {
+      const src = getActorByName(sourceActor);
+      projectileSeqRef.current += 1;
+      const name = `proj_${projectileSeqRef.current}`;
+      const startX = src ? runtimeApiRef.current.getActorProp(src.name, 'muzzleX') : dimsRef.current.w / 2;
+      const startY = src ? runtimeApiRef.current.getActorProp(src.name, 'muzzleY') : dimsRef.current.h / 2;
+      const template = getActorByName(templateOrSpriteId);
+      if (template) {
+        runtimeApiRef.current.cloneActor(template.name, name);
+      } else {
+        const asset = getSpriteAsset(templateOrSpriteId);
+        const sz = asset?.width ? Math.min(48, Math.max(4, asset.width)) : 12;
+        runtimeApiRef.current.spawnActor(name, templateOrSpriteId, startX, startY, sz);
+      }
+      const proj = getActorByName(name);
+      if (!proj) return '';
+      const rad = (angleDeg * Math.PI) / 180;
+      const spd = Number.isFinite(speed) ? speed : 8;
+      proj.x = startX;
+      proj.y = startY;
+      proj.prevX = startX;
+      proj.prevY = startY;
+      proj.angle = angleDeg;
+      proj.vx = Math.cos(rad) * spd;
+      proj.vy = Math.sin(rad) * spd;
+      proj.visible = true;
+      proj.tag = String(tag || 'bullet').trim().toLowerCase() || 'bullet';
+      proj.ttl = lifeSec > 0 && Number.isFinite(lifeSec) ? lifeSec : 1.6;
+      proj.destroyOnOffscreen = true;
+      proj.destroyOnWall = Boolean(destroyOnWall);
+      return proj.name;
+    },
+    setActorLifetime: (name, lifeSec, destroyOffscreen, destroyOnWall) => {
+      const a = getActorByName(name);
+      if (!a) return;
+      a.ttl = lifeSec > 0 && Number.isFinite(lifeSec) ? lifeSec : undefined;
+      a.destroyOnOffscreen = Boolean(destroyOffscreen);
+      a.destroyOnWall = Boolean(destroyOnWall);
+    },
+    isActorOffscreen: (name, marginPx = 24) => {
+      const a = getActorByName(name);
+      if (!a) return true;
+      const margin = Number.isFinite(marginPx) ? marginPx : 24;
+      const cam = cameraRef.current;
+      const { w, h } = dimsRef.current;
+      const { halfW, halfH } = getActorHalfExtents(a);
+      return (
+        a.x + halfW < cam.x - margin ||
+        a.x - halfW > cam.x + w + margin ||
+        a.y + halfH < cam.y - margin ||
+        a.y - halfH > cam.y + h + margin
+      );
+    },
+    setActorInvulnerable: (name, durationSec) => {
+      const a = getActorByName(name);
+      if (!a) return;
+      a.invulnTimer = Math.max(0, Math.min(30, Number.isFinite(durationSec) ? durationSec : 0));
+    },
+    isActorInvulnerable: (name) => {
+      const a = getActorByName(name);
+      return Boolean(a && (a.invulnTimer ?? 0) > 0);
+    },
+    hasActorCeilingAbove: (name, clearancePx) => {
+      const a = getActorByName(name);
+      if (!a) return false;
+      const tm = runtimeTilemapRef.current;
+      return hasActorCeilingAbove(a, clearancePx, TILE_SIZE, (c, r) => {
+        if (c < 0 || c >= tm.cols || r < 0 || r >= tm.rows) return false;
+        return tm.solid[r * tm.cols + c] === 1;
+      });
+    },
+    getCollisionActor: (slot) =>
+      slot === 'b' ? collisionContextRef.current.b : collisionContextRef.current.a,
 
     // ── Scene, Drawing & Particles ───────────────────────────────────────────
     setBgColor: (c) => {
@@ -2723,10 +2853,21 @@ export function CraftStageApp({
 
       // Step all active actors (animations, flash, glide, gravity/physics, walls, speech bubbles)
       const { gx: worldGx, gy: worldGy } = worldGravityRef.current;
+      const autoRemoveActors: string[] = [];
       for (const actor of actorsRef.current.values()) {
         actor.grounded = false;
         if (actor.flashTimer > 0) {
           actor.flashTimer = Math.max(0, actor.flashTimer - simDt);
+        }
+        if (actor.invulnTimer && actor.invulnTimer > 0) {
+          actor.invulnTimer = Math.max(0, actor.invulnTimer - simDt);
+        }
+        if (actor.ttl !== undefined) {
+          actor.ttl -= simDt;
+          if (actor.ttl <= 0) {
+            autoRemoveActors.push(actor.name.toLowerCase());
+            continue;
+          }
         }
         if (actor.sayTimer > 0 && actor.sayTimer < 9000) {
           actor.sayTimer = Math.max(0, actor.sayTimer - simDt);
@@ -2834,6 +2975,34 @@ export function CraftStageApp({
           if (actor.y < -halfH) actor.y = worldH + halfH;
           else if (actor.y > worldH + halfH) actor.y = -halfH;
         }
+
+        // Self-cleaning projectiles / actors (offscreen & solid wall impact)
+        if (actor.destroyOnOffscreen) {
+          const camNow = cameraRef.current;
+          const margin = 32;
+          if (
+            actor.x + halfW < camNow.x - margin ||
+            actor.x - halfW > camNow.x + stageW + margin ||
+            actor.y + halfH < camNow.y - margin ||
+            actor.y - halfH > camNow.y + stageH + margin
+          ) {
+            autoRemoveActors.push(actor.name.toLowerCase());
+            continue;
+          }
+        }
+        if (actor.destroyOnWall) {
+          const { cx, cy } = getActorHitboxCenter(actor);
+          if (checkSolidRect(cx, cy, Math.max(1, halfW * 0.7), Math.max(1, halfH * 0.7)).hit) {
+            pushParticles(actor.x, actor.y, 4, 2, 'sparks');
+            autoRemoveActors.push(actor.name.toLowerCase());
+            continue;
+          }
+        }
+      }
+      if (autoRemoveActors.length > 0) {
+        for (const deadKey of autoRemoveActors) {
+          actorsRef.current.delete(deadKey);
+        }
       }
 
       // Snap child actors attached to parent actors
@@ -2898,6 +3067,50 @@ export function CraftStageApp({
       // Clear per-frame dynamic light cutouts before running tick blocks
       lightsRef.current = [];
       program?.onTick(runtimeApiRef.current, currentSceneIdRef.current);
+
+      // Dispatch declarative "when tag [A] touches tag [B]" collision hats (only if used)
+      if (program?.getCollisionPairs && program.onCollision) {
+        const pairs = program.getCollisionPairs(currentSceneIdRef.current);
+        if (pairs.length > 0) {
+          let fired = 0;
+          const MAX_COLLISIONS_PER_TICK = 64;
+          const prevCtx = collisionContextRef.current;
+          for (const pair of pairs) {
+            if (fired >= MAX_COLLISIONS_PER_TICK) break;
+            const listA: StageActor[] = [];
+            const listB: StageActor[] = [];
+            for (const act of actorsRef.current.values()) {
+              if (!act.visible) continue;
+              const t = act.tag.toLowerCase();
+              if (t === pair.tagA) listA.push(act);
+              if (t === pair.tagB) listB.push(act);
+            }
+            for (const a of listA) {
+              if (fired >= MAX_COLLISIONS_PER_TICK) break;
+              if (!actorsRef.current.has(a.name.toLowerCase())) continue;
+              for (const b of listB) {
+                if (fired >= MAX_COLLISIONS_PER_TICK) break;
+                if (a === b) continue;
+                if (!actorsRef.current.has(a.name.toLowerCase())) break;
+                if (!actorsRef.current.has(b.name.toLowerCase())) continue;
+                if (!actorsOverlap(a, b)) continue;
+                collisionContextRef.current = { a: a.name, b: b.name };
+                program.onCollision(
+                  pair.tagA,
+                  a.name,
+                  pair.tagB,
+                  b.name,
+                  runtimeApiRef.current,
+                  currentSceneIdRef.current
+                );
+                fired += 1;
+              }
+            }
+          }
+          collisionContextRef.current = prevCtx;
+        }
+      }
+
       resolveParentedActors();
 
       // Evaluate Scene Trigger Zones (broadcast / checkpoint / camera_lock)
@@ -2953,7 +3166,17 @@ export function CraftStageApp({
       if (cam.followActor) {
         const target = actorsRef.current.get(cam.followActor);
         if (target) {
-          let tx = target.x - stageW / 2;
+          const desiredLook =
+            cam.lookAheadX && cam.lookAheadX !== 0
+              ? Math.abs(target.vx) > 0.2
+                ? Math.sign(target.vx) * cam.lookAheadX
+                : target.flipX
+                  ? -cam.lookAheadX
+                  : cam.lookAheadX
+              : 0;
+          cam.currentLookAheadX =
+            (cam.currentLookAheadX ?? 0) + (desiredLook - (cam.currentLookAheadX ?? 0)) * 0.08;
+          let tx = target.x + (cam.currentLookAheadX ?? 0) - stageW / 2;
           let ty = target.y - stageH / 2;
           if (activeCamLock) {
             const minX = activeCamLock.x;
@@ -3153,11 +3376,21 @@ export function CraftStageApp({
 
       const multiLayers = activeScene.parallaxLayers;
       if (backdropOverrideRef.current === null && Array.isArray(multiLayers) && multiLayers.length > 0) {
-        for (const layer of multiLayers) {
+        for (let li = 0; li < multiLayers.length; li += 1) {
+          const layer = multiLayers[li];
           const layerCanvas = getBackdropCanvasForAsset(layer.assetId);
           if (!layerCanvas) continue;
-          const pxPct = parallaxOverrideRef.current ? parallaxOverrideRef.current.x : layer.parallaxX;
-          const pyPct = parallaxOverrideRef.current ? parallaxOverrideRef.current.y : layer.parallaxY;
+          const layerOv = parallaxLayerOverridesRef.current.get(li);
+          const pxPct = layerOv
+            ? layerOv.x
+            : parallaxOverrideRef.current
+              ? parallaxOverrideRef.current.x
+              : layer.parallaxX;
+          const pyPct = layerOv
+            ? layerOv.y
+            : parallaxOverrideRef.current
+              ? parallaxOverrideRef.current.y
+              : layer.parallaxY;
           drawParallaxLayer(layerCanvas, pxPct, pyPct);
         }
       } else {
@@ -3282,6 +3515,9 @@ export function CraftStageApp({
       {
         for (const actor of actorsRef.current.values()) {
           if (!actor.visible || actor.opacity <= 0) continue;
+          if (actor.invulnTimer && actor.invulnTimer > 0 && Math.floor(actor.invulnTimer * 16) % 2 === 1) {
+            continue;
+          }
           const frames = getSpriteFramesForAsset(actor.assetId);
           const safeIdx = frames && frames.length > 0 ? actor.frameIndex % frames.length : 0;
           const spriteCanvas = frames ? frames[safeIdx] : null;
