@@ -3,6 +3,7 @@ import {
   BBS_CONSTRAINTS,
   generateBbsId,
   isBbsAdminUser,
+  parseBbsRichSegments,
   sanitizeAvatarDataUrl,
   sanitizeBio,
   sanitizeNickname,
@@ -10,7 +11,9 @@ import {
   sanitizeShoutText,
   sanitizeThreadBody,
   sanitizeThreadTitle,
+  wasBbsItemEdited,
 } from '../bbs';
+import { sanitizeGitHubCatalogEntries } from '../githubStore';
 
 describe('PULSAR BBS blueprint-synced validation helpers', () => {
   it('generates valid Firestore document IDs matching the blueprint pattern', () => {
@@ -55,5 +58,42 @@ describe('PULSAR BBS blueprint-synced validation helpers', () => {
     expect(
       isBbsAdminUser({ uid: 'u2', email: 'user@example.com', emailVerified: true }, true)
     ).toBe(true);
+  });
+
+  it('parses fenced code snippets safely into text and code segments', () => {
+    const segs = parseBbsRichSegments('Intro\n```js\nconst x = 1;\n```\nOutro');
+    expect(segs).toEqual([
+      { type: 'text', content: 'Intro\n' },
+      { type: 'code', lang: 'js', content: 'const x = 1;' },
+      { type: 'text', content: '\nOutro' },
+    ]);
+    expect(parseBbsRichSegments('plain text only')).toEqual([
+      { type: 'text', content: 'plain text only' },
+    ]);
+  });
+
+  it('detects edited timestamps only when updatedAt is significantly after createdAt', () => {
+    const fakeTs = (ms: number) => ({ toMillis: () => ms }) as any;
+    expect(wasBbsItemEdited(fakeTs(1000), fakeTs(1500))).toBe(false);
+    expect(wasBbsItemEdited(fakeTs(1000), fakeTs(15000))).toBe(true);
+    expect(wasBbsItemEdited(fakeTs(1000), null)).toBe(false);
+  });
+
+  it('parses arcade flag and games array from GitHub catalog JSON', () => {
+    const entries = sanitizeGitHubCatalogEntries({
+      version: 1,
+      games: [
+        {
+          id: 'star-hop',
+          title: 'Star Hop',
+          category: 'game',
+          arcade: true,
+          diskUrl: 'arcade/games/star-hop.pulsar.json',
+        },
+      ],
+    });
+    expect(entries).toHaveLength(1);
+    expect(entries[0].arcade).toBe(true);
+    expect(entries[0].diskUrl).toContain('arcade/games/star-hop.pulsar.json');
   });
 });

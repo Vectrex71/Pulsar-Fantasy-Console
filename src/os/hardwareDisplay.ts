@@ -118,7 +118,7 @@ export function getCraftAppWindowPreset(
 
 /**
  * Explicit OS Hub sizing exception for PULSAR Store:
- * - Normal (1×): 640px wide × double height (720px inner, clamped neatly inside desktop area).
+ * - Normal (1×): 880px wide (clamped to viewport) so the full top bar fits without scrolling × double height.
  * - Zoomed (2×): 2× width (1280px, clamped to viewport) × full desktop height minus top & bottom gaps.
  */
 export function storeWindowSizeForMode(
@@ -132,8 +132,9 @@ export function storeWindowSizeForMode(
   const maxDesktopH = Math.max(420, desktopH - STORE_DESKTOP_EDGE_GAP * 2);
   if (!isZoomed) {
     const targetTallH = CRAFT_SCREEN_H * 2 + CRAFT_TITLEBAR_H + CRAFT_BORDER_TOTAL;
+    const targetDefaultW = Math.max(CRAFT_SCREEN_W + CRAFT_BORDER_TOTAL, 880);
     return {
-      width: CRAFT_SCREEN_W + CRAFT_BORDER_TOTAL,
+      width: Math.min(targetDefaultW, Math.max(560, viewportW - 48)),
       height: Math.min(targetTallH, maxDesktopH),
     };
   }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, Coffee, Copy, Disc3, Heart, MessageSquare, Play } from 'lucide-react';
+import { ArrowRight, Check, Coffee, Copy, Disc3, Gamepad2, Heart, MessageSquare, Play } from 'lucide-react';
 import { EHB_PALETTE, getHalfbriteIndex } from '../../lib/ehbPalette';
 import type { CraftTheme } from '../../types/craft';
 import { PulsarLogo } from '../os/PulsarLogo';
@@ -8,6 +8,7 @@ import { OfflineIndicator, PWAInstallButton } from '../os/PWAInstallButton';
 interface LandingPageProps {
   currentTheme: CraftTheme;
   onLaunchOs: (options?: { theme?: CraftTheme; startDemo?: boolean }) => void;
+  onOpenArcade?: () => void;
 }
 
 interface ChassisThemeOption {
@@ -119,7 +120,7 @@ function MediaFrame({
   );
 }
 
-export function LandingPage({ currentTheme, onLaunchOs }: LandingPageProps) {
+export function LandingPage({ currentTheme, onLaunchOs, onOpenArcade }: LandingPageProps) {
   const [selectedTheme, setSelectedTheme] = useState<CraftTheme>(currentTheme);
   const [selectedColorIndex, setSelectedColorIndex] = useState<number>(2); // Pure White / Studio Blue highlight
   const [copiedHex, setCopiedHex] = useState<string | null>(null);
@@ -253,6 +254,16 @@ export function LandingPage({ currentTheme, onLaunchOs }: LandingPageProps) {
             >
               Ownership
             </a>
+            {onOpenArcade && (
+              <button
+                type="button"
+                onClick={onOpenArcade}
+                className="landing-transition inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap text-[#7dd3fc] underline-offset-4 transition-colors duration-150 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3b82f6]"
+              >
+                <Gamepad2 size={14} aria-hidden="true" />
+                <span>Arcade</span>
+              </button>
+            )}
           </nav>
 
           <div className="flex shrink-0 items-center">
@@ -278,13 +289,8 @@ export function LandingPage({ currentTheme, onLaunchOs }: LandingPageProps) {
             <div className="flex flex-col justify-center lg:col-span-5">
               <div className="mb-5 flex items-center gap-3.5">
                 <PulsarLogo size={54} pulse="idle" />
-                <div className="space-y-0.5">
-                  <div className="font-pixel text-xs font-bold tracking-[0.18em] text-[#f2f4f8]">
-                    PULSAR
-                  </div>
-                  <p className="text-sm font-medium text-[#93c5fd]">
-                    Virtual workstation · MIT open source
-                  </p>
+                <div className="font-pixel text-sm font-bold tracking-[0.18em] text-[#f2f4f8]">
+                  PULSAR
                 </div>
               </div>
 
@@ -294,8 +300,7 @@ export function LandingPage({ currentTheme, onLaunchOs }: LandingPageProps) {
 
               <p className="mt-6 max-w-[44ch] text-base leading-[1.65] text-[#a0acb8]">
                 Draw 64-color sprites, wire visual logic, compose 4-channel soundtracks, and run
-                everything inside a crisp 640×360 widescreen console. No sign-up, no installs, no
-                cloud lock-in.
+                inside a 640×360 console.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-5">
@@ -316,13 +321,21 @@ export function LandingPage({ currentTheme, onLaunchOs }: LandingPageProps) {
                   <Play size={14} aria-hidden="true" />
                   <span>Try Pixel Runner Demo</span>
                 </button>
+
+                {onOpenArcade && (
+                  <button
+                    type="button"
+                    onClick={onOpenArcade}
+                    className="landing-transition inline-flex h-12 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap text-sm font-semibold text-[#7dd3fc] underline decoration-[#38bdf8]/40 underline-offset-4 transition-colors duration-150 hover:decoration-[#7dd3fc] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#60a5fa]"
+                  >
+                    <Gamepad2 size={15} aria-hidden="true" />
+                    <span>Open Arcade</span>
+                  </button>
+                )}
               </div>
 
-              <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-[#94a0b2]">
-                <span>Saved locally in your browser — no account required</span>
-                <span aria-hidden="true">·</span>
-                <span>Exports standalone HTML and PWA</span>
-                <PWAInstallButton variant="landing" className="h-9 px-3.5 text-xs sm:ml-1" />
+              <div className="mt-6">
+                <PWAInstallButton variant="landing" className="h-9 px-3.5 text-xs" />
               </div>
             </div>
 
@@ -337,8 +350,7 @@ export function LandingPage({ currentTheme, onLaunchOs }: LandingPageProps) {
                 />
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#a0acb8]">
-                <span>Actual capture — Pixel Slate chassis (cropped view)</span>
+              <div className="mt-3 flex justify-end text-xs">
                 <a
                   href="#full-desktop"
                   className="landing-transition shrink-0 whitespace-nowrap font-medium text-[#93c5fd] underline-offset-4 transition-colors duration-150 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#60a5fa]"
@@ -398,10 +410,6 @@ export function LandingPage({ currentTheme, onLaunchOs }: LandingPageProps) {
               <h2 className="landing-display text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.12] font-bold tracking-[-0.02em] text-[#f2f4f8]">
                 Every tool wired together on one virtual disk.
               </h2>
-              <p className="mt-4 text-base leading-[1.65] text-[#a0acb8]">
-                Switch between drawing sprites, wiring gameplay blocks, and testing on the live
-                Stage without leaving a single windowing desktop.
-              </p>
             </div>
 
             <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -585,20 +593,14 @@ export function LandingPage({ currentTheme, onLaunchOs }: LandingPageProps) {
               </button>
             </div>
 
-            <figure className="mt-8">
-              <div className="overflow-hidden rounded-xl border border-white/15 bg-[#171c26] shadow-2xl shadow-black/40">
-                <MediaFrame
-                  src={FULL_SCREENSHOT_SRC}
-                  alt="Full uncropped ultrawide screenshot of PULSAR in Retro Beige '87 showing Stage, Explorer, Preferences, Paint, Blocks, Notes, Boing sphere wallpaper, and bottom taskbar"
-                  fallbackTitle="PULSAR — Full Retro Beige '87 Desktop"
-                  className="block h-auto w-full"
-                />
-              </div>
-              <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#94a0b2]">
-                <span>Full ultrawide capture (2900×1207) · Retro Beige &rsquo;87 chassis</span>
-                <span>Uncropped live workstation workspace</span>
-              </figcaption>
-            </figure>
+            <div className="mt-8 overflow-hidden rounded-xl border border-white/15 bg-[#171c26] shadow-2xl shadow-black/40">
+              <MediaFrame
+                src={FULL_SCREENSHOT_SRC}
+                alt="Full uncropped ultrawide screenshot of PULSAR in Retro Beige '87 showing Stage, Explorer, Preferences, Paint, Blocks, Notes, Boing sphere wallpaper, and bottom taskbar"
+                fallbackTitle="PULSAR — Full Retro Beige '87 Desktop"
+                className="block h-auto w-full"
+              />
+            </div>
           </div>
         </section>
 
@@ -715,10 +717,6 @@ export function LandingPage({ currentTheme, onLaunchOs }: LandingPageProps) {
                   );
                 })}
               </div>
-              <p className="mt-3 text-xs text-[#94a0b2]">
-                Each tile stacks the master tone on top and its automatic 50% Extra-Halfbrite shadow
-                underneath.
-              </p>
             </div>
           </div>
         </section>
@@ -729,22 +727,10 @@ export function LandingPage({ currentTheme, onLaunchOs }: LandingPageProps) {
           className="scroll-mt-16 border-t border-white/10 bg-[#0f1218]/65 py-20 lg:py-24"
         >
           <div className="mx-auto max-w-[1200px] px-6 lg:px-8">
-            <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-              <div className="max-w-2xl">
-                <p className="mb-3 text-sm font-medium text-[#93c5fd]">
-                  Reference manual · Fixed virtual hardware
-                </p>
-                <h2 className="landing-display text-[clamp(1.75rem,3vw,2.35rem)] leading-[1.12] font-bold tracking-[-0.02em] text-[#f2f4f8]">
-                  Hardware specs and real system limits.
-                </h2>
-                <p className="mt-3 text-base leading-[1.65] text-[#a0acb8]">
-                  Intentional 16-bit constraints keep projects fast, portable, and readable—while
-                  leaving enough headroom for full multi-level arcade games.
-                </p>
-              </div>
-              <p className="landing-mono text-xs text-[#94a0b2]">
-                1:1 parity between Stage &amp; Export
-              </p>
+            <div className="max-w-2xl">
+              <h2 className="landing-display text-[clamp(1.75rem,3vw,2.35rem)] leading-[1.12] font-bold tracking-[-0.02em] text-[#f2f4f8]">
+                Hardware specs and limits.
+              </h2>
             </div>
 
             <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -894,17 +880,12 @@ export function LandingPage({ currentTheme, onLaunchOs }: LandingPageProps) {
               </div>
 
               <div className="rounded-xl border border-white/12 bg-[#171c26] p-7 lg:col-span-5 lg:p-8">
-                <div className="mb-4 flex items-center gap-3">
+                <div className="mb-6 flex items-center gap-3">
                   <PulsarLogo size={46} pulse="idle" />
                   <h3 className="landing-display text-2xl font-bold text-[#f2f4f8]">
                     Ready to boot PULSAR?
                   </h3>
                 </div>
-                <p className="mt-3 text-sm leading-[1.65] text-[#a0acb8]">
-                  Jump straight into the desktop workspace with your chosen shell, or boot the
-                  playable run-&amp;-gun demo featuring plasma shots, lightning beam, enemies, a
-                  boss arena, and modular Controls, Enemies, and HUD script tabs.
-                </p>
 
                 <div className="mt-7 flex flex-col gap-3">
                   <button

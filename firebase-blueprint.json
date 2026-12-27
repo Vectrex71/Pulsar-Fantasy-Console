@@ -206,6 +206,11 @@
           "type": "string",
           "format": "date-time",
           "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server last edit timestamp."
         }
       },
       "required": ["id", "threadId", "body", "authorUid", "authorName", "authorAvatar", "createdAt"]
@@ -255,6 +260,85 @@
         }
       },
       "required": ["id", "text", "authorUid", "authorName", "authorAvatar", "createdAt"]
+    },
+    "StoreDisk": {
+      "title": "StoreDisk",
+      "description": "Public PULSAR Store catalog metadata for a published game, tool, shader, or reusable asset.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "shortcutLabel": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "category": {
+          "type": "string",
+          "enum": ["game", "tool", "shader", "sprite", "tile", "backdrop", "music", "sfx", "code", "font", "audio"]
+        },
+        "itemKind": { "type": "string", "enum": ["cartridge", "asset"] },
+        "assetKind": { "type": "string", "maxLength": 24 },
+        "assetMeta": { "type": "object" },
+        "iconKey": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "tags": { "type": "array" },
+        "genres": { "type": "array" },
+        "arcade": { "type": "boolean" },
+        "version": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "coverDataUrl": { "type": "string", "maxLength": 180000 },
+        "diskCoverUrl": { "type": "string", "maxLength": 120000 },
+        "cartridgeColor": { "type": "string", "maxLength": 24 },
+        "installs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "title",
+        "shortcutLabel",
+        "description",
+        "category",
+        "itemKind",
+        "iconKey",
+        "tags",
+        "version",
+        "authorUid",
+        "authorName",
+        "installs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoreDiskPayload": {
+      "title": "StoreDiskPayload",
+      "description": "Serialized cartridge snapshot or asset payload JSON for a published StoreDisk, loaded on demand.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "payloadJson": { "type": "string", "minLength": 2, "maxLength": 900000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "authorUid", "payloadJson", "updatedAt"]
     }
   },
   "firestore": {
@@ -277,6 +361,14 @@
     "/bbs_shoutbox/{msgId}": {
       "schema": { "$ref": "#/entities/BbsShoutMessage" },
       "description": "Live text-only Shoutbox messages (last 50 loaded in client)."
+    },
+    "/store_disks/{diskId}": {
+      "schema": { "$ref": "#/entities/StoreDisk" },
+      "description": "Public PULSAR Store catalog entries readable by all, published/updated atomically by verified creators."
+    },
+    "/store_disk_payloads/{diskId}": {
+      "schema": { "$ref": "#/entities/StoreDiskPayload" },
+      "description": "Full serialized disk/asset payloads fetched by ID when a user opens, installs, or plays an item."
     }
   }
 }

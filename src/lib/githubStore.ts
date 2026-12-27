@@ -1,4 +1,12 @@
 import { buildBinaryZipBlob } from '../os/pulsarZip';
+import {
+  GAME_GENRE_OPTIONS,
+  getGameGenreLabel,
+  resolveItemGameGenres,
+  sanitizeGameGenres,
+  type GameGenreId,
+} from './gameGenres';
+import { resolveProjectDiskCoverUrl } from './diskCoverPreview';
 import { sanitizeProjectAsset } from './projectAssets';
 import { buildStoreCartridgeSnapshot, getDefaultStageConfig, sanitizeFullStoreSnapshot } from './storageAdapter';
 import { clampUtf8Bytes } from './utf8Bytes';
@@ -20,6 +28,8 @@ export const GITHUB_STORE_REPO_URL = `https://github.com/${GITHUB_STORE_OWNER}/$
 export const GITHUB_STORE_NEW_ISSUE_URL = `${GITHUB_STORE_REPO_URL}/issues/new`;
 export const GITHUB_STORE_CATALOG_RAW_URL = `https://raw.githubusercontent.com/${GITHUB_STORE_OWNER}/${GITHUB_STORE_REPO}/${GITHUB_STORE_BRANCH}/catalog.json`;
 export const GITHUB_STORE_CATALOG_CDN_URL = `https://cdn.jsdelivr.net/gh/${GITHUB_STORE_OWNER}/${GITHUB_STORE_REPO}@${GITHUB_STORE_BRANCH}/catalog.json`;
+export const GITHUB_ARCADE_CATALOG_RAW_URL = `https://raw.githubusercontent.com/${GITHUB_STORE_OWNER}/${GITHUB_STORE_REPO}/${GITHUB_STORE_BRANCH}/arcade/catalog.json`;
+export const GITHUB_ARCADE_CATALOG_CDN_URL = `https://cdn.jsdelivr.net/gh/${GITHUB_STORE_OWNER}/${GITHUB_STORE_REPO}@${GITHUB_STORE_BRANCH}/arcade/catalog.json`;
 
 export type GitHubStoreFetchStatus = 'idle' | 'loading' | 'ready' | 'empty' | 'offline';
 
@@ -40,6 +50,8 @@ export interface StoreSubmissionFormInput {
   authorName: string;
   iconKey: string;
   tags: string[];
+  genres?: GameGenreId[];
+  arcade?: boolean;
   cartridgeColor?: CartridgeShellColor;
   version?: string;
   coverDataUrl?: string;
@@ -65,9 +77,12 @@ export interface StoreSubmissionPackage {
     category: StoreCatalogItem['category'];
     iconKey: string;
     tags: string[];
+    genres?: GameGenreId[];
+    arcade?: boolean;
     version: string;
     updatedAt: string;
     coverDataUrl?: string;
+    diskCoverUrl?: string;
     cartridgeColor?: CartridgeShellColor;
     cartridgeSnapshot?: StoreCartridgeSnapshot;
   };
@@ -103,7 +118,7 @@ const VALID_ASSET_KINDS_SET = new Set<ProjectAssetKind>([
   'text',
   'sample',
 ]);
-const MAX_GITHUB_ISSUE_URL_LEN = 7400;
+const MAX_GITHUB_ISSUE_URL_LEN = 5500;
 
 export function mapAssetKindToStoreCategory(kind: ProjectAssetKind): StoreCatalogItem['category'] {
   switch (kind) {
@@ -199,9 +214,11 @@ export function sanitizeGitHubCatalogEntries(rawJson: unknown): StoreCatalogItem
     ? rawJson
     : rawJson && typeof rawJson === 'object' && Array.isArray((rawJson as { disks?: unknown[] }).disks)
       ? (rawJson as { disks: unknown[] }).disks
-      : rawJson && typeof rawJson === 'object' && Array.isArray((rawJson as { items?: unknown[] }).items)
-        ? (rawJson as { items: unknown[] }).items
-        : [];
+      : rawJson && typeof rawJson === 'object' && Array.isArray((rawJson as { games?: unknown[] }).games)
+        ? (rawJson as { games: unknown[] }).games
+        : rawJson && typeof rawJson === 'object' && Array.isArray((rawJson as { items?: unknown[] }).items)
+          ? (rawJson as { items: unknown[] }).items
+          : [];
 
   const defaultStage = getDefaultStageConfig();
   const seen = new Set<string>();
@@ -266,6 +283,7 @@ export function sanitizeGitHubCatalogEntries(rawJson: unknown): StoreCatalogItem
         : undefined;
 
     const coverDataUrl = sanitizeCoverDataUrl(obj.coverDataUrl);
+    const diskCoverUrl = sanitizeCoverDataUrl(obj.diskCoverUrl);
     const ownerLogin = sanitizeOwnerLogin(obj.ownerLogin);
     const itemKind: StoreCatalogItem['itemKind'] = obj.itemKind === 'asset' ? 'asset' : 'cartridge';
     const rawAssetKind = typeof obj.assetKind === 'string' ? obj.assetKind.toLowerCase() : '';
@@ -303,6 +321,12 @@ export function sanitizeGitHubCatalogEntries(rawJson: unknown): StoreCatalogItem
         ? sanitizeFullStoreSnapshot(obj.cartridgeSnapshot, defaultStage)
         : undefined;
 
+    const genres = resolveItemGameGenres({
+      category,
+      genres: Array.isArray(obj.genres) ? (obj.genres as string[]) : undefined,
+      tags,
+    });
+
     out.push({
       id,
       title,
@@ -315,11 +339,15 @@ export function sanitizeGitHubCatalogEntries(rawJson: unknown): StoreCatalogItem
       ...(assetMeta && Object.keys(assetMeta).length > 0 ? { assetMeta } : {}),
       iconKey,
       installs: typeof obj.installs === 'number' && Number.isFinite(obj.installs) ? Math.max(0, Math.trunc(obj.installs)) : 0,
+      ...(obj.arcade === true ? { arcade: true } : {}),
+      ...(category === 'game' && genres.length > 0 ? { genres } : {}),
       isCommunity: true,
+      source: 'github',
       tags,
       version: typeof obj.version === 'string' ? obj.version.trim().slice(0, 20) : undefined,
       updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt.trim().slice(0, 32) : undefined,
       ...(coverDataUrl ? { coverDataUrl } : {}),
+      ...(diskCoverUrl ? { diskCoverUrl } : {}),
       ...(ownerLogin ? { ownerLogin } : {}),
       cartridgeColor,
       diskUrl: normalizeRemoteDiskUrl(obj.diskUrl, id),
@@ -371,12 +399,92 @@ export async function fetchGitHubStoreCatalog(options?: {
   };
 }
 
+/**
+ * Loads playable Arcade games from `Vectrex71/Pulsar-Store/arcade/catalog.json`
+ * and merges any store disks marked `"arcade": true` in the main `catalog.json`.
+ */
+export async function fetchGitHubArcadeCatalog(options?: {
+  forceRefresh?: boolean;
+}): Promise<GitHubStoreCatalogResult> {
+  const bust = options?.forceRefresh ? `?t=${Date.now()}` : '';
+  const arcadeUrls = [
+    `${GITHUB_ARCADE_CATALOG_RAW_URL}${bust}`,
+    `${GITHUB_ARCADE_CATALOG_CDN_URL}${bust}`,
+  ];
+
+  let arcadeItems: StoreCatalogItem[] = [];
+  let sourceUrl: string | undefined;
+  let arcadeSaw404 = false;
+  let arcadeOnline = false;
+
+  for (const url of arcadeUrls) {
+    try {
+      const res = await fetch(url, {
+        cache: options?.forceRefresh ? 'no-store' : 'default',
+      });
+      if (res.status === 404) {
+        arcadeSaw404 = true;
+        continue;
+      }
+      if (!res.ok) continue;
+      const json = (await res.json()) as unknown;
+      arcadeItems = sanitizeGitHubCatalogEntries(json).filter(
+        (item) => item.itemKind !== 'asset'
+      );
+      sourceUrl = url;
+      arcadeOnline = true;
+      break;
+    } catch {
+      // Try next mirror
+    }
+  }
+
+  const storeRes = await fetchGitHubStoreCatalog(options);
+  const flaggedStoreGames = storeRes.items.filter(
+    (item) => item.itemKind !== 'asset' && item.category === 'game' && item.arcade === true
+  );
+
+  const byId = new Map<string, StoreCatalogItem>();
+  for (const item of arcadeItems) {
+    byId.set(item.id, { ...item, arcade: true });
+  }
+  for (const item of flaggedStoreGames) {
+    if (!byId.has(item.id)) {
+      byId.set(item.id, item);
+    }
+  }
+
+  const merged = Array.from(byId.values());
+  const status: GitHubStoreFetchStatus =
+    merged.length > 0
+      ? 'ready'
+      : arcadeOnline || storeRes.status === 'ready' || storeRes.status === 'empty' || arcadeSaw404
+        ? 'empty'
+        : 'offline';
+
+  return {
+    items: merged,
+    status,
+    fetchedAtMs: Date.now(),
+    sourceUrl: sourceUrl ?? storeRes.sourceUrl,
+  };
+}
+
 export async function hydrateStoreItemSnapshot(
   item: StoreCatalogItem
 ): Promise<StoreCatalogItem> {
   if (item.itemKind === 'asset' && item.assetPayload) return item;
   if (item.itemKind !== 'asset' && item.cartridgeSnapshot) return item;
   if (!item.diskUrl) return item;
+
+  if (item.diskUrl.startsWith('firestore:')) {
+    try {
+      const { fetchFirestoreStorePayload } = await import('./firestoreStore');
+      return await fetchFirestoreStorePayload(item);
+    } catch {
+      return item;
+    }
+  }
 
   const candidateUrls = [item.diskUrl];
   if (item.diskUrl.startsWith('https://raw.githubusercontent.com/')) {
@@ -445,9 +553,18 @@ export function buildStoreSubmissionPackage(
   const tags = Array.from(
     new Set(input.tags.map((t) => clampUtf8Bytes(t.trim(), 24)).filter(Boolean))
   ).slice(0, 8);
+  const isGameDisk = input.submissionMode !== 'asset' && input.category === 'game';
+  const genres = isGameDisk ? sanitizeGameGenres(input.genres) : [];
+  const arcade = isGameDisk ? input.arcade !== false : undefined;
   const cartridgeColor =
     input.cartridgeColor ?? sourceCartridge?.projectConfig?.cartridgeColor;
   const coverDataUrl = sanitizeCoverDataUrl(input.coverDataUrl);
+  const diskCoverUrl =
+    input.submissionMode !== 'asset' && sourceCartridge
+      ? sanitizeCoverDataUrl(
+          resolveProjectDiskCoverUrl(sourceCartridge, sourceCartridge.projectConfig?.iconDataUrl)
+        )
+      : undefined;
 
   const isAssetMode = input.submissionMode === 'asset' && Boolean(input.sourceAsset);
   const sanitizedAsset = isAssetMode ? sanitizeProjectAsset(input.sourceAsset) ?? undefined : undefined;
@@ -499,9 +616,12 @@ export function buildStoreSubmissionPackage(
     category: input.category,
     iconKey: input.iconKey || (sanitizedAsset ? sanitizedAsset.kind : 'game'),
     tags,
+    ...(genres.length > 0 ? { genres } : {}),
+    ...(arcade !== undefined ? { arcade } : {}),
     version,
     updatedAt,
     ...(coverDataUrl ? { coverDataUrl } : {}),
+    ...(diskCoverUrl ? { diskCoverUrl } : {}),
     ...(cartridgeColor ? { cartridgeColor } : {}),
     ...(sanitizedAsset ? { assetPayload: sanitizedAsset } : {}),
     ...(cartridgeSnapshot ? { cartridgeSnapshot } : {}),
@@ -519,6 +639,8 @@ export function buildStoreSubmissionPackage(
     `- **Name:** ${cleanTitle}`,
     `- **Type:** ${sanitizedAsset ? `Asset (${sanitizedAsset.kind})` : 'Full Disk / Game'}`,
     `- **Category:** ${input.category}`,
+    ...(genres.length > 0 ? [`- **Genres:** ${genres.map(getGameGenreLabel).join(', ')}`] : []),
+    ...(arcade ? [`- **Mobile Arcade:** Yes`] : []),
     `- **Author:** ${authorName}`,
     `- **Version:** ${version}`,
     ...(tags.length > 0 ? [`- **Tags:** ${tags.join(', ')}`] : []),
@@ -538,24 +660,24 @@ export function buildStoreSubmissionPackage(
 
   if (fullCandidateUrl.length > MAX_GITHUB_ISSUE_URL_LEN) {
     embedsFullJsonInUrl = false;
-    const { cartridgeSnapshot: _omittedSnap, assetPayload: _omittedAsset, ...metadataOnly } = fullDiskPayload;
-    issueBody = [
-      sanitizedAsset ? `### PULSAR Asset Submission (Attachment)` : `### PULSAR Disk Submission (Large Cartridge)`,
+    // Do NOT embed a stripped metadata-only JSON block: it omits the game snapshot, screenshot,
+    // and disk sticker, and would cause the GitHub Action to publish an empty shell if submitted early.
+    const shortHeaderLines = [
+      sanitizedAsset ? `### PULSAR Asset Submission (Attachment)` : `### PULSAR Disk Submission (Attachment)`,
       ``,
       `- **Name:** ${cleanTitle}`,
       `- **Type:** ${sanitizedAsset ? `Asset (${sanitizedAsset.kind})` : 'Full Disk / Game'}`,
       `- **Category:** ${input.category}`,
+      ...(genres.length > 0 ? [`- **Genres:** ${genres.map(getGameGenreLabel).join(', ')}`] : []),
+      ...(arcade ? [`- **Mobile Arcade:** Yes`] : []),
       `- **Author:** ${authorName}`,
+      `- **Version:** ${version}`,
       `- **File to attach:** \`${filename}\``,
       ``,
-      `**Note:** This payload exceeds the GitHub URL length limit.`,
       `1. In PULSAR, click **Download .json** (\`${filename}\`).`,
-      `2. Drag & drop the downloaded \`${filename}\` file into this issue description box (or click **Copy JSON** and paste it below).`,
-      ``,
-      '```json',
-      JSON.stringify(metadataOnly, null, 2),
-      '```',
-    ].join('\n');
+      `2. Drag & drop the downloaded \`${filename}\` file into this issue description box and submit.`,
+    ];
+    issueBody = shortHeaderLines.join('\n');
     issueUrl = `${GITHUB_STORE_NEW_ISSUE_URL}?title=${encodeURIComponent(issueTitle)}&labels=${encodeURIComponent(issueLabels)}&body=${encodeURIComponent(issueBody)}`;
   }
 
@@ -571,11 +693,14 @@ export function buildStoreSubmissionPackage(
     ...(assetMeta ? { assetMeta } : {}),
     iconKey: input.iconKey || (sanitizedAsset ? sanitizedAsset.kind : 'game'),
     installs: 0,
+    ...(genres.length > 0 ? { genres } : {}),
+    ...(arcade !== undefined ? { arcade } : {}),
     isCommunity: true,
     tags,
     version,
     updatedAt,
     ...(coverDataUrl ? { coverDataUrl } : {}),
+    ...(diskCoverUrl ? { diskCoverUrl } : {}),
     cartridgeColor,
     diskUrl: `disks/${filename}`,
     ...(sanitizedAsset ? { assetPayload: sanitizedAsset } : {}),
@@ -632,6 +757,7 @@ jobs:
             const SAFE_COVER_RE = /^data:image\\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
             const VALID_SCHEMAS = ['pulsar-store-disk-v1', 'pulsar-store-asset-v1'];
             const VALID_CATS = ['tool', 'game', 'shader', 'audio', 'sprite', 'tile', 'backdrop', 'music', 'sfx', 'code', 'font'];
+            const VALID_GENRES = ${JSON.stringify(GAME_GENRE_OPTIONS.map((g) => g.id))};
 
             if (!context.payload.issue) {
               core.info('No issue payload (manual dispatch). Exiting.');
@@ -664,10 +790,15 @@ jobs:
             const hasContentPayload = (p) => Boolean(p && (p.cartridgeSnapshot || p.assetPayload));
 
             // 1. Check for an uploaded .json / .pulsar.json / .asset.json attachment URL inside the issue body
-            const attachmentMatch = body.match(/https:\\/\\/github\\.com\\/user-attachments\\/files\\/[^\\s)"'>]+/i);
+            const attachmentMatch = body.match(
+              /https:\\/\\/github\\.com\\/(?:user-attachments\\/files|[^\\s/]+\\/[^\\s/]+\\/files)\\/[^\\s)"'>]+\\.json/i
+            );
             if (attachmentMatch) {
               try {
-                const res = await fetch(attachmentMatch[0]);
+                const res = await fetch(attachmentMatch[0], {
+                  headers: { 'User-Agent': 'pulsar-store-action' },
+                  redirect: 'follow',
+                });
                 if (res.ok) {
                   const text = await res.text();
                   if (Buffer.byteLength(text, 'utf8') > MAX_PAYLOAD_BYTES) {
@@ -675,6 +806,8 @@ jobs:
                     return;
                   }
                   rawPayload = JSON.parse(text);
+                } else {
+                  core.warning('Attachment download returned HTTP ' + res.status);
                 }
               } catch (err) {
                 core.warning('Failed to parse attached JSON URL: ' + err.message);
@@ -703,6 +836,20 @@ jobs:
 
             if (!rawPayload || typeof rawPayload !== 'object' || typeof rawPayload.title !== 'string' || !rawPayload.title.trim()) {
               core.info('No valid PULSAR submission JSON found yet. Skipping auto-publish.');
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                body: 'Waiting for your downloaded \`.pulsar.json\` (or \`.asset.json\`) file. Edit this issue and drag & drop the JSON file into the description box to publish automatically.',
+              });
+              return;
+            }
+
+            if (!hasContentPayload(rawPayload)) {
+              await markNeedsReview(
+                'This submission only contains metadata (missing \`cartridgeSnapshot\` / \`assetPayload\`). ' +
+                'Please edit the issue and drag & drop the full downloaded \`.pulsar.json\` file so game data, screenshot, and disk cover are included.'
+              );
               return;
             }
 
@@ -767,6 +914,11 @@ jobs:
               rawCover.length > 0 && rawCover.length <= MAX_COVER_LEN && SAFE_COVER_RE.test(rawCover)
                 ? rawCover
                 : undefined;
+            const rawDiskCover = typeof rawPayload.diskCoverUrl === 'string' ? rawPayload.diskCoverUrl.trim() : '';
+            const diskCoverUrl =
+              rawDiskCover.length > 0 && rawDiskCover.length <= MAX_COVER_LEN && SAFE_COVER_RE.test(rawDiskCover)
+                ? rawDiskCover
+                : undefined;
 
             const disksDir = path.join(process.cwd(), 'disks');
             fs.mkdirSync(disksDir, { recursive: true });
@@ -793,9 +945,25 @@ jobs:
               tags: Array.isArray(rawPayload.tags)
                 ? rawPayload.tags.filter((t) => typeof t === 'string').map((t) => t.trim().slice(0, 24)).filter(Boolean).slice(0, 8)
                 : [],
+              ...(category === 'game' && Array.isArray(rawPayload.genres)
+                ? {
+                    genres: Array.from(
+                      new Set(
+                        rawPayload.genres
+                          .filter((g) => typeof g === 'string')
+                          .map((g) => g.trim().toLowerCase())
+                          .filter((g) => VALID_GENRES.includes(g))
+                      )
+                    ).slice(0, 3),
+                  }
+                : {}),
+              ...(category === 'game' && typeof rawPayload.arcade === 'boolean'
+                ? { arcade: rawPayload.arcade }
+                : {}),
               version: String(rawPayload.version || '1.0').trim().slice(0, 20),
               updatedAt,
               ...(coverDataUrl ? { coverDataUrl } : {}),
+              ...(diskCoverUrl ? { diskCoverUrl } : {}),
               ...(rawPayload.cartridgeColor ? { cartridgeColor: rawPayload.cartridgeColor } : {}),
               ...(isAsset && rawPayload.assetPayload ? { assetPayload: rawPayload.assetPayload } : {}),
               ...(!isAsset && rawPayload.cartridgeSnapshot ? { cartridgeSnapshot: rawPayload.cartridgeSnapshot } : {}),
@@ -874,22 +1042,33 @@ export const STORE_TEMPLATE_CATALOG_JSON = JSON.stringify(
   2
 );
 
-export const STORE_TEMPLATE_README_MD = `# PULSAR Store
+export const STORE_TEMPLATE_ARCADE_CATALOG_JSON = JSON.stringify(
+  {
+    version: 1,
+    updatedAt: new Date().toISOString().slice(0, 10),
+    disks: [],
+  },
+  null,
+  2
+);
 
-Community disk catalog for **PULSAR** — zero-cost, powered by GitHub + GitHub Actions.
+export const STORE_TEMPLATE_README_MD = `# PULSAR Store & Arcade
+
+Community disk & arcade catalog for **PULSAR** — zero-cost, powered by GitHub + GitHub Actions.
 
 ## How It Works
 
 1. Published disks live as JSON files inside \`disks/*.pulsar.json\`.
 2. \`catalog.json\` holds the storefront index loaded automatically by PULSAR via GitHub Raw / jsDelivr.
-3. Clicking **Submit a Disk -> Submit via GitHub Issue** inside PULSAR opens a pre-filled issue in this repository.
-4. The GitHub Action (\`.github/workflows/publish-disk.yml\`) validates payload size, schema, cover image, and author ownership, commits \`disks/<id>.pulsar.json\`, updates \`catalog.json\`, and closes the issue.
+3. Arcade games live either inside \`arcade/games/*.pulsar.json\` listed in \`arcade/catalog.json\`, **or** inside \`disks/\` with \`"arcade": true\` in \`catalog.json\` (no duplication needed).
+4. Clicking **Submit a Disk -> Submit via GitHub Issue** inside PULSAR opens a pre-filled issue in this repository.
+5. The GitHub Action (\`.github/workflows/publish-disk.yml\`) validates payload size, schema, cover image, and author ownership, commits \`disks/<id>.pulsar.json\`, updates \`catalog.json\`, and closes the issue.
 
 ## One-Time GitHub Setup
 
 - In **Settings -> Actions -> General -> Workflow permissions**, select **Read and write permissions** and click **Save**.
 - *(Optional)* Set repository variable \`REQUIRE_MANUAL_APPROVAL=true\` in **Settings -> Secrets and variables -> Actions -> Variables** if you want to review submissions and apply the \`approved\` label before they go live.
-- Large disks (> 7.4 KB) can be uploaded by dragging the downloaded \`.pulsar.json\` file into the GitHub Issue description box (supported on public repos).
+- Large disks (> 5.5 KB URL limit) can be uploaded by dragging the downloaded \`.pulsar.json\` file into the GitHub Issue description box (supported on public repos).
 `;
 
 export function downloadStoreRepoStarterZip(): void {
@@ -906,6 +1085,14 @@ export function downloadStoreRepoStarterZip(): void {
     {
       name: 'disks/.gitkeep',
       data: encoder.encode('# PULSAR community disks (*.pulsar.json) are stored here.\n'),
+    },
+    {
+      name: 'arcade/catalog.json',
+      data: encoder.encode(STORE_TEMPLATE_ARCADE_CATALOG_JSON + '\n'),
+    },
+    {
+      name: 'arcade/games/.gitkeep',
+      data: encoder.encode('# PULSAR Arcade games (*.pulsar.json) are stored here.\n'),
     },
     {
       name: 'README.md',

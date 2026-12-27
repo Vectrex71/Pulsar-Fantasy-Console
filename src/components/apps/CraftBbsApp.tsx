@@ -8,10 +8,12 @@ import {
 } from 'firebase/auth';
 import {
   ArrowLeft,
+  Check,
   Lock,
   LogIn,
   LogOut,
   MessageSquare,
+  Pencil,
   Pin,
   Plus,
   RefreshCw,
@@ -43,6 +45,9 @@ import {
   postShoutMessage,
   subscribeShoutbox,
   subscribeThreadReplies,
+  updateBbsReplyContent,
+  updateBbsThreadContent,
+  wasBbsItemEdited,
   type BbsCategory,
   type BbsProfile,
   type BbsReply,
@@ -52,6 +57,7 @@ import {
 import { BbsAvatar } from './bbs/BbsAvatar';
 import { BbsAuthModal } from './bbs/BbsAuthModal';
 import { BbsProfilePanel } from './bbs/BbsProfilePanel';
+import { BbsCodeInsertButton, BbsRichBody } from './bbs/BbsRichBody';
 
 interface CraftBbsAppProps {
   theme: CraftTheme;
@@ -88,6 +94,20 @@ export function CraftBbsApp({ theme, projectAssets, onNotify }: CraftBbsAppProps
   const [newBody, setNewBody] = useState('');
   const [composerBusy, setComposerBusy] = useState(false);
   const [composerError, setComposerError] = useState('');
+
+  // Edit & inline delete confirmation state
+  const [editingThread, setEditingThread] = useState(false);
+  const [editThreadTitle, setEditThreadTitle] = useState('');
+  const [editThreadBody, setEditThreadBody] = useState('');
+  const [editThreadBusy, setEditThreadBusy] = useState(false);
+  const [confirmDeleteThread, setConfirmDeleteThread] = useState(false);
+
+  const [editingReplyId, setEditingReplyId] = useState<string | null>(null);
+  const [editReplyBody, setEditReplyBody] = useState('');
+  const [editReplyBusy, setEditReplyBusy] = useState(false);
+  const [confirmDeleteReplyId, setConfirmDeleteReplyId] = useState<string | null>(null);
+
+  const [confirmDeleteShoutId, setConfirmDeleteShoutId] = useState<string | null>(null);
 
   // Shoutbox state
   const [shouts, setShouts] = useState<BbsShoutMessage[]>([]);
@@ -156,6 +176,10 @@ export function CraftBbsApp({ theme, projectAssets, onNotify }: CraftBbsAppProps
 
   // Live replies only when a thread is actively open
   useEffect(() => {
+    setEditingThread(false);
+    setConfirmDeleteThread(false);
+    setEditingReplyId(null);
+    setConfirmDeleteReplyId(null);
     if (!selectedThreadId) {
       setReplies([]);
       return;
@@ -270,6 +294,52 @@ export function CraftBbsApp({ theme, projectAssets, onNotify }: CraftBbsAppProps
       onNotify(err instanceof Error ? err.message : 'Failed to post reply.');
     } finally {
       setReplyBusy(false);
+    }
+  };
+
+  const handleStartEditThread = () => {
+    if (!selectedThread) return;
+    setEditThreadTitle(selectedThread.title);
+    setEditThreadBody(selectedThread.body);
+    setConfirmDeleteThread(false);
+    setEditingThread(true);
+  };
+
+  const handleSaveThreadEdit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!selectedThread) return;
+    setEditThreadBusy(true);
+    try {
+      await updateBbsThreadContent(selectedThread.id, editThreadTitle, editThreadBody);
+      setEditingThread(false);
+      await loadThreads();
+      onNotify('Thread updated.');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Failed to update thread.');
+    } finally {
+      setEditThreadBusy(false);
+    }
+  };
+
+  const handleStartEditReply = (rep: BbsReply) => {
+    setEditingReplyId(rep.id);
+    setEditReplyBody(rep.body);
+    setConfirmDeleteReplyId(null);
+  };
+
+  const handleSaveReplyEdit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!selectedThread || !editingReplyId) return;
+    setEditReplyBusy(true);
+    try {
+      await updateBbsReplyContent(selectedThread.id, editingReplyId, editReplyBody);
+      setEditingReplyId(null);
+      setEditReplyBody('');
+      onNotify('Reply updated.');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Failed to update reply.');
+    } finally {
+      setEditReplyBusy(false);
     }
   };
 
@@ -490,18 +560,43 @@ export function CraftBbsApp({ theme, projectAssets, onNotify }: CraftBbsAppProps
                       <p className="break-words text-[var(--craft-text)]">{msg.text}</p>
                     </div>
                     {canWrite && (user?.uid === msg.authorUid || isAdmin) && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void deleteShoutMessage(msg.id).catch(() =>
-                            onNotify('Could not delete message.')
-                          );
-                        }}
-                        aria-label="Delete message"
-                        className="text-[var(--craft-text-muted)] hover:text-[var(--craft-danger)] cursor-pointer p-0.5"
-                      >
-                        <Trash2 size={11} />
-                      </button>
+                      confirmDeleteShoutId === msg.id ? (
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setConfirmDeleteShoutId(null);
+                              void deleteShoutMessage(msg.id).catch(() =>
+                                onNotify('Could not delete message.')
+                              );
+                            }}
+                            aria-label="Confirm delete"
+                            title="Confirm delete"
+                            className="border border-[var(--craft-danger)] bg-[var(--craft-danger)] px-1 py-0.5 font-pixel text-[7px] text-white cursor-pointer"
+                          >
+                            DEL
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteShoutId(null)}
+                            aria-label="Cancel delete"
+                            title="Cancel"
+                            className="text-[var(--craft-text-muted)] hover:text-[var(--craft-text)] cursor-pointer p-0.5"
+                          >
+                            <X size={11} />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteShoutId(msg.id)}
+                          aria-label="Delete message"
+                          title="Delete message"
+                          className="text-[var(--craft-text-muted)] hover:text-[var(--craft-danger)] cursor-pointer p-0.5"
+                        >
+                          <Trash2 size={11} />
+                        </button>
+                      )
                     )}
                   </div>
                 ))
@@ -590,21 +685,53 @@ export function CraftBbsApp({ theme, projectAssets, onNotify }: CraftBbsAppProps
                     </button>
                   </>
                 )}
+                {canWrite &&
+                  (isAdmin || (user?.uid === selectedThread.authorUid && !selectedThread.locked)) &&
+                  !editingThread && (
+                    <button
+                      type="button"
+                      onClick={handleStartEditThread}
+                      className="neu-btn flex items-center gap-1 px-2 py-1 font-mono-tech text-[10px] cursor-pointer"
+                    >
+                      <Pencil size={11} />
+                      <span>Edit</span>
+                    </button>
+                  )}
                 {canWrite && (user?.uid === selectedThread.authorUid || isAdmin) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void deleteBbsThread(selectedThread.id).then(async () => {
-                        setSelectedThreadId(null);
-                        await loadThreads();
-                        onNotify('Thread deleted.');
-                      });
-                    }}
-                    className="neu-btn flex items-center gap-1 px-2 py-1 font-mono-tech text-[10px] text-[var(--craft-danger)] cursor-pointer"
-                  >
-                    <Trash2 size={11} />
-                    <span>Delete</span>
-                  </button>
+                  confirmDeleteThread ? (
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirmDeleteThread(false);
+                          void deleteBbsThread(selectedThread.id).then(async () => {
+                            setSelectedThreadId(null);
+                            await loadThreads();
+                            onNotify('Thread deleted.');
+                          });
+                        }}
+                        className="border border-[var(--craft-danger)] bg-[var(--craft-danger)] px-2 py-1 font-mono-tech text-[10px] font-bold text-white cursor-pointer"
+                      >
+                        Confirm Delete
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteThread(false)}
+                        className="neu-btn px-2 py-1 font-mono-tech text-[10px] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteThread(true)}
+                      className="neu-btn flex items-center gap-1 px-2 py-1 font-mono-tech text-[10px] text-[var(--craft-danger)] cursor-pointer"
+                    >
+                      <Trash2 size={11} />
+                      <span>Delete</span>
+                    </button>
+                  )
                 )}
               </div>
             </div>
@@ -629,37 +756,92 @@ export function CraftBbsApp({ theme, projectAssets, onNotify }: CraftBbsAppProps
                   </span>
                 )}
               </div>
-              <h2 className="font-pixel text-[12px] font-bold leading-snug text-[var(--craft-text)]">
-                {selectedThread.title}
-              </h2>
-              <div className="flex items-center gap-2 border-b border-[var(--craft-divider)] pb-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    void handleInspectMember(
-                      selectedThread.authorUid,
-                      selectedThread.authorName,
-                      selectedThread.authorAvatar
-                    )
-                  }
-                  className="flex items-center gap-2 cursor-pointer hover:underline"
-                >
-                  <BbsAvatar
-                    src={selectedThread.authorAvatar}
-                    name={selectedThread.authorName}
-                    size={32}
+              {editingThread ? (
+                <form onSubmit={handleSaveThreadEdit} className="space-y-2.5 pt-1">
+                  <input
+                    type="text"
+                    value={editThreadTitle}
+                    onChange={(e) => setEditThreadTitle(e.target.value)}
+                    minLength={BBS_CONSTRAINTS.titleMin}
+                    maxLength={BBS_CONSTRAINTS.titleMax}
+                    required
+                    className="neu-inset-sm w-full px-2.5 py-1.5 font-mono-tech text-[12px] font-bold text-[var(--craft-text)] outline-none"
                   />
-                  <span className="font-mono-tech text-[11px] font-bold text-[var(--craft-accent)]">
-                    {selectedThread.authorName}
-                  </span>
-                </button>
-                <span className="font-mono-tech text-[10px] text-[var(--craft-text-muted)]">
-                  · {formatBbsTimestamp(selectedThread.createdAt)}
-                </span>
-              </div>
-              <p className="whitespace-pre-wrap break-words font-mono-tech text-[12px] leading-relaxed text-[var(--craft-text)]">
-                {selectedThread.body}
-              </p>
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono-tech text-[9.5px] text-[var(--craft-text-muted)]">
+                        Tip: wrap snippets in ``` for code blocks
+                      </span>
+                      <BbsCodeInsertButton
+                        onInsert={(snip) => setEditThreadBody((prev) => `${prev}${snip}`)}
+                      />
+                    </div>
+                    <textarea
+                      value={editThreadBody}
+                      onChange={(e) => setEditThreadBody(e.target.value)}
+                      minLength={BBS_CONSTRAINTS.bodyMin}
+                      maxLength={BBS_CONSTRAINTS.bodyMax}
+                      rows={6}
+                      required
+                      className="neu-inset-sm w-full resize-y px-2.5 py-2 font-mono-tech text-[12px] text-[var(--craft-text)] outline-none"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditingThread(false)}
+                      className="neu-btn px-2.5 py-1 font-pixel text-[8.5px] font-bold cursor-pointer"
+                    >
+                      CANCEL
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={editThreadBusy}
+                      className="neu-btn inline-flex items-center gap-1 px-2.5 py-1 font-pixel text-[8.5px] font-bold text-[var(--craft-accent)] disabled:opacity-50 cursor-pointer"
+                    >
+                      <Check size={11} />
+                      <span>{editThreadBusy ? 'SAVING...' : 'SAVE'}</span>
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <>
+                  <h2 className="font-pixel text-[12px] font-bold leading-snug text-[var(--craft-text)]">
+                    {selectedThread.title}
+                  </h2>
+                  <div className="flex flex-wrap items-center gap-2 border-b border-[var(--craft-divider)] pb-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleInspectMember(
+                          selectedThread.authorUid,
+                          selectedThread.authorName,
+                          selectedThread.authorAvatar
+                        )
+                      }
+                      className="flex items-center gap-2 cursor-pointer hover:underline"
+                    >
+                      <BbsAvatar
+                        src={selectedThread.authorAvatar}
+                        name={selectedThread.authorName}
+                        size={32}
+                      />
+                      <span className="font-mono-tech text-[11px] font-bold text-[var(--craft-accent)]">
+                        {selectedThread.authorName}
+                      </span>
+                    </button>
+                    <span className="font-mono-tech text-[10px] text-[var(--craft-text-muted)]">
+                      · {formatBbsTimestamp(selectedThread.createdAt)}
+                    </span>
+                    {wasBbsItemEdited(selectedThread.createdAt, selectedThread.updatedAt) && (
+                      <span className="font-mono-tech text-[9.5px] italic text-[var(--craft-text-muted)]">
+                        (edited)
+                      </span>
+                    )}
+                  </div>
+                  <BbsRichBody text={selectedThread.body} />
+                </>
+              )}
             </article>
 
             {/* Replies */}
@@ -697,25 +879,99 @@ export function CraftBbsApp({ theme, projectAssets, onNotify }: CraftBbsAppProps
                         <span className="font-mono-tech text-[9px] text-[var(--craft-text-muted)]">
                           {formatBbsTimestamp(rep.createdAt)}
                         </span>
+                        {wasBbsItemEdited(rep.createdAt, rep.updatedAt) && (
+                          <span className="font-mono-tech text-[9px] italic text-[var(--craft-text-muted)]">
+                            (edited)
+                          </span>
+                        )}
                       </div>
                       {canWrite && (user?.uid === rep.authorUid || isAdmin) && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void deleteBbsReply(selectedThread.id, rep.id).then(() =>
-                              onNotify('Reply deleted.')
-                            );
-                          }}
-                          aria-label="Delete reply"
-                          className="text-[var(--craft-text-muted)] hover:text-[var(--craft-danger)] cursor-pointer"
-                        >
-                          <Trash2 size={11} />
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          {(isAdmin || (user?.uid === rep.authorUid && !selectedThread.locked)) &&
+                            editingReplyId !== rep.id && (
+                              <button
+                                type="button"
+                                onClick={() => handleStartEditReply(rep)}
+                                aria-label="Edit reply"
+                                title="Edit reply"
+                                className="text-[var(--craft-text-muted)] hover:text-[var(--craft-accent)] cursor-pointer"
+                              >
+                                <Pencil size={11} />
+                              </button>
+                            )}
+                          {confirmDeleteReplyId === rep.id ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setConfirmDeleteReplyId(null);
+                                  void deleteBbsReply(selectedThread.id, rep.id).then(() =>
+                                    onNotify('Reply deleted.')
+                                  );
+                                }}
+                                className="border border-[var(--craft-danger)] bg-[var(--craft-danger)] px-1.5 py-0.5 font-pixel text-[7px] text-white cursor-pointer"
+                              >
+                                DEL
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteReplyId(null)}
+                                className="text-[var(--craft-text-muted)] hover:text-[var(--craft-text)] cursor-pointer"
+                                aria-label="Cancel delete"
+                              >
+                                <X size={11} />
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteReplyId(rep.id)}
+                              aria-label="Delete reply"
+                              title="Delete reply"
+                              className="text-[var(--craft-text-muted)] hover:text-[var(--craft-danger)] cursor-pointer"
+                            >
+                              <Trash2 size={11} />
+                            </button>
+                          )}
+                        </div>
                       )}
                     </div>
-                    <p className="whitespace-pre-wrap break-words font-mono-tech text-[11.5px] leading-relaxed text-[var(--craft-text)]">
-                      {rep.body}
-                    </p>
+                    {editingReplyId === rep.id ? (
+                      <form onSubmit={handleSaveReplyEdit} className="space-y-1.5 pt-1">
+                        <div className="flex justify-end">
+                          <BbsCodeInsertButton
+                            onInsert={(snip) => setEditReplyBody((prev) => `${prev}${snip}`)}
+                          />
+                        </div>
+                        <textarea
+                          value={editReplyBody}
+                          onChange={(e) => setEditReplyBody(e.target.value)}
+                          maxLength={BBS_CONSTRAINTS.replyMax}
+                          rows={4}
+                          required
+                          className="neu-inset-sm w-full resize-y px-2 py-1.5 font-mono-tech text-[11.5px] text-[var(--craft-text)] outline-none"
+                        />
+                        <div className="flex justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setEditingReplyId(null)}
+                            className="neu-btn px-2 py-0.5 font-pixel text-[8px] font-bold cursor-pointer"
+                          >
+                            CANCEL
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={editReplyBusy || !editReplyBody.trim()}
+                            className="neu-btn inline-flex items-center gap-1 px-2 py-0.5 font-pixel text-[8px] font-bold text-[var(--craft-accent)] disabled:opacity-50 cursor-pointer"
+                          >
+                            <Check size={10} />
+                            <span>{editReplyBusy ? '...' : 'SAVE'}</span>
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <BbsRichBody text={rep.body} compact />
+                    )}
                   </div>
                 </div>
               ))}
@@ -728,6 +984,15 @@ export function CraftBbsApp({ theme, projectAssets, onNotify }: CraftBbsAppProps
               </div>
             ) : (
               <form onSubmit={handleSendReply} className="space-y-2 pt-1">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono-tech text-[9.5px] text-[var(--craft-text-muted)]">
+                    Tip: wrap code in ``` blocks
+                  </span>
+                  <BbsCodeInsertButton
+                    disabled={!user || !user.emailVerified}
+                    onInsert={(snip) => setReplyText((prev) => `${prev}${snip}`)}
+                  />
+                </div>
                 <textarea
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
@@ -901,8 +1166,7 @@ export function CraftBbsApp({ theme, projectAssets, onNotify }: CraftBbsAppProps
       </div>
 
       {/* Footer Status Strip */}
-      <div className="flex items-center justify-between border-t border-[var(--craft-divider)] bg-[var(--craft-topbar)] px-3 py-1 font-mono-tech text-[9.5px] text-[var(--craft-text-muted)]">
-        <span>PULSAR BBS · Public read · Sign in to post</span>
+      <div className="flex items-center justify-end border-t border-[var(--craft-divider)] bg-[var(--craft-topbar)] px-3 py-1 font-mono-tech text-[9.5px] text-[var(--craft-text-muted)]">
         <span>
           {threads.length} {threads.length === 1 ? 'thread' : 'threads'}
         </span>
@@ -977,21 +1241,26 @@ export function CraftBbsApp({ theme, projectAssets, onNotify }: CraftBbsAppProps
                 />
               </label>
 
-              <label className="block space-y-1">
-                <span className="font-mono-tech text-[10px] font-bold text-[var(--craft-text-muted)]">
-                  MESSAGE
-                </span>
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono-tech text-[10px] font-bold text-[var(--craft-text-muted)]">
+                    MESSAGE
+                  </span>
+                  <BbsCodeInsertButton
+                    onInsert={(snip) => setNewBody((prev) => `${prev}${snip}`)}
+                  />
+                </div>
                 <textarea
                   value={newBody}
                   onChange={(e) => setNewBody(e.target.value)}
                   minLength={BBS_CONSTRAINTS.bodyMin}
                   maxLength={BBS_CONSTRAINTS.bodyMax}
                   rows={6}
-                  placeholder="Write your post..."
+                  placeholder="Write your post... (wrap code snippets in ``` blocks)"
                   required
                   className="neu-inset-sm w-full resize-none px-2.5 py-2 font-mono-tech text-[12px] text-[var(--craft-text)] outline-none"
                 />
-              </label>
+              </div>
 
               {composerError && (
                 <p className="border border-[var(--craft-danger)]/50 bg-[var(--craft-danger)]/10 px-2.5 py-1.5 font-mono-tech text-[10px] text-[var(--craft-danger)]">

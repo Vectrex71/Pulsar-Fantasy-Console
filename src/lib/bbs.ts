@@ -132,6 +132,7 @@ export interface BbsReply {
   authorName: string;
   authorAvatar: string;
   createdAt?: Timestamp | null;
+  updatedAt?: Timestamp | null;
 }
 
 export interface BbsShoutMessage {
@@ -284,6 +285,51 @@ export function formatBbsTimestamp(ts?: Timestamp | null): string {
     day: 'numeric',
     year: '2-digit',
   });
+}
+
+export function wasBbsItemEdited(
+  createdAt?: Timestamp | null,
+  updatedAt?: Timestamp | null
+): boolean {
+  if (!createdAt || !updatedAt) return false;
+  const c = typeof createdAt.toMillis === 'function' ? createdAt.toMillis() : 0;
+  const u = typeof updatedAt.toMillis === 'function' ? updatedAt.toMillis() : 0;
+  return c > 0 && u - c > 5000;
+}
+
+export type BbsBodySegment =
+  | { type: 'text'; content: string }
+  | { type: 'code'; content: string; lang: string };
+
+/**
+ * Splits a BBS message into safe plain-text and fenced ```code``` segments.
+ * Never evaluates HTML; consumers render segments strictly as React text nodes.
+ */
+export function parseBbsRichSegments(input: string): BbsBodySegment[] {
+  if (!input) return [];
+  const regex = /```([a-zA-Z0-9_+#-]{0,20})[ \t]*\r?\n?([\s\S]*?)```/g;
+  const segments: BbsBodySegment[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = regex.exec(input)) !== null) {
+    if (match.index > lastIndex) {
+      const before = input.slice(lastIndex, match.index);
+      if (before.length > 0) {
+        segments.push({ type: 'text', content: before });
+      }
+    }
+    const lang = (match[1] || '').trim().toLowerCase();
+    const rawCode = (match[2] ?? '').replace(/^\r?\n/, '').replace(/\r?\n$/, '');
+    segments.push({ type: 'code', content: rawCode, lang });
+    lastIndex = regex.lastIndex;
+  }
+
+  if (lastIndex < input.length) {
+    segments.push({ type: 'text', content: input.slice(lastIndex) });
+  }
+
+  return segments.length > 0 ? segments : [{ type: 'text', content: input }];
 }
 
 // --- Firestore Data Operations ---
@@ -461,6 +507,7 @@ export async function createBbsReplyAtomic(input: {
       authorName,
       authorAvatar,
       createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
     });
     batch.update(threadRef, {
       replyCount: (input.thread.replyCount ?? 0) + 1,
@@ -517,6 +564,26 @@ export async function deleteBbsThread(threadId: string): Promise<void> {
     await deleteDoc(doc(db, 'bbs_threads', threadId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function updateBbsReplyContent(
+  threadId: string,
+  replyId: string,
+  bodyRaw: string
+): Promise<void> {
+  const body = sanitizeReplyBody(bodyRaw);
+  if (body.length < BBS_CONSTRAINTS.replyMin) {
+    throw new Error('Reply cannot be empty.');
+  }
+  const path = `bbs_threads/${threadId}/replies/${replyId}`;
+  try {
+    await updateDoc(doc(db, 'bbs_threads', threadId, 'replies', replyId), {
+      body,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
 

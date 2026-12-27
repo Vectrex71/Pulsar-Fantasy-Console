@@ -17,6 +17,45 @@ export function isChunkLoadError(err: unknown): boolean {
 }
 
 /**
+ * Clears stale service worker registrations and Cache Storage entries before
+ * reloading so a replaced Vite build never serves outdated hashed chunk URLs.
+ */
+export function forceReloadFreshApp(): void {
+  if (typeof window === 'undefined') return;
+  const doReload = () => window.location.reload();
+  const tasks: Promise<unknown>[] = [];
+  try {
+    if ('serviceWorker' in navigator && typeof navigator.serviceWorker.getRegistrations === 'function') {
+      tasks.push(
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+          .catch(() => undefined)
+      );
+    }
+    if ('caches' in window && typeof window.caches?.keys === 'function') {
+      tasks.push(
+        window.caches
+          .keys()
+          .then((keys) => Promise.all(keys.map((k) => window.caches.delete(k))))
+          .catch(() => undefined)
+      );
+    }
+  } catch {
+    doReload();
+    return;
+  }
+  if (tasks.length === 0) {
+    doReload();
+    return;
+  }
+  void Promise.race([
+    Promise.allSettled(tasks),
+    new Promise((resolve) => window.setTimeout(resolve, 1200)),
+  ]).finally(doReload);
+}
+
+/**
  * Triggers a single safe page reload when a stale open tab tries to load a
  * replaced Vite chunk hash after a rebuild or deploy.
  */
@@ -35,7 +74,7 @@ export function tryReloadForStaleChunk(): boolean {
     return false;
   }
   reloadInFlight = true;
-  window.location.reload();
+  forceReloadFreshApp();
   return true;
 }
 

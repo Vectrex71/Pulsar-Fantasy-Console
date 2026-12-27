@@ -11,6 +11,12 @@ const LazyLandingPage = lazyWithRetry(() =>
 
 const LazyPulsarDesktopApp = lazyWithRetry(() => import('./PulsarDesktopApp'));
 
+const LazyMobileArcadeView = lazyWithRetry(() =>
+  import('./components/arcade/MobileArcadeView').then((m) => ({
+    default: m.MobileArcadeView,
+  }))
+);
+
 const PROFILE_STORAGE_KEY = 'pulsar_desktop_profile_v1';
 const VALID_THEMES: ReadonlySet<CraftTheme> = new Set<CraftTheme>([
   'light-neumorph',
@@ -20,6 +26,8 @@ const VALID_THEMES: ReadonlySet<CraftTheme> = new Set<CraftTheme>([
   'hybrid-cream',
   'hybrid-sage',
 ]);
+
+type RootViewMode = 'landing' | 'os' | 'arcade';
 
 function readInitialTheme(): CraftTheme {
   try {
@@ -35,11 +43,27 @@ function readInitialTheme(): CraftTheme {
   return 'retro-beige';
 }
 
-function readInitialViewMode(): 'landing' | 'os' {
+function isSmartphoneViewport(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.innerWidth < 768;
+}
+
+function readInitialViewMode(): RootViewMode {
   try {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('view') === 'os' || window.location.hash === '#os') {
+    const viewParam = params.get('view');
+    const hash = window.location.hash;
+    if (viewParam === 'arcade' || hash === '#arcade') {
+      return 'arcade';
+    }
+    if (viewParam === 'os' || hash === '#os') {
       return 'os';
+    }
+    if (viewParam === 'landing' || hash === '#landing') {
+      return 'landing';
+    }
+    if (isSmartphoneViewport()) {
+      return 'arcade';
     }
   } catch {
     // ignore URL parsing failure
@@ -48,7 +72,7 @@ function readInitialViewMode(): 'landing' | 'os' {
 }
 
 export default function App() {
-  const [viewMode, setViewMode] = useState<'landing' | 'os'>(readInitialViewMode);
+  const [viewMode, setViewMode] = useState<RootViewMode>(readInitialViewMode);
   const [currentTheme, setCurrentTheme] = useState<CraftTheme>(readInitialTheme);
   const [launchOptions, setLaunchOptions] = useState<PulsarDesktopLaunchOptions | null>(null);
 
@@ -65,11 +89,21 @@ export default function App() {
     }
   }, []);
 
+  const handleOpenArcade = useCallback(() => {
+    setLaunchOptions(null);
+    setViewMode('arcade');
+    try {
+      window.history.replaceState(null, '', '#arcade');
+    } catch {
+      // ignore history error
+    }
+  }, []);
+
   const handleOpenLandingPage = useCallback(() => {
     setLaunchOptions(null);
     setViewMode('landing');
     try {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      window.history.replaceState(null, '', '#landing');
     } catch {
       // ignore history error
     }
@@ -77,8 +111,17 @@ export default function App() {
 
   return (
     <Suspense fallback={<div className="h-screen w-screen bg-[#0c0e14]" />}>
-      {viewMode === 'landing' ? (
-        <LazyLandingPage currentTheme={currentTheme} onLaunchOs={handleLaunchOs} />
+      {viewMode === 'arcade' ? (
+        <LazyMobileArcadeView
+          onOpenLandingPage={handleOpenLandingPage}
+          onLaunchWorkstation={() => handleLaunchOs({ theme: currentTheme })}
+        />
+      ) : viewMode === 'landing' ? (
+        <LazyLandingPage
+          currentTheme={currentTheme}
+          onLaunchOs={handleLaunchOs}
+          onOpenArcade={handleOpenArcade}
+        />
       ) : (
         <LazyPulsarDesktopApp
           initialLaunchOptions={launchOptions}

@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { LocalDriveStatus } from '../../lib/localDriveSync';
-import type { AppId, CartridgeShellColor, DesktopShortcut, WindowState } from '../../types/craft';
+import type { AppId, DesktopShortcut, WindowState } from '../../types/craft';
 import type { RadioAudioTelemetry, RadioPlaybackStatus } from '../../os/hooks/useRadioPlayer';
 import type { RadioStation } from '../../lib/radioStations';
 import { getAppColorIdentity } from '../../lib/appColorIdentity';
 import { CraftAppIcon } from './CraftIcons';
 import { CraftToolIcon } from './CraftToolIcon';
 import { CraftSystemIcon } from './CraftSystemIcon';
-import { CraftCartridgeIcon, resolveCartridgeVariant } from './CraftCartridgeIcon';
 import { PulsarLogo } from './PulsarLogo';
 import { HardwareStatusDock } from './HardwareStatusDock';
 import {
@@ -24,7 +23,6 @@ interface TaskbarProps {
   windows: WindowState[];
   focusedWindowId: AppId | null;
   shortcuts: DesktopShortcut[];
-  cartridgeColors?: Record<string, CartridgeShellColor>;
   soundEnabled: boolean;
   masterVolume: number;
   syncStatus: 'local' | 'syncing' | 'synced' | 'error';
@@ -67,7 +65,6 @@ export function Taskbar({
   windows,
   focusedWindowId,
   shortcuts,
-  cartridgeColors,
   soundEnabled,
   masterVolume,
   syncStatus,
@@ -346,7 +343,7 @@ export function Taskbar({
                     </p>
                   </div>
                   <span className="font-mono-tech text-[10px] text-slate-200">
-                    {shortcuts.length} APPS
+                    {shortcuts.filter((sc) => !sc.isStoreTool).length} APPS
                   </span>
                 </div>
 
@@ -381,10 +378,7 @@ export function Taskbar({
                       {
                         label: 'Community',
                         items: shortcuts.filter(
-                          (sc) =>
-                            sc.id === 'craft-store' ||
-                            sc.id === 'craft-bbs' ||
-                            sc.isStoreTool
+                          (sc) => sc.id === 'craft-store' || sc.id === 'craft-bbs'
                         ),
                       },
                     ] as const
@@ -411,17 +405,6 @@ export function Taskbar({
                                 <span className="flex h-5 w-6 shrink-0 items-center justify-center">
                                   {sc.id === 'craft-system' ? (
                                     <CraftSystemIcon size="xs" />
-                                  ) : sc.isStoreTool ? (
-                                    <CraftCartridgeIcon
-                                      iconKey={sc.iconKey}
-                                      variant={resolveCartridgeVariant(
-                                        sc.id,
-                                        false,
-                                        undefined,
-                                        cartridgeColors?.[sc.id]
-                                      )}
-                                      size="xs"
-                                    />
                                   ) : (
                                     <CraftToolIcon appId={sc.id} size="xs" />
                                   )}

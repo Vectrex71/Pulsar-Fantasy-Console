@@ -34,8 +34,58 @@ function emitKey(binding: KeyBinding, type: 'keydown' | 'keyup') {
   );
 }
 
+function TriangleGlyph({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <polygon points="12 4 21 19 3 19" />
+    </svg>
+  );
+}
+
+function CircleGlyph({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.5}
+      className={className}
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="8" />
+    </svg>
+  );
+}
+
+function CrossGlyph({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.75}
+      strokeLinecap="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <line x1="6" y1="6" x2="18" y2="18" />
+      <line x1="18" y1="6" x2="6" y2="18" />
+    </svg>
+  );
+}
+
 /**
- * Multi-touch friendly retro D-Pad and action buttons for phones & tablets.
+ * Multi-touch friendly translucent white D-Pad and oversized action buttons
+ * with colored geometric glyphs for comfortable phone & tablet play.
  * Tracks active pointer IDs per key so simultaneous Jump + Run + Fire never stick.
  */
 export function TouchControlsOverlay({ visible }: TouchControlsOverlayProps) {
@@ -109,26 +159,21 @@ export function TouchControlsOverlay({ visible }: TouchControlsOverlayProps) {
   if (!visible) return null;
 
   const dpadBtnClass = (code: string) =>
-    `pointer-events-auto flex h-11 w-11 items-center justify-center rounded-md border touch-none select-none transition-colors ${
+    `pointer-events-auto flex h-12 w-12 sm:h-16 sm:w-16 items-center justify-center rounded-xl border-2 backdrop-blur-sm touch-none select-none transition-all ${
       pressedCodes.has(code)
-        ? 'border-cyan-300 bg-cyan-500/55 text-white'
-        : 'border-white/25 bg-[#090D16]/65 text-white/85 active:bg-cyan-500/50'
+        ? 'border-white bg-white/45 text-white scale-95 shadow-[0_0_16px_rgba(255,255,255,0.55)]'
+        : 'border-white/55 bg-white/18 text-white/95 shadow-lg'
     }`;
 
-  const actionBtnClass = (code: string, tint: 'amber' | 'rose' | 'cyan') => {
+  const actionBtnClass = (code: string, tint: 'triangle' | 'circle' | 'cross') => {
     const activeStyles =
-      tint === 'amber'
-        ? 'border-amber-300 bg-amber-500/70 text-white'
-        : tint === 'rose'
-          ? 'border-rose-300 bg-rose-500/70 text-white'
-          : 'border-cyan-300 bg-cyan-500/70 text-white';
-    const idleStyles =
-      tint === 'amber'
-        ? 'border-amber-300/45 bg-[#090D16]/70 text-amber-200'
-        : tint === 'rose'
-          ? 'border-rose-300/45 bg-[#090D16]/70 text-rose-200'
-          : 'border-cyan-300/45 bg-[#090D16]/70 text-cyan-200';
-    return `pointer-events-auto flex items-center justify-center rounded-full border-2 font-pixel text-[9px] font-bold tracking-wider touch-none select-none shadow-lg transition-colors ${
+      tint === 'triangle'
+        ? 'border-white bg-white/45 scale-95 shadow-[0_0_20px_rgba(52,211,153,0.75)]'
+        : tint === 'circle'
+          ? 'border-white bg-white/45 scale-95 shadow-[0_0_20px_rgba(251,113,133,0.75)]'
+          : 'border-white bg-white/45 scale-95 shadow-[0_0_20px_rgba(96,165,250,0.75)]';
+    const idleStyles = 'border-white/60 bg-white/18 shadow-lg';
+    return `pointer-events-auto flex flex-col items-center justify-center gap-0.5 rounded-full border-2 backdrop-blur-sm touch-none select-none transition-all ${
       pressedCodes.has(code) ? activeStyles : idleStyles
     }`;
   };
@@ -136,10 +181,10 @@ export function TouchControlsOverlay({ visible }: TouchControlsOverlayProps) {
   return (
     <div
       aria-label="Touch Gamepad Controls"
-      className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between p-3 sm:p-4"
+      className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-6"
     >
-      {/* D-Pad */}
-      <div className="grid grid-cols-3 grid-rows-3 gap-1">
+      {/* Oversized Translucent White D-Pad */}
+      <div className="grid grid-cols-3 grid-rows-3 gap-1.5">
         <div />
         <button
           type="button"
@@ -150,7 +195,7 @@ export function TouchControlsOverlay({ visible }: TouchControlsOverlayProps) {
           onLostPointerCapture={handleRelease}
           className={dpadBtnClass(DPAD_KEYS.up.code)}
         >
-          <ChevronUp size={18} />
+          <ChevronUp size={26} strokeWidth={2.5} />
         </button>
         <div />
 
@@ -163,9 +208,9 @@ export function TouchControlsOverlay({ visible }: TouchControlsOverlayProps) {
           onLostPointerCapture={handleRelease}
           className={dpadBtnClass(DPAD_KEYS.left.code)}
         >
-          <ChevronLeft size={18} />
+          <ChevronLeft size={26} strokeWidth={2.5} />
         </button>
-        <div className="flex h-11 w-11 items-center justify-center rounded-md border border-white/10 bg-[#090D16]/35" />
+        <div className="flex h-12 w-12 sm:h-16 sm:w-16 items-center justify-center rounded-xl border border-white/25 bg-white/10 backdrop-blur-sm" />
         <button
           type="button"
           aria-label="Move Right"
@@ -175,7 +220,7 @@ export function TouchControlsOverlay({ visible }: TouchControlsOverlayProps) {
           onLostPointerCapture={handleRelease}
           className={dpadBtnClass(DPAD_KEYS.right.code)}
         >
-          <ChevronRight size={18} />
+          <ChevronRight size={26} strokeWidth={2.5} />
         </button>
 
         <div />
@@ -188,13 +233,13 @@ export function TouchControlsOverlay({ visible }: TouchControlsOverlayProps) {
           onLostPointerCapture={handleRelease}
           className={dpadBtnClass(DPAD_KEYS.down.code)}
         >
-          <ChevronDown size={18} />
+          <ChevronDown size={26} strokeWidth={2.5} />
         </button>
         <div />
       </div>
 
-      {/* Action Buttons: BEAM (E), FIRE (F), JUMP (Space) */}
-      <div className="flex items-end gap-2">
+      {/* Diamond-Inspired Translucent White Action Buttons with Colored Geometric Glyphs */}
+      <div className="grid grid-cols-2 grid-rows-2 items-center justify-items-center gap-2 sm:gap-3">
         <button
           type="button"
           aria-label="Beam Attack"
@@ -202,9 +247,12 @@ export function TouchControlsOverlay({ visible }: TouchControlsOverlayProps) {
           onPointerUp={handleRelease}
           onPointerCancel={handleRelease}
           onLostPointerCapture={handleRelease}
-          className={`${actionBtnClass(ACTION_KEYS.beam.code, 'cyan')} h-12 w-12 mb-7`}
+          className={`${actionBtnClass(ACTION_KEYS.beam.code, 'triangle')} col-span-2 h-[60px] w-[60px] sm:h-[72px] sm:w-[72px]`}
         >
-          BEAM
+          <TriangleGlyph className="h-6 w-6 sm:h-8 sm:w-8 text-emerald-300 drop-shadow-[0_1px_4px_rgba(16,185,129,0.7)]" />
+          <span className="font-pixel text-[6.5px] font-bold tracking-wider text-white/95 sm:text-[7px]">
+            BEAM
+          </span>
         </button>
         <button
           type="button"
@@ -213,9 +261,12 @@ export function TouchControlsOverlay({ visible }: TouchControlsOverlayProps) {
           onPointerUp={handleRelease}
           onPointerCancel={handleRelease}
           onLostPointerCapture={handleRelease}
-          className={`${actionBtnClass(ACTION_KEYS.fire.code, 'rose')} h-14 w-14 mb-2`}
+          className={`${actionBtnClass(ACTION_KEYS.fire.code, 'circle')} h-16 w-16 sm:h-[76px] sm:w-[76px]`}
         >
-          FIRE
+          <CircleGlyph className="h-6 w-6 sm:h-8 sm:w-8 text-rose-300 drop-shadow-[0_1px_4px_rgba(244,63,94,0.7)]" />
+          <span className="font-pixel text-[6.5px] font-bold tracking-wider text-white/95 sm:text-[7px]">
+            FIRE
+          </span>
         </button>
         <button
           type="button"
@@ -224,9 +275,12 @@ export function TouchControlsOverlay({ visible }: TouchControlsOverlayProps) {
           onPointerUp={handleRelease}
           onPointerCancel={handleRelease}
           onLostPointerCapture={handleRelease}
-          className={`${actionBtnClass(ACTION_KEYS.jump.code, 'amber')} h-14 w-14`}
+          className={`${actionBtnClass(ACTION_KEYS.jump.code, 'cross')} h-16 w-16 sm:h-[76px] sm:w-[76px]`}
         >
-          JUMP
+          <CrossGlyph className="h-6 w-6 sm:h-8 sm:w-8 text-sky-300 drop-shadow-[0_1px_4px_rgba(56,189,248,0.7)]" />
+          <span className="font-pixel text-[6.5px] font-bold tracking-wider text-white/95 sm:text-[7px]">
+            JUMP
+          </span>
         </button>
       </div>
     </div>

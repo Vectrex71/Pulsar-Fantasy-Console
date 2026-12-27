@@ -338,6 +338,7 @@ export default function PulsarDesktopApp({
     path: ExplorerPath;
     nonce: number;
   } | null>(null);
+  const [storePublishRequestNonce, setStorePublishRequestNonce] = useState(0);
   const [saveToLibraryDraft, setSaveToLibraryDraft] = useState<AssetDraft | null>(null);
   const [desktopDropActive, setDesktopDropActive] = useState(false);
 
@@ -977,6 +978,11 @@ export default function PulsarDesktopApp({
     [wm]
   );
 
+  const handlePublishProjectToStore = useCallback(() => {
+    setStorePublishRequestNonce(Date.now());
+    wm.openApp('craft-store');
+  }, [wm]);
+
   const handleChangeStageMode = useCallback((mode: StageViewMode) => {
     setStageMode(mode);
     if (mode === 'play') {
@@ -1052,27 +1058,13 @@ export default function PulsarDesktopApp({
         item.cartridgeSnapshot || !item.diskUrl
           ? item
           : await desktop.resolveStoreItemSnapshot(item);
-      if (resolved.cartridgeSnapshot) {
-        handleLoadCartridgeSnapshot(resolved.cartridgeSnapshot, true);
+      if (!resolved.cartridgeSnapshot) {
+        showToast(`Could not load "${item.title}" project data.`);
         return;
       }
-      handleLoadCartridgeSnapshot(
-        {
-          title: item.title,
-          spriteSize: 16,
-          spritePixels: new Array<number>(256).fill(-1),
-          stageConfig: {
-            bgColorIndex: 0,
-            copperEnabled: false,
-            spriteSpeed: 4,
-            bounceEnabled: false,
-            ehbShadows: false,
-          },
-        },
-        true
-      );
+      handleLoadCartridgeSnapshot(resolved.cartridgeSnapshot, true);
     },
-    [desktop, handleLoadCartridgeSnapshot]
+    [desktop, handleLoadCartridgeSnapshot, showToast]
   );
 
   const handleApplyAssetToStage = useCallback(
@@ -2550,6 +2542,10 @@ export default function PulsarDesktopApp({
           onRemixStoreItem={(item) => void handleRemixStoreItem(item)}
           onRefreshStoreCatalog={() => void desktop.refreshStoreCatalog(true)}
           onTestLocalStoreItem={desktop.registerLocalTestStoreItem}
+          onStoreItemPublished={desktop.registerPublishedStoreItem}
+          onStoreItemDeleted={desktop.removePublishedStoreItem}
+          onPublishProjectToStore={handlePublishProjectToStore}
+          storePublishRequestNonce={storePublishRequestNonce}
           onChangeTheme={desktop.changeTheme}
           onChangeWallpaper={(wp) => {
             desktop.changeWallpaper(wp);
@@ -2764,7 +2760,6 @@ export default function PulsarDesktopApp({
         windows={wm.windows}
         focusedWindowId={wm.focusedWindowId}
         shortcuts={desktop.desktopShortcuts}
-        cartridgeColors={desktop.profile.cartridgeColors}
         soundEnabled={desktop.profile.soundEnabled}
         masterVolume={masterVolume}
         syncStatus={desktop.syncStatus}

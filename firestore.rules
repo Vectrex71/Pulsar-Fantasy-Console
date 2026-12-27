@@ -86,14 +86,15 @@ service cloud.firestore {
 
     function isValidReply(data) {
       return data.keys().hasAll(['id', 'threadId', 'body', 'authorUid', 'authorName', 'authorAvatar', 'createdAt']) &&
-        data.keys().hasOnly(['id', 'threadId', 'body', 'authorUid', 'authorName', 'authorAvatar', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'threadId', 'body', 'authorUid', 'authorName', 'authorAvatar', 'createdAt', 'updatedAt']) &&
         isValidId(data.id) &&
         isValidId(data.threadId) &&
         data.body is string && data.body.size() >= 1 && data.body.size() <= 2000 &&
         isValidId(data.authorUid) &&
         isValidNickname(data.authorName) &&
         isValidAvatar(data.authorAvatar) &&
-        data.createdAt is timestamp;
+        data.createdAt is timestamp &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
 
     function isValidShoutMessage(data) {
@@ -212,7 +213,22 @@ service cloud.firestore {
           getAfter(/databases/$(database)/documents/bbs_threads/$(threadId)).data.lastReplyId == replyId &&
           getAfter(/databases/$(database)/documents/bbs_threads/$(threadId)).data.replyCount ==
             get(/databases/$(database)/documents/bbs_threads/$(threadId)).data.replyCount + 1;
-        allow update: if false;
+        allow update: if isVerifiedUser() &&
+          isValidId(threadId) &&
+          isValidId(replyId) &&
+          isValidReply(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().threadId == existing().threadId &&
+          incoming().authorUid == existing().authorUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['body', 'updatedAt']) &&
+          (
+            (request.auth.uid == existing().authorUid &&
+              exists(/databases/$(database)/documents/bbs_threads/$(threadId)) &&
+              get(/databases/$(database)/documents/bbs_threads/$(threadId)).data.locked == false) ||
+            isAdmin()
+          );
         allow delete: if isValidId(threadId) && isValidId(replyId) && isVerifiedUser() && (
           request.auth.uid == existing().authorUid || isAdmin()
         );
@@ -232,6 +248,110 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if isValidId(msgId) && isVerifiedUser() && (
         request.auth.uid == existing().authorUid || isAdmin()
+      );
+    }
+
+    // --- PULSAR Store validation primitives ---
+    function isValidStoreCategory(val) {
+      return val is string && val in ['game', 'tool', 'shader', 'sprite', 'tile', 'backdrop', 'music', 'sfx', 'code', 'font', 'audio'];
+    }
+    function isValidStoreImage(val, maxLen) {
+      return val is string &&
+        val.size() <= maxLen &&
+        val.matches('^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$');
+    }
+    function isValidStoreDisk(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'shortcutLabel', 'description', 'category', 'itemKind',
+          'iconKey', 'tags', 'version', 'authorUid', 'authorName', 'installs',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'shortcutLabel', 'description', 'category', 'itemKind',
+          'assetKind', 'assetMeta', 'iconKey', 'tags', 'genres', 'arcade',
+          'version', 'authorUid', 'authorName', 'coverDataUrl', 'diskCoverUrl',
+          'cartridgeColor', 'installs', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) && data.id.size() <= 64 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 64 &&
+        data.shortcutLabel is string && data.shortcutLabel.size() >= 1 && data.shortcutLabel.size() <= 24 &&
+        data.description is string && data.description.size() <= 400 &&
+        isValidStoreCategory(data.category) &&
+        data.itemKind is string && data.itemKind in ['cartridge', 'asset'] &&
+        (!('assetKind' in data) || (data.assetKind is string && data.assetKind.size() <= 24)) &&
+        (!('assetMeta' in data) || data.assetMeta is map) &&
+        data.iconKey is string && data.iconKey.size() >= 1 && data.iconKey.size() <= 32 &&
+        data.tags is list && data.tags.size() <= 8 &&
+        (!('genres' in data) || (data.genres is list && data.genres.size() <= 3)) &&
+        (!('arcade' in data) || data.arcade is bool) &&
+        data.version is string && data.version.size() >= 1 && data.version.size() <= 20 &&
+        isValidId(data.authorUid) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 64 &&
+        (!('coverDataUrl' in data) || isValidStoreImage(data.coverDataUrl, 180000)) &&
+        (!('diskCoverUrl' in data) || isValidStoreImage(data.diskCoverUrl, 120000)) &&
+        (!('cartridgeColor' in data) || (data.cartridgeColor is string && data.cartridgeColor.size() <= 24)) &&
+        data.installs is int && data.installs >= 0 && data.installs <= 100000000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+    function isValidStoreDiskPayload(data) {
+      return data.keys().hasAll(['id', 'authorUid', 'payloadJson', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'authorUid', 'payloadJson', 'updatedAt']) &&
+        isValidId(data.id) && data.id.size() <= 64 &&
+        isValidId(data.authorUid) &&
+        data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 900000 &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection: store_disks (Public read, atomic verified publish, owner/admin update & delete) ---
+    match /store_disks/{diskId} {
+      allow get: if isValidId(diskId);
+      allow list: if true;
+      allow create: if isVerifiedUser() &&
+        isValidId(diskId) &&
+        isValidStoreDisk(incoming()) &&
+        incoming().id == diskId &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().installs == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/store_disk_payloads/$(diskId));
+      allow update: if isVerifiedUser() &&
+        isValidId(diskId) &&
+        isValidStoreDisk(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().installs == existing().installs &&
+        incoming().updatedAt == request.time &&
+        (isOwner(existing().authorUid) || isAdmin());
+      allow delete: if isValidId(diskId) && isVerifiedUser() && (
+        isOwner(existing().authorUid) || isAdmin()
+      );
+    }
+
+    // --- Collection: store_disk_payloads (Get by ID only, atomic with store_disks) ---
+    match /store_disk_payloads/{diskId} {
+      allow get: if isValidId(diskId);
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isValidId(diskId) &&
+        isValidStoreDiskPayload(incoming()) &&
+        incoming().id == diskId &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/store_disks/$(diskId)) &&
+        getAfter(/databases/$(database)/documents/store_disks/$(diskId)).data.authorUid == request.auth.uid;
+      allow update: if isVerifiedUser() &&
+        isValidId(diskId) &&
+        isValidStoreDiskPayload(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().updatedAt == request.time &&
+        (isOwner(existing().authorUid) || isAdmin()) &&
+        exists(/databases/$(database)/documents/store_disks/$(diskId));
+      allow delete: if isValidId(diskId) && isVerifiedUser() && (
+        isOwner(existing().authorUid) || isAdmin()
       );
     }
   }

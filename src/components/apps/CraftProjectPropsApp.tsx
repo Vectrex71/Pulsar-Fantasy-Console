@@ -64,6 +64,7 @@ interface CraftProjectPropsAppProps {
   onOpenStage: () => void;
   onOpenPaint?: () => void;
   onOpenBlocks?: () => void;
+  onPublishToStore?: () => void;
   onNotify: (msg: string) => void;
 }
 
@@ -120,6 +121,7 @@ export function CraftProjectPropsApp({
   onOpenStage,
   onOpenPaint,
   onOpenBlocks,
+  onPublishToStore,
   onNotify,
 }: CraftProjectPropsAppProps) {
   const [activeTab, setActiveTab] = useState<PropsTab>('info');
@@ -422,6 +424,17 @@ export function CraftProjectPropsApp({
               </button>
             );
           })}
+          {onPublishToStore && (
+            <button
+              type="button"
+              onClick={onPublishToStore}
+              className="ml-1 flex h-[32px] items-center gap-1.5 rounded border-2 border-[#7C2D12] bg-[var(--craft-accent)] px-2.5 font-pixel text-[10px] font-bold text-white whitespace-nowrap shadow-[0_1px_0_rgba(255,255,255,0.28)_inset] hover:brightness-110 transition-all cursor-pointer"
+              title="Open the Store publisher for this project"
+            >
+              <Upload size={12} />
+              <span>PUBLISH TO STORE</span>
+            </button>
+          )}
         </div>
       </div>
 

@@ -1,4 +1,5 @@
 import type { SfxSynthParams } from '../lib/sfxSynth';
+import type { GameGenreId } from '../lib/gameGenres';
 
 export type CraftTheme =
   | 'light-neumorph'
@@ -617,13 +618,19 @@ export interface StoreCatalogItem {
   tagline?: string;
   bannerTheme?: 'boing' | 'copper' | 'starfield' | 'knight' | 'palette' | 'audio';
   featured?: boolean;
+  arcade?: boolean;
+  genres?: GameGenreId[];
   isCommunity?: boolean;
   authorId?: string;
+  authorUid?: string;
+  source?: 'curated' | 'github' | 'cloud';
   tags?: string[];
   version?: string;
   updatedAt?: string;
   diskUrl?: string;
   coverDataUrl?: string;
+  /** Custom 3.5" floppy disk sticker artwork (from Project Properties iconDataUrl / iconSpriteAssetId). */
+  diskCoverUrl?: string;
   ownerLogin?: string;
   cartridgeColor?: CartridgeShellColor;
   cartridgeSnapshot?: StoreCartridgeSnapshot;

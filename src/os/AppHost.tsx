@@ -142,6 +142,10 @@ interface AppHostProps {
   onRemixStoreItem: (item: StoreCatalogItem) => void;
   onRefreshStoreCatalog: () => void;
   onTestLocalStoreItem: (item: StoreCatalogItem) => void;
+  onStoreItemPublished?: (item: StoreCatalogItem) => void;
+  onStoreItemDeleted?: (diskId: string) => void;
+  onPublishProjectToStore?: () => void;
+  storePublishRequestNonce?: number;
   onChangeTheme: (theme: CraftTheme) => void;
   onChangeWallpaper: (wp: WallpaperId) => void;
   onToggleGridSnap: () => void;
@@ -442,6 +446,7 @@ export function AppHost(props: AppHostProps) {
             onOpenStage={() => props.onOpenApp('craft-stage')}
             onOpenPaint={() => props.onOpenApp('craft-paint')}
             onOpenBlocks={() => props.onOpenApp('craft-blocks')}
+            onPublishToStore={props.onPublishProjectToStore}
             onNotify={props.onNotify}
           />
         );
@@ -539,8 +544,11 @@ export function AppHost(props: AppHostProps) {
             onOpenStage={() => props.onOpenApp('craft-stage')}
             onRefreshCatalog={props.onRefreshStoreCatalog}
             onTestLocalStoreItem={props.onTestLocalStoreItem}
+            onStoreItemPublished={props.onStoreItemPublished}
+            onStoreItemDeleted={props.onStoreItemDeleted}
             onAddAssetToProject={props.onUpsertAsset}
             onSaveAssetToLibrary={props.onSaveToLibraryFolder}
+            publishRequestNonce={props.storePublishRequestNonce}
             onNotify={props.onNotify}
           />
         );

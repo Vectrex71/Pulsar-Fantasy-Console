@@ -4,6 +4,7 @@ import {
   hydrateStoreItemSnapshot,
   type GitHubStoreFetchStatus,
 } from '../../lib/githubStore';
+import { fetchFirestoreStoreCatalog } from '../../lib/firestoreStore';
 import { pulsarIdbStore } from '../../lib/indexedDbStore';
 import {
   exportWorkspaceBackupZip,
@@ -307,38 +308,61 @@ export function useCloudDesktop({
     soundEngine.setEnabled(profile.soundEnabled);
   }, [profile.soundEnabled]);
 
-  // Load community catalog from Vectrex71/Pulsar-Store (raw.githubusercontent.com / jsDelivr)
+  // Load community catalog (cloud Firestore instant catalog + GitHub fallback mirror)
+  const mergeCommunityCatalogs = useCallback(
+    (githubItems: StoreCatalogItem[], cloudItems: StoreCatalogItem[]): StoreCatalogItem[] => {
+      const map = new Map<string, StoreCatalogItem>();
+      for (const item of githubItems) map.set(item.id, item);
+      for (const item of cloudItems) map.set(item.id, item);
+      return Array.from(map.values());
+    },
+    []
+  );
+
   const refreshStoreCatalog = useCallback(
     async (forceRefresh = false) => {
       setStoreCatalogStatus('loading');
-      const res = await fetchGitHubStoreCatalog({ forceRefresh });
-      setCommunityItems(res.items);
-      setStoreCatalogStatus(res.status);
+      const [githubRes, cloudItems] = await Promise.all([
+        fetchGitHubStoreCatalog({ forceRefresh }),
+        fetchFirestoreStoreCatalog(),
+      ]);
+      const merged = mergeCommunityCatalogs(githubRes.items, cloudItems);
+      setCommunityItems(merged);
       if (forceRefresh) {
-        if (res.status === 'ready') {
-          showToast(`GitHub Store refreshed (${res.items.length} disks).`);
-        } else if (res.status === 'empty') {
-          showToast('Pulsar-Store is connected (no disks in catalog.json yet).');
+        setLocalTestItems([]);
+      }
+      const nextStatus: GitHubStoreFetchStatus =
+        merged.length > 0 ? 'ready' : githubRes.status;
+      setStoreCatalogStatus(nextStatus);
+      if (forceRefresh) {
+        if (nextStatus === 'ready') {
+          showToast(`Store refreshed (${merged.length} ${merged.length === 1 ? 'item' : 'items'}).`);
+        } else if (nextStatus === 'empty') {
+          showToast('Store is connected (no items published yet).');
         } else {
-          showToast('GitHub Store temporarily unreachable (using curated catalog).');
+          showToast('Store temporarily unreachable.');
         }
       }
     },
-    [showToast]
+    [mergeCommunityCatalogs, showToast]
   );
 
   useEffect(() => {
     let active = true;
     setStoreCatalogStatus('loading');
-    void fetchGitHubStoreCatalog().then((res) => {
+    void Promise.all([
+      fetchGitHubStoreCatalog(),
+      fetchFirestoreStoreCatalog(),
+    ]).then(([githubRes, cloudItems]) => {
       if (!active) return;
-      setCommunityItems(res.items);
-      setStoreCatalogStatus(res.status);
+      const merged = mergeCommunityCatalogs(githubRes.items, cloudItems);
+      setCommunityItems(merged);
+      setStoreCatalogStatus(merged.length > 0 ? 'ready' : githubRes.status);
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [mergeCommunityCatalogs]);
 
   // Restore saved DH0: directory handle from IndexedDB on startup
   useEffect(() => {
@@ -788,6 +812,32 @@ export function useCloudDesktop({
     []
   );
 
+  const registerPublishedStoreItem = useCallback((item: StoreCatalogItem) => {
+    setCommunityItems((prev) => [item, ...prev.filter((x) => x.id !== item.id)]);
+    setLocalTestItems((prev) => prev.filter((x) => x.id !== item.id));
+    setStoreCatalogStatus('ready');
+  }, []);
+
+  const removePublishedStoreItem = useCallback((diskId: string) => {
+    setCommunityItems((prev) => prev.filter((x) => x.id !== diskId));
+    setLocalTestItems((prev) => prev.filter((x) => x.id !== diskId));
+    setProfile((prev) => {
+      const hadInstalled = prev.installedToolIds.includes(diskId);
+      const hadPinned = prev.pinnedDesktopIds.includes(diskId);
+      const hadInFolder = prev.folders.some((f) => f.itemIds.includes(diskId));
+      if (!hadInstalled && !hadPinned && !hadInFolder) return prev;
+      return {
+        ...prev,
+        installedToolIds: prev.installedToolIds.filter((id) => id !== diskId),
+        pinnedDesktopIds: prev.pinnedDesktopIds.filter((id) => id !== diskId),
+        folders: prev.folders.map((f) => ({
+          ...f,
+          itemIds: f.itemIds.filter((id) => id !== diskId),
+        })),
+      };
+    });
+  }, []);
+
   const desktopShortcuts: DesktopShortcut[] = useMemo(() => {
     const installedShortcuts: DesktopShortcut[] = profile.installedToolIds
       .map((id) => allStoreItems.find((item) => item.id === id))
@@ -840,12 +890,25 @@ export function useCloudDesktop({
 
   const installStoreTool = useCallback(
     async (item: StoreCatalogItem) => {
+      if (item.itemKind === 'asset') return;
       if (item.diskUrl && !item.cartridgeSnapshot) {
         void resolveStoreItemSnapshot(item);
       }
 
+      const alreadyInstalled = profileRef.current.installedToolIds.includes(item.id);
       setProfile((prev) => {
-        if (prev.installedToolIds.includes(item.id)) return prev;
+        if (prev.installedToolIds.includes(item.id)) {
+          if (item.cartridgeColor && prev.cartridgeColors?.[item.id] !== item.cartridgeColor) {
+            return {
+              ...prev,
+              cartridgeColors: {
+                ...(prev.cartridgeColors ?? {}),
+                [item.id]: item.cartridgeColor,
+              },
+            };
+          }
+          return prev;
+        }
         const idx = prev.installedToolIds.length;
         const desktopEl = document.querySelector<HTMLElement>('[data-craft-desktop="true"]');
         const vw = desktopEl ? desktopEl.clientWidth : typeof window !== 'undefined' ? window.innerWidth : 1440;
@@ -869,9 +932,6 @@ export function useCloudDesktop({
           ),
           shortcutPositions: {
             ...prev.shortcutPositions,
-            ...(item.cartridgeColor
-              ? {}
-              : {}),
             [item.id]: { x: colX, y: posY },
           },
           ...(item.cartridgeColor
@@ -885,8 +945,10 @@ export function useCloudDesktop({
         };
       });
 
-      soundEngine.playSfx('coin');
-      showToast(`Added "${item.shortcutLabel}" to your PULSAR Desktop.`);
+      if (!alreadyInstalled) {
+        soundEngine.playSfx('coin');
+        showToast(`Added "${item.shortcutLabel}" to your PULSAR Desktop.`);
+      }
     },
     [resolveStoreItemSnapshot, showToast]
   );
@@ -1896,6 +1958,8 @@ export function useCloudDesktop({
     refreshStoreCatalog,
     resolveStoreItemSnapshot,
     registerLocalTestStoreItem,
+    registerPublishedStoreItem,
+    removePublishedStoreItem,
     mountLocalDrive,
     reconnectLocalDrive,
     unmountLocalDrive,

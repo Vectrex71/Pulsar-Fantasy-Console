@@ -72,7 +72,8 @@ export default function CartridgeLauncherTool({
       <div className="neu-inset-sm flex items-start gap-4 p-4">
         <CraftCartridgeIcon
           iconKey={item.iconKey}
-          variant={resolveCartridgeVariant(item.id, false, item.category)}
+          variant={resolveCartridgeVariant(item.id, false, item.category, item.cartridgeColor)}
+          coverDataUrl={item.diskCoverUrl}
           size="lg"
         />
         <div className="min-w-0 flex-1 space-y-1.5">
@@ -140,15 +141,17 @@ export default function CartridgeLauncherTool({
           {loadingDisk ? <Loader2 size={12} className="animate-spin" /> : <Play size={12} />}
           <span>{loadingDisk ? 'Loading Disk...' : 'Load & Play on Stage'}</span>
         </button>
-        <button
-          type="button"
-          disabled={loadingDisk}
-          onClick={() => void handleLoad(true)}
-          className="neu-btn flex flex-1 items-center justify-center gap-1.5 py-2.5 text-xs font-semibold text-[var(--craft-accent)] cursor-pointer disabled:opacity-60"
-        >
-          <Paintbrush size={12} />
-          <span>Remix in Paint</span>
-        </button>
+        {item.category !== 'game' && (
+          <button
+            type="button"
+            disabled={loadingDisk}
+            onClick={() => void handleLoad(true)}
+            className="neu-btn flex flex-1 items-center justify-center gap-1.5 py-2.5 text-xs font-semibold text-[var(--craft-accent)] cursor-pointer disabled:opacity-60"
+          >
+            <Paintbrush size={12} />
+            <span>Remix in Paint</span>
+          </button>
+        )}
       </div>
     </div>
   );
