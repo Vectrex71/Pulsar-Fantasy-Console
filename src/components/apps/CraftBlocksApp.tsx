@@ -7,6 +7,7 @@ import {
   Copy,
   Flag,
   FolderPlus,
+  LayoutGrid,
   Link2,
   Pencil,
   Play,
@@ -1356,6 +1357,20 @@ export function CraftBlocksApp({
               className="flex h-6 w-6 items-center justify-center rounded-[6px] text-[var(--craft-text)] hover:bg-[var(--craft-accent-soft)] hover:text-[var(--craft-accent)] disabled:opacity-35 transition-colors cursor-pointer"
             >
               <Redo2 size={13} />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const ws = workspaceRef.current;
+                if (!ws) return;
+                ws.cleanUp();
+                onNotify?.('Blocks arranged neatly.');
+              }}
+              title="Clean Up Blocks (arrange stacks neatly)"
+              aria-label="Clean Up Blocks"
+              className="flex h-6 w-6 items-center justify-center rounded-[6px] text-[var(--craft-text)] hover:bg-[var(--craft-accent-soft)] hover:text-[var(--craft-accent)] transition-colors cursor-pointer"
+            >
+              <LayoutGrid size={12} />
             </button>
             <button
               type="button"

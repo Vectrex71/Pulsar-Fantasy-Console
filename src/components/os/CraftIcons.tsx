@@ -150,6 +150,19 @@ export function CraftAppIcon({ iconKey, size = 16, className = '' }: CraftIconPr
             <rect x="9" y="7" width="3" height="7" fill="#334155" />
           </g>
         );
+      case 'bbs':
+        return (
+          <g>
+            {/* Retro CRT Terminal Speech Bubble */}
+            <rect x="1" y="2" width="14" height="10" fill="#0F172A" />
+            <rect x="2" y="3" width="12" height="8" fill="#064E3B" />
+            <rect x="4" y="5" width="6" height="1" fill="#34D399" />
+            <rect x="4" y="7" width="8" height="1" fill="#34D399" />
+            <rect x="4" y="9" width="4" height="1" fill="#A7F3D0" />
+            <rect x="4" y="12" width="3" height="2" fill="#0F172A" />
+            <rect x="5" y="12" width="1" height="1" fill="#064E3B" />
+          </g>
+        );
       case 'prefs':
         return (
           <g>

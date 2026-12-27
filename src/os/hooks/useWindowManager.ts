@@ -22,6 +22,7 @@ const CORE_WINDOW_IDS = new Set<string>([
   'craft-hitbox',
   'craft-assets',
   'craft-store',
+  'craft-bbs',
   'desktop-prefs',
   'craft-blocks',
   'craft-sound',
@@ -146,6 +147,7 @@ export function buildDefaultWindows(
   const textSize = getCraftAppWindowPreset('craft-text', vw, vh);
   const monitorSize = getCraftAppWindowPreset('craft-monitor', vw, vh);
   const trashSize = getCraftAppWindowPreset('craft-trash', vw, vh);
+  const bbsSize = getCraftAppWindowPreset('craft-bbs', vw, vh);
   const storeSize = storeWindowSizeForMode(false, vw, vh);
 
   const stageX = Math.max(12, Math.min(126, vw - consoleSize.width - 12));
@@ -282,6 +284,21 @@ export function buildDefaultWindows(
       height: storeSize.height,
       minWidth: 560,
       minHeight: 420,
+      isOpen: false,
+      isMinimized: false,
+      isMaximized: false,
+      zIndex: 22,
+    },
+    {
+      id: 'craft-bbs',
+      title: 'PULSAR BBS',
+      windowMode: 'editor',
+      x: Math.max(OS_DESKTOP_EDGE_GAP, Math.round((vw - bbsSize.width) / 2) + 24),
+      y: Math.max(OS_DESKTOP_EDGE_GAP, Math.round((vh - bbsSize.height) / 2)),
+      width: bbsSize.width,
+      height: bbsSize.height,
+      minWidth: bbsSize.minWidth,
+      minHeight: bbsSize.minHeight,
       isOpen: false,
       isMinimized: false,
       isMaximized: false,

@@ -80,6 +80,8 @@ function getHybridPastelIdentity(
         return make('#C2CFC2');
       case 'craft-store':
         return make('#F4E49E');
+      case 'craft-bbs':
+        return make('#CDD3DA', '#9AA4B2');
       case 'desktop-prefs':
         return make('#D4DECF');
       default:
@@ -120,6 +122,8 @@ function getHybridPastelIdentity(
       return make(isCream ? '#CBD5E1' : '#B8C4D4');
     case 'craft-store':
       return make('#FDE68A');
+    case 'craft-bbs':
+      return make('#CDD3DA', '#9AA4B2');
     case 'desktop-prefs':
       return make(isCream ? '#E6DEC8' : '#D6CFC0');
     default:
@@ -295,6 +299,18 @@ export function getAppColorIdentity(appId: string, theme?: CraftTheme): AppColor
         titlebarBorder: 'rgba(156, 124, 52, 0.45)',
         isLightTitlebar: true,
         taskbarIndicator: '#E6C45A',
+        hasCustomIdentity: true,
+      };
+
+    // BBS — Cool Light Grey (unique unused titlebar color shared with inner modals)
+    case 'craft-bbs':
+      return {
+        strip: '#C2C8D0',
+        stripDivider: '#8D96A3',
+        titlebarGradient: 'linear-gradient(180deg, #CFD5DC 0%, #B2BAC4 100%)',
+        titlebarBorder: 'rgba(62, 70, 82, 0.45)',
+        isLightTitlebar: true,
+        taskbarIndicator: '#9AA4B2',
         hasCustomIdentity: true,
       };
 

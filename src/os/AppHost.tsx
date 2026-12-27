@@ -37,6 +37,7 @@ import {
   LazyCartridgeLauncherTool,
   LazyCopperLabTool,
   LazyCraftAssetsApp,
+  LazyCraftBbsApp,
   LazyCraftBlocksApp,
   LazyCraftHitboxApp,
   LazyCraftMapApp,
@@ -538,6 +539,16 @@ export function AppHost(props: AppHostProps) {
             onOpenStage={() => props.onOpenApp('craft-stage')}
             onRefreshCatalog={props.onRefreshStoreCatalog}
             onTestLocalStoreItem={props.onTestLocalStoreItem}
+            onAddAssetToProject={props.onUpsertAsset}
+            onSaveAssetToLibrary={props.onSaveToLibraryFolder}
+            onNotify={props.onNotify}
+          />
+        );
+      case 'craft-bbs':
+        return (
+          <LazyCraftBbsApp
+            theme={profile.theme}
+            projectAssets={cartridge.assets ?? []}
             onNotify={props.onNotify}
           />
         );
@@ -764,6 +775,7 @@ export function AppHost(props: AppHostProps) {
                 win.id === 'craft-project' ||
                 win.id === 'craft-system' ||
                 win.id === 'craft-store' ||
+                win.id === 'craft-bbs' ||
                 win.id === 'craft-paint' ||
                 win.id === 'craft-hitbox' ||
                 win.id === 'craft-sound' ||

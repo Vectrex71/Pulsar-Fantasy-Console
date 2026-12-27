@@ -90,6 +90,7 @@ const CRAFT_OS_APP_PRESETS: Record<string, OsWindowPreset> = {
   'craft-monitor': { width: 560, height: 396, minWidth: 560, minHeight: 396, maxMaximizeWidth: 560, maxMaximizeHeight: 396 },
   'desktop-prefs': { width: 700, height: 644, minWidth: 660, minHeight: 500, maxMaximizeWidth: 800, maxMaximizeHeight: 740 },
   'craft-trash': { width: 520, height: 380, minWidth: 420, minHeight: 300, maxMaximizeWidth: 920, maxMaximizeHeight: 620 },
+  'craft-bbs': { width: 780, height: 560, minWidth: 520, minHeight: 400, maxMaximizeWidth: 1180, maxMaximizeHeight: 820 },
 };
 
 export function getCraftAppWindowPreset(

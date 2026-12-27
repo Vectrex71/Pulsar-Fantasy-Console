@@ -33,6 +33,7 @@ export type CoreAppId =
   | 'craft-hitbox'
   | 'craft-assets'
   | 'craft-store'
+  | 'craft-bbs'
   | 'craft-blocks'
   | 'craft-sound'
   | 'craft-sfx'
@@ -529,6 +530,7 @@ export const CORE_PROTECTED_APP_IDS: ReadonlySet<string> = new Set<string>([
   'craft-hitbox',
   'craft-assets',
   'craft-store',
+  'craft-bbs',
   'craft-blocks',
   'craft-sound',
   'craft-sfx',
@@ -559,6 +561,7 @@ export const STANDARD_TOOL_IDS: CoreAppId[] = [
   'craft-text',
   'craft-monitor',
   'craft-store',
+  'craft-bbs',
 ];
 
 export const DEFAULT_PINNED_DESKTOP_IDS: string[] = [
@@ -572,13 +575,41 @@ export const DEFAULT_PINNED_DESKTOP_IDS: string[] = [
   'craft-sound',
 ];
 
+export type StoreItemCategory =
+  | 'game'
+  | 'tool'
+  | 'shader'
+  | 'sprite'
+  | 'tile'
+  | 'backdrop'
+  | 'music'
+  | 'sfx'
+  | 'code'
+  | 'font'
+  | 'audio';
+
+export interface StoreAssetMeta {
+  width?: number;
+  height?: number;
+  frameCount?: number;
+  layerCount?: number;
+  bpm?: number;
+  sfxKind?: string;
+  hasAnimStates?: boolean;
+  isMod?: boolean;
+}
+
 export interface StoreCatalogItem {
   id: string;
   title: string;
   shortcutLabel: string;
   authorName: string;
   description: string;
-  category: 'tool' | 'game' | 'shader' | 'audio';
+  category: StoreItemCategory;
+  itemKind?: 'cartridge' | 'asset';
+  assetKind?: ProjectAssetKind;
+  assetMeta?: StoreAssetMeta;
+  assetPayload?: ProjectAsset;
   iconKey: string;
   installs: number;
   rating?: number;
@@ -592,6 +623,8 @@ export interface StoreCatalogItem {
   version?: string;
   updatedAt?: string;
   diskUrl?: string;
+  coverDataUrl?: string;
+  ownerLogin?: string;
   cartridgeColor?: CartridgeShellColor;
   cartridgeSnapshot?: StoreCartridgeSnapshot;
 }
@@ -613,6 +646,7 @@ export const CORE_SHORTCUTS: DesktopShortcut[] = [
   { id: 'craft-text', label: 'Notes', subtitle: 'Project Text', iconKey: 'text' },
   { id: 'craft-monitor', label: 'Monitor', subtitle: 'FPS & Memory', iconKey: 'monitor' },
   { id: 'craft-store', label: 'Store', subtitle: 'Disk Hub', iconKey: 'store' },
+  { id: 'craft-bbs', label: 'BBS', subtitle: 'Forum & Chat', iconKey: 'bbs' },
   { id: 'desktop-prefs', label: 'Preferences', subtitle: 'OS Settings', iconKey: 'prefs' },
 ];
 

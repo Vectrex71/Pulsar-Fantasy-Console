@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Camera,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -9,11 +10,14 @@ import {
   Download,
   ExternalLink,
   Eye,
+  FolderPlus,
   Gamepad2,
   Github,
+  ImagePlus,
   Layers,
   LayoutGrid,
   Loader2,
+  MessageSquare,
   Paintbrush,
   Play,
   Plus,
@@ -30,19 +34,27 @@ import {
   GITHUB_STORE_REPO_URL,
   buildStoreSubmissionPackage,
   downloadStoreRepoStarterZip,
+  formatStoreAssetMetaSummary,
+  hydrateStoreItemSnapshot,
+  mapAssetKindToStoreCategory,
+  sanitizeCoverDataUrl,
   type GitHubStoreFetchStatus,
 } from '../../lib/githubStore';
+import { compositeBackdropToCanvas } from '../../lib/layerCodec';
+import type { AssetDraft } from '../../lib/libraryImport';
 import { mergeCartridgeWithLocalBlockly } from '../../os/cartridgeBlocklyMerge';
 import {
   CARTRIDGE_COLOR_OPTIONS,
   type CartridgeShellColor,
   type CraftCartridge,
+  type ProjectAsset,
   type StoreCatalogItem,
+  type StoreItemCategory,
 } from '../../types/craft';
 import { CraftCartridgeIcon, resolveCartridgeVariant } from '../os/CraftCartridgeIcon';
 
 type StoreTab = 'featured' | 'charts' | 'categories' | 'installed';
-type StoreCategoryFilter = 'all' | 'game' | 'tool' | 'shader' | 'audio';
+type StoreCategoryFilter = 'all' | StoreItemCategory;
 type SubmitModalTab = 'details' | 'preview' | 'json';
 
 interface CraftStoreAppProps {
@@ -58,6 +70,8 @@ interface CraftStoreAppProps {
   onOpenStage?: () => void;
   onRefreshCatalog?: () => void;
   onTestLocalStoreItem?: (item: StoreCatalogItem) => void;
+  onAddAssetToProject?: (draft: AssetDraft) => ProjectAsset | null;
+  onSaveAssetToLibrary?: (draft: AssetDraft) => void;
   onNotify?: (msg: string) => void;
 }
 
@@ -67,32 +81,147 @@ const CATEGORY_LABELS: Record<StoreCatalogItem['category'], string> = {
   game: 'Games',
   tool: 'Tools',
   shader: 'Shaders',
+  sprite: 'Sprites',
+  tile: 'Tiles',
+  backdrop: 'Backdrops',
+  music: 'Music',
+  sfx: 'SFX',
+  code: 'Code',
+  font: 'Fonts',
   audio: 'Audio',
+};
+
+const ASSET_KIND_LABELS: Record<ProjectAsset['kind'], string> = {
+  sprite: 'Sprite',
+  tile: 'Tile',
+  backdrop: 'Backdrop / Parallax',
+  music: 'Music',
+  sfx: 'Sound FX',
+  font: 'Bitmap Font',
+  code: 'Code (Blockly)',
+  text: 'Notes',
+  sample: 'Wave Sample',
 };
 
 const PRESET_TAGS = [
   '60 FPS',
   'EHB-64',
-  'Copper FX',
+  'Animated',
+  'Parallax',
+  'Tileset',
   'Chiptune',
-  'Open Source',
+  'MOD',
+  'SFX',
+  'Blockly',
+  'Copper FX',
   'Arcade',
   'Platformer',
-  'Puzzle',
   'Shooter',
-  'Demo',
-  'Tracker',
-  'Utility',
+  'Open Source',
 ] as const;
 
 const ICON_OPTIONS = [
   { id: 'arcade', label: 'Arcade Game' },
+  { id: 'sprite', label: 'Sprite / Character' },
+  { id: 'tile', label: 'Tile / Tileset' },
+  { id: 'backdrop', label: 'Backdrop / Parallax' },
   { id: 'copper', label: 'Copper / FX' },
-  { id: 'sound', label: 'Sound / Music' },
-  { id: 'palette', label: 'Palette / Art' },
+  { id: 'sound', label: 'Music / MOD' },
+  { id: 'sfx', label: 'Sound FX' },
+  { id: 'blocks', label: 'Code / Blocks' },
   { id: 'font', label: 'Fonts / Text' },
   { id: 'tool', label: 'System Tool' },
 ] as const;
+
+const PULSAR_ISSUES_URL = 'https://github.com/Vectrex71/Pulsar-Fantasy-Console/issues';
+
+function downscaleToCoverDataUrl(
+  source: HTMLCanvasElement | HTMLImageElement,
+  srcW: number,
+  srcH: number
+): string | undefined {
+  if (srcW <= 0 || srcH <= 0) return undefined;
+  const maxW = 320;
+  const maxH = 180;
+  const scale = Math.min(1, maxW / srcW, maxH / srcH);
+  const outW = Math.max(1, Math.round(srcW * scale));
+  const outH = Math.max(1, Math.round(srcH * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = outW;
+  canvas.height = outH;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return undefined;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(source, 0, 0, outW, outH);
+  const jpeg = canvas.toDataURL('image/jpeg', 0.78);
+  return sanitizeCoverDataUrl(jpeg);
+}
+
+function renderAssetCoverDataUrl(asset: ProjectAsset): string | undefined {
+  if (!asset.layers || asset.layers.length === 0) return undefined;
+  const w = Math.max(1, Math.min(640, asset.width ?? (asset.kind === 'backdrop' ? 320 : 16)));
+  const h = Math.max(1, Math.min(360, asset.height ?? (asset.kind === 'backdrop' ? 180 : 16)));
+  const src = compositeBackdropToCanvas({ width: w, height: h, layers: asset.layers });
+  if (!src) return undefined;
+  const targetW = asset.kind === 'backdrop' ? 320 : 128;
+  const targetH = asset.kind === 'backdrop' ? 180 : 128;
+  const scale = Math.max(1, Math.min(targetW / src.width, targetH / src.height));
+  const outW = Math.max(1, Math.min(320, Math.round(src.width * scale)));
+  const outH = Math.max(1, Math.min(180, Math.round(src.height * scale)));
+  const out = document.createElement('canvas');
+  out.width = outW;
+  out.height = outH;
+  const outCtx = out.getContext('2d');
+  if (!outCtx) return undefined;
+  outCtx.fillStyle = '#090D16';
+  outCtx.fillRect(0, 0, outW, outH);
+  outCtx.imageSmoothingEnabled = false;
+  outCtx.drawImage(src, 0, 0, outW, outH);
+  return sanitizeCoverDataUrl(out.toDataURL('image/png'));
+}
+
+function assetDefaultIcon(kind: ProjectAsset['kind']): string {
+  switch (kind) {
+    case 'sprite':
+      return 'sprite';
+    case 'tile':
+      return 'tile';
+    case 'backdrop':
+      return 'backdrop';
+    case 'music':
+      return 'sound';
+    case 'sfx':
+    case 'sample':
+      return 'sfx';
+    case 'code':
+      return 'blocks';
+    case 'font':
+    case 'text':
+      return 'font';
+    default:
+      return 'tool';
+  }
+}
+
+function assetDefaultTags(asset: ProjectAsset): string[] {
+  const tags: string[] = ['EHB-64'];
+  if (asset.kind === 'sprite') {
+    tags.push((asset.frames?.length ?? 0) > 1 || (asset.animStates?.length ?? 0) > 0 ? 'Animated' : 'Sprite');
+  } else if (asset.kind === 'tile') {
+    tags.push('Tileset');
+  } else if (asset.kind === 'backdrop') {
+    tags.push((asset.layers?.length ?? 0) > 1 ? 'Parallax' : 'Backdrop');
+  } else if (asset.kind === 'music') {
+    tags.push(asset.audioDataUrl ? 'MOD' : 'Chiptune');
+  } else if (asset.kind === 'sfx' || asset.kind === 'sample') {
+    tags.push('SFX');
+  } else if (asset.kind === 'code') {
+    tags.push('Blockly');
+  } else if (asset.kind === 'font') {
+    tags.push('Font');
+  }
+  return tags.slice(0, 4);
+}
 
 function loadUserRatings(): Record<string, number> {
   try {
@@ -305,6 +434,8 @@ export function CraftStoreApp({
   onOpenStage,
   onRefreshCatalog,
   onTestLocalStoreItem,
+  onAddAssetToProject,
+  onSaveAssetToLibrary,
   onNotify,
 }: CraftStoreAppProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -329,21 +460,27 @@ export function CraftStoreApp({
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [userRatings, setUserRatings] = useState<Record<string, number>>(() => loadUserRatings());
   const [storeNotice, setStoreNotice] = useState<string | null>(null);
+  const [busyImportId, setBusyImportId] = useState<string | null>(null);
 
-  // OpenPWA-Hub-style Submit a Disk modal state
+  // Publish modal state (supports Full Disk/Game AND Single Asset)
   const [submitModalOpen, setSubmitModalOpen] = useState(false);
   const [submitTab, setSubmitTab] = useState<SubmitModalTab>('details');
+  const [subMode, setSubMode] = useState<'cartridge' | 'asset'>('cartridge');
   const [subProjectId, setSubProjectId] = useState<string>(() => cartridge?.id ?? '');
+  const [subAssetId, setSubAssetId] = useState<string>('');
+  const [subId, setSubId] = useState('');
   const [subTitle, setSubTitle] = useState('');
-  const [subCategory, setSubCategory] = useState<'tool' | 'game' | 'shader' | 'audio'>('game');
+  const [subCategory, setSubCategory] = useState<StoreItemCategory>('game');
   const [subDescription, setSubDescription] = useState('');
   const [subAuthor, setSubAuthor] = useState('');
   const [subIconKey, setSubIconKey] = useState('arcade');
   const [subVersion, setSubVersion] = useState('1.0');
   const [subColor, setSubColor] = useState<CartridgeShellColor>('cobalt');
   const [subTags, setSubTags] = useState<string[]>(['60 FPS', 'EHB-64']);
+  const [subCoverDataUrl, setSubCoverDataUrl] = useState<string | undefined>(undefined);
   const [customTagDraft, setCustomTagDraft] = useState('');
   const [copiedJson, setCopiedJson] = useState(false);
+  const coverFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const availableProjects = useMemo(() => {
     const map = new Map<string, CraftCartridge>();
@@ -352,9 +489,27 @@ export function CraftStoreApp({
     return Array.from(map.values());
   }, [projects, cartridge]);
 
+  const applySelectedAssetDefaults = (asset: ProjectAsset | undefined) => {
+    if (!asset) return;
+    setSubAssetId(asset.id);
+    setSubId('');
+    setSubTitle(asset.name);
+    setSubCategory(mapAssetKindToStoreCategory(asset.kind));
+    setSubIconKey(assetDefaultIcon(asset.kind));
+    setSubTags(assetDefaultTags(asset));
+    setSubDescription(
+      `Reusable ${ASSET_KIND_LABELS[asset.kind]} created in PULSAR (${asset.kind === 'backdrop' && (asset.layers?.length ?? 0) > 1 ? `${asset.layers?.length} parallax layers` : asset.width && asset.height ? `${asset.width}×${asset.height}` : asset.kind}).`
+    );
+    const autoCover = renderAssetCoverDataUrl(asset);
+    setSubCoverDataUrl(autoCover);
+  };
+
   const openSubmitModal = () => {
     const activeSource = availableProjects.find((p) => p.id === (cartridge?.id ?? '')) ?? availableProjects[0];
+    setSubMode('cartridge');
     setSubProjectId(activeSource?.id ?? '');
+    setSubAssetId(activeSource?.assets?.[0]?.id ?? '');
+    setSubId('');
     setSubTitle(activeSource?.title || 'My PULSAR Disk');
     setSubCategory('game');
     setSubDescription(
@@ -366,6 +521,7 @@ export function CraftStoreApp({
     setSubVersion(activeSource?.projectConfig?.version?.trim() || '1.0');
     setSubColor(activeSource?.projectConfig?.cartridgeColor ?? 'cobalt');
     setSubTags(['60 FPS', 'EHB-64']);
+    setSubCoverDataUrl(undefined);
     setCustomTagDraft('');
     setCopiedJson(false);
     setSubmitTab('details');
@@ -389,23 +545,40 @@ export function CraftStoreApp({
     return raw ? mergeCartridgeWithLocalBlockly(raw) : undefined;
   }, [availableProjects, subProjectId, cartridge]);
 
+  const selectedSourceAssets = useMemo(
+    () => selectedSourceCartridge?.assets ?? [],
+    [selectedSourceCartridge]
+  );
+
+  const selectedSourceAsset = useMemo(
+    () => selectedSourceAssets.find((a) => a.id === subAssetId) ?? selectedSourceAssets[0],
+    [selectedSourceAssets, subAssetId]
+  );
+
   const submissionPackage = useMemo(() => {
     if (!submitModalOpen) return null;
+    const isAsset = subMode === 'asset' && Boolean(selectedSourceAsset);
     return buildStoreSubmissionPackage(
       {
-        title: subTitle || 'My PULSAR Disk',
+        id: subId.trim() || undefined,
+        submissionMode: isAsset ? 'asset' : 'cartridge',
+        sourceAsset: isAsset ? selectedSourceAsset : undefined,
+        title: subTitle || (isAsset ? selectedSourceAsset?.name || 'PULSAR Asset' : 'My PULSAR Disk'),
         category: subCategory,
-        description: subDescription || 'Community PULSAR Disk.',
+        description: subDescription || (isAsset ? 'Community PULSAR Asset.' : 'Community PULSAR Disk.'),
         authorName: subAuthor || 'PULSAR Creator',
         iconKey: subIconKey,
         tags: subTags,
         cartridgeColor: subColor,
         version: subVersion || '1.0',
+        coverDataUrl: subCoverDataUrl,
       },
       selectedSourceCartridge
     );
   }, [
     submitModalOpen,
+    subMode,
+    subId,
     subTitle,
     subCategory,
     subDescription,
@@ -414,7 +587,9 @@ export function CraftStoreApp({
     subTags,
     subColor,
     subVersion,
+    subCoverDataUrl,
     selectedSourceCartridge,
+    selectedSourceAsset,
   ]);
 
   const featuredSlides = useMemo(() => {
@@ -430,7 +605,20 @@ export function CraftStoreApp({
   );
 
   const categoryCounts = useMemo(() => {
-    const counts = { all: items.length, game: 0, tool: 0, shader: 0, audio: 0 };
+    const counts: Record<StoreCategoryFilter, number> = {
+      all: items.length,
+      game: 0,
+      tool: 0,
+      shader: 0,
+      sprite: 0,
+      tile: 0,
+      backdrop: 0,
+      music: 0,
+      sfx: 0,
+      code: 0,
+      font: 0,
+      audio: 0,
+    };
     for (const item of items) {
       if (item.category in counts) {
         counts[item.category] += 1;
@@ -532,14 +720,118 @@ export function CraftStoreApp({
   const handleTestLocally = () => {
     if (!submissionPackage) return;
     onTestLocalStoreItem?.(submissionPackage.metadataItem);
-    onInstallToDesktop(submissionPackage.metadataItem);
+    if (submissionPackage.itemKind !== 'asset') {
+      onInstallToDesktop(submissionPackage.metadataItem);
+    }
     setSubmitModalOpen(false);
     setSelectedItemId(submissionPackage.id);
-    setStoreNotice(`"${submissionPackage.metadataItem.title}" mounted locally in Store & on Desktop.`);
+    setStoreNotice(
+      submissionPackage.itemKind === 'asset'
+        ? `"${submissionPackage.metadataItem.title}" mounted locally in Store — click Add to Project or Save to Library.`
+        : `"${submissionPackage.metadataItem.title}" mounted locally in Store & on Desktop.`
+    );
     onNotify?.(`"${submissionPackage.metadataItem.title}" mounted for local testing.`);
   };
 
+  const handleImportAsset = async (item: StoreCatalogItem, target: 'project' | 'library') => {
+    setBusyImportId(item.id);
+    try {
+      const hydrated = item.assetPayload ? item : await hydrateStoreItemSnapshot(item);
+      const asset = hydrated.assetPayload;
+      if (!asset) {
+        onNotify?.(`Could not load "${item.title}" asset data yet.`);
+        return;
+      }
+      const { id: _oldId, updatedAtMs: _oldTs, ...draft } = asset;
+      if (target === 'library') {
+        if (!onSaveAssetToLibrary) {
+          onNotify?.('Library save is unavailable right now.');
+          return;
+        }
+        onSaveAssetToLibrary(draft);
+        onNotify?.(`Choose a folder to save "${item.title}" to Library.`);
+      } else {
+        if (!onAddAssetToProject) {
+          onNotify?.('Active project is unavailable right now.');
+          return;
+        }
+        const saved = onAddAssetToProject(draft);
+        if (saved) {
+          setStoreNotice(`Added "${saved.name}" to your active project's Assets.`);
+          onNotify?.(`Added "${saved.name}" to active project Assets.`);
+        }
+      }
+    } finally {
+      setBusyImportId(null);
+    }
+  };
+
+  const handleCaptureStageCover = () => {
+    const canvas = document.querySelector('canvas[data-craft-stage-canvas="true"]');
+    if (!(canvas instanceof HTMLCanvasElement)) {
+      onNotify?.('Open Stage first to capture a live screenshot.');
+      return;
+    }
+    try {
+      const dataUrl = downscaleToCoverDataUrl(canvas, canvas.width, canvas.height);
+      if (!dataUrl) {
+        onNotify?.('Could not capture Stage screenshot — try uploading an image.');
+        return;
+      }
+      setSubCoverDataUrl(dataUrl);
+      onNotify?.('Captured Stage screenshot as cover.');
+    } catch {
+      onNotify?.('Could not capture Stage screenshot — try uploading an image.');
+    }
+  };
+
+  const handleUploadCoverFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/i.test(file.type)) {
+      onNotify?.('Please select a PNG, JPEG, or WebP image.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const dataUrl = downscaleToCoverDataUrl(img, img.naturalWidth, img.naturalHeight);
+        if (!dataUrl) {
+          onNotify?.('Image is too large even after resizing — try a simpler screenshot.');
+          return;
+        }
+        setSubCoverDataUrl(dataUrl);
+        onNotify?.('Cover screenshot added.');
+      };
+      img.onerror = () => onNotify?.('Could not read the selected image.');
+      if (typeof reader.result === 'string') img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
   const renderActionButton = (item: StoreCatalogItem, compact = false) => {
+    if (item.itemKind === 'asset') {
+      const busy = busyImportId === item.id;
+      return (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={(e) => {
+            e.stopPropagation();
+            void handleImportAsset(item, 'project');
+          }}
+          className={`inline-flex items-center justify-center gap-1 rounded-lg bg-[var(--craft-accent)] font-semibold text-white hover:opacity-95 disabled:opacity-60 transition-opacity whitespace-nowrap shrink-0 cursor-pointer ${
+            compact ? 'px-2 py-1 text-[10px]' : 'px-3 py-1.5 text-[11px]'
+          }`}
+        >
+          {busy ? <Loader2 size={10} className="animate-spin" /> : <Plus size={10} />}
+          <span>{compact ? 'Add' : 'Add to Project'}</span>
+        </button>
+      );
+    }
+
     const installed = installedToolIds.includes(item.id);
     if (installed) {
       return (
@@ -576,35 +868,53 @@ export function CraftStoreApp({
   const renderAppTile = (item: StoreCatalogItem) => {
     const { score, count } = getEffectiveRating(item, userRatings[item.id]);
     const installed = installedToolIds.includes(item.id);
+    const metaSummary = item.itemKind === 'asset' ? formatStoreAssetMetaSummary(item) : '';
     return (
       <article
         key={item.id}
         onClick={() => setSelectedItemId(item.id)}
-        className="group flex items-center gap-2.5 rounded-xl border border-[var(--craft-divider)] bg-[var(--craft-surface)]/55 p-2.5 transition-colors hover:bg-[var(--craft-surface)] cursor-pointer"
+        className="group overflow-hidden rounded-xl border border-[var(--craft-divider)] bg-[var(--craft-surface)]/55 transition-colors hover:bg-[var(--craft-surface)] cursor-pointer"
       >
-        <CraftCartridgeIcon
-          iconKey={item.iconKey}
-          variant={resolveCartridgeVariant(item.id, false, item.category, item.cartridgeColor)}
-          size="md"
-        />
-        <div className="min-w-0 flex-1">
-          <h4 className="truncate text-xs font-bold text-[var(--craft-text)] group-hover:text-[var(--craft-accent)] transition-colors">
-            {item.title}
-          </h4>
-          <p className="truncate text-[10px] text-[var(--craft-text-muted)]">
-            {CATEGORY_LABELS[item.category]} · {item.authorName}
-          </p>
-          <div className="mt-1">
-            <StarRatingRow score={score} count={count} size={10} />
+        {item.coverDataUrl && (
+          <div className="aspect-[16/9] w-full overflow-hidden border-b border-[var(--craft-divider)] bg-[#090D16]">
+            <img
+              src={item.coverDataUrl}
+              alt={`${item.title} cover preview`}
+              className="pixelated h-full w-full object-contain"
+            />
           </div>
-          <div className="mt-1.5 flex items-center justify-between gap-2">
-            {renderActionButton(item, true)}
-            {installed && (
-              <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-[var(--craft-success)]">
-                <Check size={10} />
-                <span>Added</span>
-              </span>
+        )}
+        <div className="flex items-center gap-2.5 p-2.5">
+          <CraftCartridgeIcon
+            iconKey={item.iconKey}
+            variant={resolveCartridgeVariant(item.id, false, item.category, item.cartridgeColor)}
+            size="md"
+          />
+          <div className="min-w-0 flex-1">
+            <h4 className="truncate text-xs font-bold text-[var(--craft-text)] group-hover:text-[var(--craft-accent)] transition-colors">
+              {item.title}
+            </h4>
+            <p className="truncate text-[10px] text-[var(--craft-text-muted)]">
+              {CATEGORY_LABELS[item.category]} · {item.authorName}
+            </p>
+            {metaSummary ? (
+              <p className="mt-0.5 truncate font-mono-tech text-[9.5px] text-[var(--craft-accent)]">
+                {metaSummary}
+              </p>
+            ) : (
+              <div className="mt-1">
+                <StarRatingRow score={score} count={count} size={10} />
+              </div>
             )}
+            <div className="mt-1.5 flex items-center justify-between gap-2">
+              {renderActionButton(item, true)}
+              {installed && item.itemKind !== 'asset' && (
+                <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-[var(--craft-success)]">
+                  <Check size={10} />
+                  <span>Added</span>
+                </span>
+              )}
+            </div>
           </div>
         </div>
       </article>
@@ -687,11 +997,17 @@ export function CraftStoreApp({
         <div className="mt-2 flex flex-col gap-0.5">
           {(
             [
-              ['all', 'All Disks'],
+              ['all', 'All Items'],
               ['game', 'Games'],
               ['tool', 'Tools'],
               ['shader', 'Shaders'],
-              ['audio', 'Audio'],
+              ['sprite', 'Sprites'],
+              ['tile', 'Tiles'],
+              ['backdrop', 'Backdrops'],
+              ['music', 'Music'],
+              ['sfx', 'SFX'],
+              ['code', 'Code'],
+              ['font', 'Fonts'],
             ] as const
           ).map(([id, label]) => {
             const isSelected = activeTab === 'categories' && categoryFilter === id;
@@ -700,7 +1016,7 @@ export function CraftStoreApp({
                 key={id}
                 type="button"
                 onClick={() => handleSelectCategory(id)}
-                className={`flex items-center justify-between rounded-md px-1.5 py-1.5 text-left text-[11px] transition-colors cursor-pointer ${
+                className={`flex items-center justify-between rounded-md px-1.5 py-1 text-left text-[11px] transition-colors cursor-pointer ${
                   isSelected
                     ? 'bg-[var(--craft-accent)]/12 font-semibold text-[var(--craft-accent)]'
                     : 'text-[var(--craft-text-muted)] hover:bg-[var(--craft-surface)]/75 hover:text-[var(--craft-text)]'
@@ -736,6 +1052,15 @@ export function CraftStoreApp({
         <p className="text-[10px] leading-relaxed text-[var(--craft-text-muted)]">
           Zero-cost GitHub Actions Store — anyone can submit disks via GitHub Issue.
         </p>
+        <a
+          href={PULSAR_ISSUES_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 pt-1 text-[10px] font-semibold text-[var(--craft-accent)] hover:underline"
+        >
+          <MessageSquare size={10} />
+          <span>Feedback / Report Bug</span>
+        </a>
       </div>
     </aside>
   );
@@ -757,26 +1082,26 @@ export function CraftStoreApp({
   }[] = [
     {
       id: 'promo-games',
-      title: 'Arcade Games',
-      subtitle: '60 FPS Retro Classics',
+      title: 'Games & Tools',
+      subtitle: 'Playable 60 FPS Disks',
       category: 'game',
       gradient: 'linear-gradient(135deg, #8F1E30 0%, #C8374B 55%, #D97724 100%)',
       accent: '#FDE68A',
     },
     {
-      id: 'promo-shaders',
-      title: 'Copper & Shaders',
-      subtitle: 'Copper Raster FX',
-      category: 'shader',
-      gradient: 'linear-gradient(135deg, #3B1E75 0%, #6D3FD1 55%, #0B6AA2 100%)',
+      id: 'promo-art',
+      title: 'Sprites & Parallax',
+      subtitle: 'Animated, Tiles & BG',
+      category: 'sprite',
+      gradient: 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 55%, #0891B2 100%)',
       accent: '#BAE6FD',
     },
     {
-      id: 'promo-tools',
-      title: 'Tools & Audio',
-      subtitle: 'Palettes & Chiptunes',
-      category: 'tool',
-      gradient: 'linear-gradient(135deg, #0E4D5C 0%, #1B8AA0 58%, #19946B 100%)',
+      id: 'promo-audio-code',
+      title: 'Music, SFX & Code',
+      subtitle: 'MOD, Tracks & Blocks',
+      category: 'music',
+      gradient: 'linear-gradient(135deg, #0E4D5C 0%, #19946B 58%, #6D3FD1 100%)',
       accent: '#A7F3D0',
     },
   ];
@@ -863,7 +1188,7 @@ export function CraftStoreApp({
             className="flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--craft-accent)] px-2.5 text-[11px] font-semibold text-white hover:brightness-110 transition-all cursor-pointer whitespace-nowrap"
           >
             <Plus size={12} />
-            <span>Submit a Disk</span>
+            <span>Publish</span>
           </button>
         </div>
       </div>
@@ -896,6 +1221,15 @@ export function CraftStoreApp({
             </button>
 
             <div className="rounded-xl border border-[var(--craft-divider)] bg-[var(--craft-surface)]/70 p-4">
+              {selectedItem.coverDataUrl && (
+                <div className="mb-3.5 overflow-hidden rounded-lg border border-[var(--craft-divider)] bg-[#090D16]">
+                  <img
+                    src={selectedItem.coverDataUrl}
+                    alt={`${selectedItem.title} screenshot`}
+                    className="pixelated aspect-[16/9] max-h-[240px] w-full object-contain"
+                  />
+                </div>
+              )}
               <div className="flex flex-wrap items-start gap-4">
                 <CraftCartridgeIcon
                   iconKey={selectedItem.iconKey}
@@ -921,8 +1255,20 @@ export function CraftStoreApp({
                         {selectedItem.version ? ` · v${selectedItem.version}` : ''}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      {onRemixItem &&
+                    <div className="flex flex-wrap items-center gap-2">
+                      {selectedItem.itemKind === 'asset' && onSaveAssetToLibrary && (
+                        <button
+                          type="button"
+                          disabled={busyImportId === selectedItem.id}
+                          onClick={() => void handleImportAsset(selectedItem, 'library')}
+                          className="neu-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-[var(--craft-accent)] whitespace-nowrap cursor-pointer disabled:opacity-60"
+                        >
+                          <FolderPlus size={12} />
+                          <span>Save to Library</span>
+                        </button>
+                      )}
+                      {selectedItem.itemKind !== 'asset' &&
+                        onRemixItem &&
                         selectedItem.id !== 'tool-palette-mixer' &&
                         selectedItem.id !== 'tool-copper-lab' && (
                           <button
@@ -944,6 +1290,11 @@ export function CraftStoreApp({
                       count={getEffectiveRating(selectedItem, userRatings[selectedItem.id]).count}
                       size={13}
                     />
+                    {selectedItem.itemKind === 'asset' && formatStoreAssetMetaSummary(selectedItem) && (
+                      <span className="font-mono-tech text-[10px] font-semibold text-[var(--craft-accent)]">
+                        {formatStoreAssetMetaSummary(selectedItem)}
+                      </span>
+                    )}
                     {selectedItem.tags && selectedItem.tags.length > 0 && (
                       <span className="font-mono-tech text-[10px] text-[var(--craft-text-muted)]">
                         {selectedItem.tags.join(' · ')}
@@ -1199,14 +1550,20 @@ export function CraftStoreApp({
                 <h3 className="text-sm font-bold text-[var(--craft-text)]">
                   {categoryFilter === 'all' ? 'All Disks' : CATEGORY_LABELS[categoryFilter]}
                 </h3>
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1">
                   {(
                     [
                       ['all', 'All'],
                       ['game', 'Games'],
                       ['tool', 'Tools'],
                       ['shader', 'Shaders'],
-                      ['audio', 'Audio'],
+                      ['sprite', 'Sprites'],
+                      ['tile', 'Tiles'],
+                      ['backdrop', 'Backdrops'],
+                      ['music', 'Music'],
+                      ['sfx', 'SFX'],
+                      ['code', 'Code'],
+                      ['font', 'Fonts'],
                     ] as const
                   ).map(([id, label]) => (
                     <button
@@ -1225,7 +1582,7 @@ export function CraftStoreApp({
 
               {filteredItems.length === 0 ? (
                 <div className="neu-inset-sm p-8 text-center text-xs text-[var(--craft-text-muted)]">
-                  No disks in this category yet.
+                  No items in this category yet.
                 </div>
               ) : (
                 <div className={`grid gap-2.5 ${isZoomed ? 'grid-cols-3' : 'grid-cols-2'}`}>
@@ -1246,7 +1603,7 @@ export function CraftStoreApp({
                   PULSAR Store is Empty
                 </h2>
                 <p className="mx-auto max-w-sm text-[11px] leading-relaxed text-[var(--craft-text-muted)]">
-                  Create your own sprites in Paint, wire game logic in Blocks, and submit your first disk via GitHub Issue.
+                  Share complete games and tools — or publish animated sprites, parallax backdrops, tiles, music, SFX, fonts, and Blockly code modules.
                 </p>
               </div>
               <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
@@ -1256,7 +1613,7 @@ export function CraftStoreApp({
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--craft-accent)] px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-95 cursor-pointer"
                 >
                   <Upload size={12} />
-                  <span>Submit a Disk</span>
+                  <span>Publish Disk or Asset</span>
                 </button>
                 {onOpenStage && (
                   <button
@@ -1610,17 +1967,93 @@ export function CraftStoreApp({
             <div className="craft-scroll min-h-0 flex-1 overflow-y-auto px-5 py-4">
               {submitTab === 'details' && (
                 <div className="space-y-3.5">
+                  {/* Submission Mode Toggle: Full Disk vs Single Asset */}
+                  <div className="neu-inset-sm grid grid-cols-2 gap-1 p-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSubMode('cartridge');
+                        setSubCategory('game');
+                        if (selectedSourceCartridge) {
+                          setSubTitle(selectedSourceCartridge.title);
+                          setSubDescription(
+                            selectedSourceCartridge.projectConfig?.description?.trim() ||
+                              'PULSAR community game or tool built in EHB-64.'
+                          );
+                        }
+                        setSubIconKey('arcade');
+                      }}
+                      className={`rounded-md px-3 py-1.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                        subMode === 'cartridge'
+                          ? 'bg-[var(--craft-accent)] text-white shadow-xs'
+                          : 'text-[var(--craft-text-muted)] hover:text-[var(--craft-text)]'
+                      }`}
+                    >
+                      Full Disk / Game
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSubMode('asset');
+                        applySelectedAssetDefaults(selectedSourceAsset);
+                      }}
+                      className={`rounded-md px-3 py-1.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                        subMode === 'asset'
+                          ? 'bg-[var(--craft-accent)] text-white shadow-xs'
+                          : 'text-[var(--craft-text-muted)] hover:text-[var(--craft-text)]'
+                      }`}
+                    >
+                      Single Asset ({selectedSourceAssets.length})
+                    </button>
+                  </div>
+
+                  {subMode === 'asset' && (
+                    <label className="block space-y-1">
+                      <span className="text-[11px] font-semibold text-[var(--craft-text)]">
+                        Asset to Publish *
+                      </span>
+                      {selectedSourceAssets.length === 0 ? (
+                        <div className="neu-inset-sm px-3 py-2 text-[11px] text-[var(--craft-text-muted)]">
+                          No assets in this project yet — create a sprite, tile, backdrop, sound, music track, or code snippet first.
+                        </div>
+                      ) : (
+                        <select
+                          value={selectedSourceAsset?.id ?? ''}
+                          onChange={(e) => {
+                            const found = selectedSourceAssets.find((a) => a.id === e.target.value);
+                            applySelectedAssetDefaults(found);
+                          }}
+                          className="neu-inset-sm w-full px-3 py-2 text-xs text-[var(--craft-text)] outline-none"
+                        >
+                          {selectedSourceAssets.map((a) => {
+                            const bits = [ASSET_KIND_LABELS[a.kind]];
+                            if (a.width && a.height) bits.push(`${a.width}×${a.height}`);
+                            if ((a.frames?.length ?? 0) > 1) bits.push(`${a.frames?.length}f`);
+                            if ((a.layers?.length ?? 0) > 1) bits.push(`${a.layers?.length}L`);
+                            if (a.bpm) bits.push(`${a.bpm} BPM`);
+                            if (a.audioDataUrl && a.kind === 'music') bits.push('MOD');
+                            return (
+                              <option key={a.id} value={a.id}>
+                                {a.name} ({bits.join(' · ')})
+                              </option>
+                            );
+                          })}
+                        </select>
+                      )}
+                    </label>
+                  )}
+
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_180px]">
                     <label className="block space-y-1">
                       <span className="text-[11px] font-semibold text-[var(--craft-text)]">
-                        Disk Name *
+                        {subMode === 'asset' ? 'Asset Name *' : 'Disk Name *'}
                       </span>
                       <input
                         type="text"
                         maxLength={64}
                         value={subTitle}
                         onChange={(e) => setSubTitle(e.target.value)}
-                        placeholder="e.g. Neon Breakout 64"
+                        placeholder={subMode === 'asset' ? 'e.g. Mecha Hero Walk Cycle' : 'e.g. Neon Breakout 64'}
                         className="neu-inset-sm w-full px-3 py-2 text-xs text-[var(--craft-text)] outline-none"
                       />
                     </label>
@@ -1631,24 +2064,46 @@ export function CraftStoreApp({
                       <select
                         value={subCategory}
                         onChange={(e) => {
-                          const cat = e.target.value as 'tool' | 'game' | 'shader' | 'audio';
+                          const cat = e.target.value as StoreItemCategory;
                           setSubCategory(cat);
                           setSubIconKey(
                             cat === 'game'
                               ? 'arcade'
                               : cat === 'shader'
                                 ? 'copper'
-                                : cat === 'audio'
+                                : cat === 'music' || cat === 'audio'
                                   ? 'sound'
-                                  : 'tool'
+                                  : cat === 'sfx'
+                                    ? 'sfx'
+                                    : cat === 'sprite'
+                                      ? 'sprite'
+                                      : cat === 'tile'
+                                        ? 'tile'
+                                        : cat === 'backdrop'
+                                          ? 'backdrop'
+                                          : cat === 'code'
+                                            ? 'blocks'
+                                            : cat === 'font'
+                                              ? 'font'
+                                              : 'tool'
                           );
                         }}
                         className="neu-inset-sm w-full px-3 py-2 text-xs text-[var(--craft-text)] outline-none"
                       >
-                        <option value="game">Games</option>
-                        <option value="tool">Tools</option>
-                        <option value="shader">Shaders</option>
-                        <option value="audio">Audio</option>
+                        <optgroup label="Full Disks">
+                          <option value="game">Games</option>
+                          <option value="tool">Tools</option>
+                          <option value="shader">Shaders</option>
+                        </optgroup>
+                        <optgroup label="Assets">
+                          <option value="sprite">Sprites</option>
+                          <option value="tile">Tiles</option>
+                          <option value="backdrop">Backdrops / Parallax</option>
+                          <option value="music">Music</option>
+                          <option value="sfx">Sound FX</option>
+                          <option value="code">Code (Blockly)</option>
+                          <option value="font">Fonts</option>
+                        </optgroup>
                       </select>
                     </label>
                   </div>
@@ -1772,6 +2227,76 @@ export function CraftStoreApp({
                     </label>
                   </div>
 
+                  {/* Stable Disk ID + Cover Screenshot */}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr]">
+                    <label className="block space-y-1">
+                      <span className="text-[11px] font-semibold text-[var(--craft-text)]">
+                        Disk ID <span className="font-normal text-[var(--craft-text-muted)]">(for updates)</span>
+                      </span>
+                      <input
+                        type="text"
+                        maxLength={48}
+                        value={subId}
+                        onChange={(e) => setSubId(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ''))}
+                        placeholder={submissionPackage.slug}
+                        className="neu-inset-sm w-full px-3 py-2 font-mono-tech text-xs text-[var(--craft-text)] outline-none"
+                      />
+                      <span className="block text-[9.5px] text-[var(--craft-text-muted)]">
+                        Keep the same ID to publish updates (e.g. v1.0 → v1.1).
+                      </span>
+                    </label>
+
+                    <div className="space-y-1">
+                      <span className="block text-[11px] font-semibold text-[var(--craft-text)]">
+                        Cover Screenshot <span className="font-normal text-[var(--craft-text-muted)]">(optional)</span>
+                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={handleCaptureStageCover}
+                          className="neu-btn inline-flex items-center gap-1 px-2.5 py-1.5 text-[10.5px] font-semibold cursor-pointer whitespace-nowrap"
+                        >
+                          <Camera size={11} />
+                          <span>Capture Stage</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => coverFileInputRef.current?.click()}
+                          className="neu-btn inline-flex items-center gap-1 px-2.5 py-1.5 text-[10.5px] font-semibold cursor-pointer whitespace-nowrap"
+                        >
+                          <ImagePlus size={11} />
+                          <span>Upload Image</span>
+                        </button>
+                        {subCoverDataUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setSubCoverDataUrl(undefined)}
+                            className="neu-btn px-2 py-1.5 text-[10.5px] font-semibold text-[var(--craft-danger)] cursor-pointer"
+                            title="Remove cover screenshot"
+                          >
+                            Clear
+                          </button>
+                        )}
+                        <input
+                          ref={coverFileInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          onChange={handleUploadCoverFile}
+                          className="hidden"
+                        />
+                      </div>
+                      {subCoverDataUrl && (
+                        <div className="mt-1.5 overflow-hidden rounded-lg border border-[var(--craft-divider)] bg-[#090D16] w-32 aspect-[16/9]">
+                          <img
+                            src={subCoverDataUrl}
+                            alt="Selected cover preview"
+                            className="pixelated h-full w-full object-cover"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
                   {/* Tags & Features */}
                   <div className="space-y-2">
                     <span className="block text-[11px] font-semibold text-[var(--craft-text)]">
@@ -1834,27 +2359,62 @@ export function CraftStoreApp({
                     </div>
                   </div>
 
-                  {/* URL-Length / Large Snapshot Hint */}
-                  <div className="neu-inset-sm px-3 py-2 text-[10.5px] text-[var(--craft-text-muted)]">
-                    {submissionPackage.embedsFullJsonInUrl ? (
-                      <span>
-                        Full disk payload fits directly in the GitHub Issue URL (<span className="font-mono-tech tabular-nums">{submissionPackage.compactJson.length} bytes</span>) — one click is all you need!
-                      </span>
-                    ) : (
-                      <span>
-                        Large cartridge (<span className="font-mono-tech tabular-nums">{submissionPackage.compactJson.length} bytes</span>): Click <strong className="text-[var(--craft-text)]">Download .json</strong> below and drag <span className="font-mono-tech">{submissionPackage.filename}</span> into the GitHub Issue description box.
-                      </span>
-                    )}
-                  </div>
+                  {/* Payload Size Meter & Large Snapshot Steps */}
+                  {(() => {
+                    const kb = (submissionPackage.compactJson.length / 1024).toFixed(1);
+                    return (
+                      <div className="neu-inset-sm space-y-1.5 px-3 py-2.5 text-[10.5px] text-[var(--craft-text-muted)]">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold text-[var(--craft-text)]">
+                            {submissionPackage.embedsFullJsonInUrl
+                              ? '1-Click GitHub Issue ready'
+                              : 'Large cartridge — file attachment required'}
+                          </span>
+                          <span className="font-mono-tech tabular-nums text-[10px]">
+                            {kb} KB · {submissionPackage.filename}
+                          </span>
+                        </div>
+                        {submissionPackage.embedsFullJsonInUrl ? (
+                          <p>
+                            Full disk payload fits directly inside the GitHub Issue URL. Click{' '}
+                            <strong className="text-[var(--craft-text)]">Submit via GitHub Issue</strong> below and submit.
+                          </p>
+                        ) : (
+                          <ol className="list-decimal pl-4 space-y-0.5">
+                            <li>
+                              Click <strong className="text-[var(--craft-text)]">Download .json</strong> to save{' '}
+                              <span className="font-mono-tech">{submissionPackage.filename}</span>.
+                            </li>
+                            <li>
+                              Click <strong className="text-[var(--craft-text)]">Submit via GitHub Issue</strong> to open the pre-filled issue.
+                            </li>
+                            <li>
+                              Drag &amp; drop <span className="font-mono-tech">{submissionPackage.filename}</span> into the issue description box and post it.
+                            </li>
+                          </ol>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
 
               {submitTab === 'preview' && (
                 <div className="space-y-4">
                   <p className="text-[11px] text-[var(--craft-text-muted)]">
-                    Preview of how your disk will appear in the PULSAR Store once auto-published:
+                    Preview of how your disk will appear in the PULSAR Store once published:
                   </p>
-                  <div className="rounded-xl border border-[var(--craft-divider)] bg-[var(--craft-surface)]/75 p-4">
+                  <div className="overflow-hidden rounded-xl border border-[var(--craft-divider)] bg-[var(--craft-surface)]/75">
+                    {submissionPackage.metadataItem.coverDataUrl && (
+                      <div className="aspect-[16/9] max-h-[200px] w-full overflow-hidden border-b border-[var(--craft-divider)] bg-[#090D16]">
+                        <img
+                          src={submissionPackage.metadataItem.coverDataUrl}
+                          alt="Disk cover preview"
+                          className="pixelated h-full w-full object-contain"
+                        />
+                      </div>
+                    )}
+                    <div className="p-4">
                     <div className="flex items-start gap-4">
                       <CraftCartridgeIcon
                         iconKey={submissionPackage.metadataItem.iconKey}
@@ -1885,6 +2445,20 @@ export function CraftStoreApp({
                       </div>
                     </div>
 
+                    {submissionPackage.metadataItem.itemKind === 'asset' && (
+                      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--craft-divider)] pt-2.5 font-mono-tech text-[10px] text-[var(--craft-text-muted)]">
+                        <Layers size={12} className="text-[var(--craft-accent)]" />
+                        <span>
+                          {submissionPackage.metadataItem.assetKind
+                            ? ASSET_KIND_LABELS[submissionPackage.metadataItem.assetKind]
+                            : 'Asset'}
+                        </span>
+                        {formatStoreAssetMetaSummary(submissionPackage.metadataItem) && (
+                          <span>· {formatStoreAssetMetaSummary(submissionPackage.metadataItem)}</span>
+                        )}
+                        <span>· {submissionPackage.filename}</span>
+                      </div>
+                    )}
                     {submissionPackage.metadataItem.cartridgeSnapshot && (
                       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--craft-divider)] pt-2.5 font-mono-tech text-[10px] text-[var(--craft-text-muted)]">
                         <Layers size={12} className="text-[var(--craft-accent)]" />
@@ -1901,6 +2475,7 @@ export function CraftStoreApp({
                         <span>· {submissionPackage.filename}</span>
                       </div>
                     )}
+                    </div>
                   </div>
                 </div>
               )}

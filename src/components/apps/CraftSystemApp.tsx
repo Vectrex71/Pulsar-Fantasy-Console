@@ -372,11 +372,23 @@ export function CraftSystemApp({
         subtitle:
           item.category === 'game'
             ? 'Game Disk'
-            : item.category === 'audio'
-              ? 'Audio Disk'
-              : item.category === 'shader'
-                ? 'Shader Disk'
-                : 'Tool Disk',
+            : item.category === 'audio' || item.category === 'music'
+              ? 'Music Track'
+              : item.category === 'sfx'
+                ? 'Sound FX'
+                : item.category === 'sprite'
+                  ? 'Sprite Asset'
+                  : item.category === 'tile'
+                    ? 'Tile Asset'
+                    : item.category === 'backdrop'
+                      ? 'Backdrop / Parallax'
+                      : item.category === 'code'
+                        ? 'Code Snippet'
+                        : item.category === 'font'
+                          ? 'Bitmap Font'
+                          : item.category === 'shader'
+                            ? 'Shader Disk'
+                            : 'Tool Disk',
         iconKey: item.iconKey,
         isStoreTool: true,
       });

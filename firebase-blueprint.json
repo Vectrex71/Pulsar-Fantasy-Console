@@ -1,0 +1,282 @@
+{
+  "entities": {
+    "BbsAdmin": {
+      "title": "BbsAdmin",
+      "description": "SysOp/moderator marker document keyed by Firebase Auth UID (managed via Firebase Console only).",
+      "type": "object",
+      "properties": {
+        "note": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional internal note for the moderator."
+        }
+      }
+    },
+    "BbsProfile": {
+      "title": "BbsProfile",
+      "description": "Public PULSAR BBS member profile with zero PII (no email/phone/address stored).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 28,
+          "description": "Public retro BBS handle."
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 180,
+          "description": "Short public member bio."
+        },
+        "avatarDataUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 8192,
+          "pattern": "^(|data:image/png;base64,[A-Za-z0-9+/=]+)$",
+          "description": "Optional 32x32 pixel PNG avatar encoded as a compact data URL."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["uid", "nickname", "bio", "avatarDataUrl", "createdAt", "updatedAt"]
+    },
+    "BbsThread": {
+      "title": "BbsThread",
+      "description": "Public BBS discussion thread inside PULSAR.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Thread document ID."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["news", "help", "show", "assets", "bugs"],
+          "description": "BBS board category."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100,
+          "description": "Thread headline."
+        },
+        "body": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 4000,
+          "description": "Plain-text opening message."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Author Firebase Auth UID."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 28,
+          "description": "Author handle snapshot."
+        },
+        "authorAvatar": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 8192,
+          "pattern": "^(|data:image/png;base64,[A-Za-z0-9+/=]+)$",
+          "description": "Author 32x32 PNG avatar snapshot."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "SysOp pinned flag."
+        },
+        "locked": {
+          "type": "boolean",
+          "description": "SysOp locked flag preventing new replies."
+        },
+        "replyCount": {
+          "type": "integer",
+          "description": "Total reply count maintained atomically with reply creation."
+        },
+        "lastReplyId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$",
+          "description": "ID of the most recent reply for atomic cross-document verification."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last edit timestamp."
+        },
+        "lastActivityAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of thread creation or latest reply."
+        }
+      },
+      "required": [
+        "id",
+        "category",
+        "title",
+        "body",
+        "authorUid",
+        "authorName",
+        "authorAvatar",
+        "pinned",
+        "locked",
+        "replyCount",
+        "lastReplyId",
+        "createdAt",
+        "updatedAt",
+        "lastActivityAt"
+      ]
+    },
+    "BbsReply": {
+      "title": "BbsReply",
+      "description": "Reply post inside a BBS thread subcollection.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Reply document ID."
+        },
+        "threadId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent thread ID."
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Plain-text reply message."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Author Firebase Auth UID."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 28,
+          "description": "Author handle snapshot."
+        },
+        "authorAvatar": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 8192,
+          "pattern": "^(|data:image/png;base64,[A-Za-z0-9+/=]+)$",
+          "description": "Author 32x32 PNG avatar snapshot."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["id", "threadId", "body", "authorUid", "authorName", "authorAvatar", "createdAt"]
+    },
+    "BbsShoutMessage": {
+      "title": "BbsShoutMessage",
+      "description": "Compact live Shoutbox message inside PULSAR BBS.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Shoutbox message document ID."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Short plain-text chat message."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Author Firebase Auth UID."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 28,
+          "description": "Author handle snapshot."
+        },
+        "authorAvatar": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 8192,
+          "pattern": "^(|data:image/png;base64,[A-Za-z0-9+/=]+)$",
+          "description": "Author 32x32 PNG avatar snapshot."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["id", "text", "authorUid", "authorName", "authorAvatar", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/bbs_admins/{adminId}": {
+      "schema": { "$ref": "#/entities/BbsAdmin" },
+      "description": "SysOp/moderator allowlist managed in Firebase Console."
+    },
+    "/bbs_profiles/{uid}": {
+      "schema": { "$ref": "#/entities/BbsProfile" },
+      "description": "Public zero-PII member profiles (handle, short bio, 32x32 PNG avatar)."
+    },
+    "/bbs_threads/{threadId}": {
+      "schema": { "$ref": "#/entities/BbsThread" },
+      "description": "Public BBS discussion threads readable by all, writable by verified signed-in users."
+    },
+    "/bbs_threads/{threadId}/replies/{replyId}": {
+      "schema": { "$ref": "#/entities/BbsReply" },
+      "description": "Replies subcollection under each BBS thread."
+    },
+    "/bbs_shoutbox/{msgId}": {
+      "schema": { "$ref": "#/entities/BbsShoutMessage" },
+      "description": "Live text-only Shoutbox messages (last 50 loaded in client)."
+    }
+  }
+}

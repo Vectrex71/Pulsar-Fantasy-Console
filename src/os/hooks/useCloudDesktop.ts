@@ -768,9 +768,10 @@ export function useCloudDesktop({
 
   const resolveStoreItemSnapshot = useCallback(
     async (item: StoreCatalogItem): Promise<StoreCatalogItem> => {
-      if (item.cartridgeSnapshot) return item;
+      if (item.itemKind === 'asset' && item.assetPayload) return item;
+      if (item.itemKind !== 'asset' && item.cartridgeSnapshot) return item;
       const hydrated = await hydrateStoreItemSnapshot(item);
-      if (hydrated.cartridgeSnapshot) {
+      if (hydrated.cartridgeSnapshot || hydrated.assetPayload) {
         setCommunityItems((prev) =>
           prev.map((entry) => (entry.id === hydrated.id ? hydrated : entry))
         );
@@ -790,7 +791,7 @@ export function useCloudDesktop({
   const desktopShortcuts: DesktopShortcut[] = useMemo(() => {
     const installedShortcuts: DesktopShortcut[] = profile.installedToolIds
       .map((id) => allStoreItems.find((item) => item.id === id))
-      .filter((item): item is StoreCatalogItem => Boolean(item))
+      .filter((item): item is StoreCatalogItem => Boolean(item) && item?.itemKind !== 'asset')
       .map((item) => ({
         id: item.id,
         label: item.shortcutLabel,

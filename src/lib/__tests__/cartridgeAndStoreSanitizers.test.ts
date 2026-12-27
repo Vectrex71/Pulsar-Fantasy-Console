@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   GITHUB_STORE_REPO_URL,
+  MAX_COVER_DATA_URL_LEN,
+  STORE_TEMPLATE_PUBLISH_YML,
   buildStoreSubmissionPackage,
+  formatStoreAssetMetaSummary,
+  sanitizeCoverDataUrl,
   sanitizeGitHubCatalogEntries,
 } from '../githubStore';
 import { sanitizeProjectAssets, serializeProjectAssetsForBundle } from '../projectAssets';
@@ -164,10 +168,33 @@ describe('Local cartridge sanitizers & GitHub Store submission packaging', () =>
       base
     );
 
-    expect(pkg.filename).toMatch(/^star-hopper-.*\.pulsar\.json$/);
+    expect(pkg.id).toBe('star-hopper');
+    expect(pkg.filename).toBe('star-hopper.pulsar.json');
     expect(pkg.issueUrl.startsWith(`${GITHUB_STORE_REPO_URL}/issues/new`)).toBe(true);
     expect(pkg.embedsFullJsonInUrl).toBe(true);
     expect(pkg.fullDiskPayload.cartridgeSnapshot?.title).toBe('Star Hopper');
+
+    // Explicit ID keeps v1.0 -> v1.1 updates targeting the same disk entry
+    const updated = buildStoreSubmissionPackage(
+      {
+        id: pkg.id,
+        title: 'Star Hopper DX',
+        category: 'game',
+        description: 'Updated release',
+        authorName: 'Vectrex71',
+        iconKey: 'game',
+        tags: ['Arcade'],
+        version: '1.1',
+        coverDataUrl: 'data:image/png;base64,iVBORw0KGgo=',
+      },
+      base
+    );
+    expect(updated.id).toBe('star-hopper');
+    expect(updated.fullDiskPayload.coverDataUrl).toBe('data:image/png;base64,iVBORw0KGgo=');
+
+    expect(sanitizeCoverDataUrl('data:image/svg+xml;base64,PHN2Zz4=')).toBeUndefined();
+    expect(sanitizeCoverDataUrl('https://evil.example/a.png')).toBeUndefined();
+    expect(sanitizeCoverDataUrl('data:image/png;base64,' + 'A'.repeat(MAX_COVER_DATA_URL_LEN))).toBeUndefined();
 
     const catalog = sanitizeGitHubCatalogEntries({
       version: 1,
@@ -176,6 +203,8 @@ describe('Local cartridge sanitizers & GitHub Store submission packaging', () =>
           id: pkg.id,
           title: pkg.fullDiskPayload.title,
           authorName: pkg.fullDiskPayload.authorName,
+          ownerLogin: 'Vectrex71',
+          coverDataUrl: updated.fullDiskPayload.coverDataUrl,
           description: pkg.fullDiskPayload.description,
           category: 'game',
           iconKey: 'game',
@@ -185,7 +214,104 @@ describe('Local cartridge sanitizers & GitHub Store submission packaging', () =>
       ],
     });
     expect(catalog.length).toBe(1);
+    expect(catalog[0].ownerLogin).toBe('Vectrex71');
+    expect(catalog[0].coverDataUrl).toBe('data:image/png;base64,iVBORw0KGgo=');
     expect(catalog[0].diskUrl).toContain('raw.githubusercontent.com/Vectrex71/Pulsar-Store/main/disks/');
+
+    // Hardened GitHub Action checks: env bindings, ownership check, manual gate, no direct output interpolation in JS/commit
+    expect(STORE_TEMPLATE_PUBLISH_YML).toContain('process.env.PUBLISHED_ID');
+    expect(STORE_TEMPLATE_PUBLISH_YML).toContain('REQUIRE_MANUAL_APPROVAL');
+    expect(STORE_TEMPLATE_PUBLISH_YML).toContain('ownerLogin');
+    expect(STORE_TEMPLATE_PUBLISH_YML).toContain('needs-review');
+    expect(STORE_TEMPLATE_PUBLISH_YML).toContain('pulsar-store-asset-v1');
+    expect(STORE_TEMPLATE_PUBLISH_YML).toContain('asset-submission');
+    expect(STORE_TEMPLATE_PUBLISH_YML).not.toMatch(/const id = '\$\{\{ steps\.publish-disk\.outputs/);
+    expect(STORE_TEMPLATE_PUBLISH_YML).not.toMatch(/git commit -m "[^"]*\$\{\{ steps\.publish-disk\.outputs/);
+  });
+
+  it('packages and sanitizes single Store assets (animated sprites, parallax backdrops, music, SFX, code)', () => {
+    const animatedSprite: ProjectAsset = {
+      id: 'ast-hero-run',
+      kind: 'sprite',
+      name: 'Cyber Runner',
+      width: 16,
+      height: 16,
+      layers: [{ id: 'l1', name: 'Idle', visible: true, pixelsRle: '6:256' }],
+      frames: [
+        [{ id: 'l1', name: 'F1', visible: true, pixelsRle: '6:256' }],
+        [{ id: 'l1', name: 'F2', visible: true, pixelsRle: '7:256' }],
+      ],
+      animStates: [{ id: 'run', name: 'Run', startFrame: 0, endFrame: 1, fps: 10, loop: true }],
+      updatedAtMs: 1700000000000,
+    };
+
+    const pkg = buildStoreSubmissionPackage({
+      submissionMode: 'asset',
+      sourceAsset: animatedSprite,
+      title: 'Cyber Runner',
+      category: 'sprite',
+      description: 'Animated 2-frame hero sprite',
+      authorName: 'Vectrex71',
+      iconKey: 'sprite',
+      tags: ['Animated', 'EHB-64'],
+    });
+
+    expect(pkg.itemKind).toBe('asset');
+    expect(pkg.filename).toBe('cyber-runner.asset.json');
+    expect(pkg.issueTitle).toBe('[Asset] Cyber Runner');
+    expect(pkg.fullDiskPayload.schema).toBe('pulsar-store-asset-v1');
+    expect(pkg.fullDiskPayload.assetKind).toBe('sprite');
+    expect(pkg.metadataItem.assetMeta?.frameCount).toBe(2);
+    expect(pkg.metadataItem.assetMeta?.hasAnimStates).toBe(true);
+    expect(formatStoreAssetMetaSummary(pkg.metadataItem)).toContain('16×16');
+    expect(formatStoreAssetMetaSummary(pkg.metadataItem)).toContain('2 frames');
+    expect(formatStoreAssetMetaSummary(pkg.metadataItem)).toContain('Animated');
+
+    const catalog = sanitizeGitHubCatalogEntries({
+      version: 1,
+      disks: [
+        {
+          id: pkg.id,
+          title: pkg.fullDiskPayload.title,
+          authorName: pkg.fullDiskPayload.authorName,
+          description: pkg.fullDiskPayload.description,
+          category: 'sprite',
+          itemKind: 'asset',
+          assetKind: 'sprite',
+          assetMeta: pkg.metadataItem.assetMeta,
+          iconKey: 'sprite',
+          diskUrl: `disks/${pkg.filename}`,
+        },
+        {
+          id: 'skyline-parallax',
+          title: 'Skyline Parallax',
+          authorName: 'Vectrex71',
+          description: '3-layer night city parallax',
+          category: 'backdrop',
+          itemKind: 'asset',
+          assetKind: 'backdrop',
+          assetMeta: { width: 320, height: 180, layerCount: 3 },
+          iconKey: 'backdrop',
+          diskUrl: 'disks/skyline-parallax.asset.json',
+        },
+        {
+          id: 'controls-module',
+          title: 'Controls Module',
+          authorName: 'Vectrex71',
+          description: 'Reusable platformer controls',
+          category: 'code',
+          itemKind: 'asset',
+          assetKind: 'code',
+          iconKey: 'blocks',
+          diskUrl: 'disks/controls-module.asset.json',
+        },
+      ],
+    });
+
+    expect(catalog.map((c) => c.category)).toEqual(['sprite', 'backdrop', 'code']);
+    expect(catalog.every((c) => c.itemKind === 'asset')).toBe(true);
+    expect(formatStoreAssetMetaSummary(catalog[1])).toContain('3 layers');
+    expect(formatStoreAssetMetaSummary(catalog[2])).toContain('Blockly Snippet');
   });
 
   it('produces a valid playable 320x180 Lo-Res Pixel Runner starter demo snapshot that compiles cleanly', () => {

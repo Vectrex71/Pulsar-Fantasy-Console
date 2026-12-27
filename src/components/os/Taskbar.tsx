@@ -381,7 +381,10 @@ export function Taskbar({
                       {
                         label: 'Community',
                         items: shortcuts.filter(
-                          (sc) => sc.id === 'craft-store' || sc.isStoreTool
+                          (sc) =>
+                            sc.id === 'craft-store' ||
+                            sc.id === 'craft-bbs' ||
+                            sc.isStoreTool
                         ),
                       },
                     ] as const

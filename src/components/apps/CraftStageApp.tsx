@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Bug,
+  Gamepad2,
   Grid2x2,
   Paintbrush,
   Pause,
@@ -8,6 +9,7 @@ import {
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
+import { TouchControlsOverlay } from './stage/TouchControlsOverlay';
 import { getEhbColor } from '../../lib/ehbPalette';
 import { spriteAnchorToWorldOffset } from '../../lib/hitboxUtils';
 import { compositeBackdropToCanvas } from '../../lib/layerCodec';
@@ -196,6 +198,10 @@ export function CraftStageApp({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [dragAssetActive, setDragAssetActive] = useState(false);
   const [stageEmpty, setStageEmpty] = useState(true);
+  const [showTouchControls, setShowTouchControls] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+    return window.matchMedia('(pointer: coarse)').matches;
+  });
   const [showDebugger, setShowDebugger] = useState(false);
   const showDebuggerRef = useRef(false);
   showDebuggerRef.current = showDebugger;
@@ -4146,6 +4152,7 @@ export function CraftStageApp({
           >
             <canvas
               ref={canvasRef}
+              data-craft-stage-canvas="true"
               tabIndex={0}
               width={stageWidth}
               height={stageHeight}
@@ -4170,22 +4177,41 @@ export function CraftStageApp({
           </div>
         )}
 
-        {showDevChrome && (
+        {(showDevChrome || (isPlaying && !stageEmpty)) && (
           <div className="pointer-events-auto absolute top-2 right-2 z-20 flex flex-col items-end gap-1">
-            <button
-              type="button"
-              onClick={() => setShowDebugger((v) => !v)}
-              title="Toggle live Hitbox, Muzzle, Trigger & Actor Debugger"
-              className={`flex h-6 items-center gap-1 rounded-[4px] border px-1.5 font-pixel text-[8px] font-bold shadow cursor-pointer ${
-                showDebugger
-                  ? 'border-cyan-400 bg-cyan-700/90 text-white'
-                  : 'border-white/25 bg-[#090D16]/75 text-white/80 hover:border-cyan-400/70'
-              }`}
-            >
-              <Bug size={10} />
-              <span>DBG</span>
-            </button>
-            {showDebugger && (
+            <div className="flex items-center gap-1">
+              {!stageEmpty && (
+                <button
+                  type="button"
+                  onClick={() => setShowTouchControls((v) => !v)}
+                  title={showTouchControls ? 'Hide Touch Controls' : 'Show Touch Controls'}
+                  aria-label="Toggle Touch Controls"
+                  className={`flex h-6 w-6 items-center justify-center rounded-[4px] border shadow cursor-pointer ${
+                    showTouchControls
+                      ? 'border-cyan-400 bg-cyan-700/90 text-white'
+                      : 'border-white/25 bg-[#090D16]/75 text-white/80 hover:border-cyan-400/70'
+                  }`}
+                >
+                  <Gamepad2 size={11} />
+                </button>
+              )}
+              {showDevChrome && (
+                <button
+                  type="button"
+                  onClick={() => setShowDebugger((v) => !v)}
+                  title="Toggle live Hitbox, Muzzle, Trigger & Actor Debugger"
+                  className={`flex h-6 items-center gap-1 rounded-[4px] border px-1.5 font-pixel text-[8px] font-bold shadow cursor-pointer ${
+                    showDebugger
+                      ? 'border-cyan-400 bg-cyan-700/90 text-white'
+                      : 'border-white/25 bg-[#090D16]/75 text-white/80 hover:border-cyan-400/70'
+                  }`}
+                >
+                  <Bug size={10} />
+                  <span>DBG</span>
+                </button>
+              )}
+            </div>
+            {showDevChrome && showDebugger && (
               <div className="w-[208px] max-h-[260px] overflow-y-auto rounded-[5px] border border-cyan-500/45 bg-[#090D16]/92 p-1.5 font-mono-tech text-[9px] text-slate-200 shadow-xl">
                 <div className="mb-1 flex justify-between border-b border-white/10 pb-0.5 text-[8px] text-cyan-300">
                   <span>CAM {debugSnapshot.camX},{debugSnapshot.camY}</span>
@@ -4284,6 +4310,8 @@ export function CraftStageApp({
           </div>
         )}
 
+        <TouchControlsOverlay visible={showTouchControls && isPlaying && !stageEmpty} />
+
         {stageEmpty && !dragAssetActive && (
           <div className="absolute inset-0 z-10 flex items-center justify-center p-4">
             <div className="neu-window flex max-w-md flex-col items-center gap-2.5 px-4 py-3.5 text-center">
@@ -4350,8 +4378,6 @@ export function CraftStageApp({
             mode="cartridge"
             title={cartridge.title}
             subtitle={`${stageWidth}×${stageHeight} · 60HZ · EHB-64`}
-            spritePixels={cartridge.spritePixels}
-            spriteSize={cartridge.spriteSize}
             onDone={() => setCartridgeBootKey(null)}
           />
         )}

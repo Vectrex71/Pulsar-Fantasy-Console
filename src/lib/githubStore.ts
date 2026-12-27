@@ -1,10 +1,14 @@
 import { buildBinaryZipBlob } from '../os/pulsarZip';
+import { sanitizeProjectAsset } from './projectAssets';
 import { buildStoreCartridgeSnapshot, getDefaultStageConfig, sanitizeFullStoreSnapshot } from './storageAdapter';
 import { clampUtf8Bytes } from './utf8Bytes';
 import {
   VALID_CARTRIDGE_COLORS,
   type CartridgeShellColor,
   type CraftCartridge,
+  type ProjectAsset,
+  type ProjectAssetKind,
+  type StoreAssetMeta,
   type StoreCartridgeSnapshot,
   type StoreCatalogItem,
 } from '../types/craft';
@@ -28,6 +32,8 @@ export interface GitHubStoreCatalogResult {
 
 export interface StoreSubmissionFormInput {
   id?: string;
+  submissionMode?: 'cartridge' | 'asset';
+  sourceAsset?: ProjectAsset;
   title: string;
   category: StoreCatalogItem['category'];
   description: string;
@@ -36,15 +42,21 @@ export interface StoreSubmissionFormInput {
   tags: string[];
   cartridgeColor?: CartridgeShellColor;
   version?: string;
+  coverDataUrl?: string;
 }
 
 export interface StoreSubmissionPackage {
   id: string;
   slug: string;
   filename: string;
+  itemKind: 'cartridge' | 'asset';
   metadataItem: StoreCatalogItem;
   fullDiskPayload: {
-    schema: 'pulsar-store-disk-v1';
+    schema: 'pulsar-store-disk-v1' | 'pulsar-store-asset-v1';
+    itemKind?: 'cartridge' | 'asset';
+    assetKind?: ProjectAssetKind;
+    assetMeta?: StoreAssetMeta;
+    assetPayload?: ProjectAsset;
     id: string;
     title: string;
     shortcutLabel: string;
@@ -55,6 +67,7 @@ export interface StoreSubmissionPackage {
     tags: string[];
     version: string;
     updatedAt: string;
+    coverDataUrl?: string;
     cartridgeColor?: CartridgeShellColor;
     cartridgeSnapshot?: StoreCartridgeSnapshot;
   };
@@ -66,8 +79,100 @@ export interface StoreSubmissionPackage {
   embedsFullJsonInUrl: boolean;
 }
 
-const VALID_CATEGORIES = new Set<StoreCatalogItem['category']>(['tool', 'game', 'shader', 'audio']);
+const VALID_CATEGORIES = new Set<StoreCatalogItem['category']>([
+  'tool',
+  'game',
+  'shader',
+  'audio',
+  'sprite',
+  'tile',
+  'backdrop',
+  'music',
+  'sfx',
+  'code',
+  'font',
+]);
+const VALID_ASSET_KINDS_SET = new Set<ProjectAssetKind>([
+  'sprite',
+  'tile',
+  'backdrop',
+  'sfx',
+  'music',
+  'font',
+  'code',
+  'text',
+  'sample',
+]);
 const MAX_GITHUB_ISSUE_URL_LEN = 7400;
+
+export function mapAssetKindToStoreCategory(kind: ProjectAssetKind): StoreCatalogItem['category'] {
+  switch (kind) {
+    case 'sprite':
+      return 'sprite';
+    case 'tile':
+      return 'tile';
+    case 'backdrop':
+      return 'backdrop';
+    case 'music':
+      return 'music';
+    case 'sfx':
+    case 'sample':
+      return 'sfx';
+    case 'font':
+      return 'font';
+    case 'code':
+    case 'text':
+      return 'code';
+    default:
+      return 'tool';
+  }
+}
+
+export function extractStoreAssetMeta(asset: ProjectAsset): StoreAssetMeta {
+  const frameCount =
+    asset.frames && asset.frames.length > 0 ? asset.frames.length : asset.kind === 'sprite' ? 1 : undefined;
+  const layerCount = asset.layers && asset.layers.length > 0 ? asset.layers.length : undefined;
+  return {
+    ...(typeof asset.width === 'number' ? { width: asset.width } : {}),
+    ...(typeof asset.height === 'number' ? { height: asset.height } : {}),
+    ...(typeof frameCount === 'number' ? { frameCount } : {}),
+    ...(typeof layerCount === 'number' ? { layerCount } : {}),
+    ...(typeof asset.bpm === 'number' ? { bpm: asset.bpm } : {}),
+    ...(asset.sfxKind ? { sfxKind: asset.sfxKind } : {}),
+    ...(asset.animStates && asset.animStates.length > 0 ? { hasAnimStates: true } : {}),
+    ...(asset.audioDataUrl && asset.kind === 'music' ? { isMod: true } : {}),
+  };
+}
+
+export function formatStoreAssetMetaSummary(item: Pick<StoreCatalogItem, 'assetKind' | 'assetMeta'>): string {
+  const meta = item.assetMeta;
+  const parts: string[] = [];
+  if (meta?.width && meta?.height) parts.push(`${meta.width}×${meta.height}`);
+  if (meta?.frameCount && meta.frameCount > 1) parts.push(`${meta.frameCount} frames`);
+  if (meta?.hasAnimStates) parts.push('Animated');
+  if (meta?.layerCount && meta.layerCount > 1) parts.push(`${meta.layerCount} layers`);
+  if (meta?.bpm) parts.push(`${meta.bpm} BPM`);
+  if (meta?.isMod) parts.push('MOD');
+  if (meta?.sfxKind && item.assetKind === 'sfx') parts.push(meta.sfxKind);
+  if (item.assetKind === 'code' && parts.length === 0) parts.push('Blockly Snippet');
+  if (item.assetKind === 'font' && parts.length === 0) parts.push('Bitmap Font');
+  return parts.join(' · ');
+}
+export const MAX_COVER_DATA_URL_LEN = 100_000;
+const SAFE_COVER_DATA_URL_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+
+export function sanitizeCoverDataUrl(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > MAX_COVER_DATA_URL_LEN) return undefined;
+  return SAFE_COVER_DATA_URL_RE.test(trimmed) ? trimmed : undefined;
+}
+
+function sanitizeOwnerLogin(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  return /^[a-zA-Z0-9-]{1,39}$/.test(trimmed) ? trimmed : undefined;
+}
 
 function sanitizeSlug(raw: string): string {
   const cleaned = raw
@@ -160,9 +265,43 @@ export function sanitizeGitHubCatalogEntries(rawJson: unknown): StoreCatalogItem
         ? (obj.cartridgeColor as CartridgeShellColor)
         : undefined;
 
-    const inlineSnapshot = obj.cartridgeSnapshot
-      ? sanitizeFullStoreSnapshot(obj.cartridgeSnapshot, defaultStage)
+    const coverDataUrl = sanitizeCoverDataUrl(obj.coverDataUrl);
+    const ownerLogin = sanitizeOwnerLogin(obj.ownerLogin);
+    const itemKind: StoreCatalogItem['itemKind'] = obj.itemKind === 'asset' ? 'asset' : 'cartridge';
+    const rawAssetKind = typeof obj.assetKind === 'string' ? obj.assetKind.toLowerCase() : '';
+    const assetKind = VALID_ASSET_KINDS_SET.has(rawAssetKind as ProjectAssetKind)
+      ? (rawAssetKind as ProjectAssetKind)
       : undefined;
+    const rawMeta =
+      obj.assetMeta && typeof obj.assetMeta === 'object' ? (obj.assetMeta as Record<string, unknown>) : null;
+    const assetMeta: StoreAssetMeta | undefined = rawMeta
+      ? {
+          ...(typeof rawMeta.width === 'number' && Number.isFinite(rawMeta.width)
+            ? { width: Math.max(1, Math.min(1024, Math.trunc(rawMeta.width))) }
+            : {}),
+          ...(typeof rawMeta.height === 'number' && Number.isFinite(rawMeta.height)
+            ? { height: Math.max(1, Math.min(1024, Math.trunc(rawMeta.height))) }
+            : {}),
+          ...(typeof rawMeta.frameCount === 'number' && Number.isFinite(rawMeta.frameCount)
+            ? { frameCount: Math.max(1, Math.min(128, Math.trunc(rawMeta.frameCount))) }
+            : {}),
+          ...(typeof rawMeta.layerCount === 'number' && Number.isFinite(rawMeta.layerCount)
+            ? { layerCount: Math.max(1, Math.min(64, Math.trunc(rawMeta.layerCount))) }
+            : {}),
+          ...(typeof rawMeta.bpm === 'number' && Number.isFinite(rawMeta.bpm)
+            ? { bpm: Math.max(40, Math.min(300, Math.trunc(rawMeta.bpm))) }
+            : {}),
+          ...(typeof rawMeta.sfxKind === 'string' ? { sfxKind: rawMeta.sfxKind.trim().slice(0, 24) } : {}),
+          ...(rawMeta.hasAnimStates === true ? { hasAnimStates: true } : {}),
+          ...(rawMeta.isMod === true ? { isMod: true } : {}),
+        }
+      : undefined;
+
+    const inlineAsset = obj.assetPayload ? sanitizeProjectAsset(obj.assetPayload) ?? undefined : undefined;
+    const inlineSnapshot =
+      itemKind === 'cartridge' && obj.cartridgeSnapshot
+        ? sanitizeFullStoreSnapshot(obj.cartridgeSnapshot, defaultStage)
+        : undefined;
 
     out.push({
       id,
@@ -171,14 +310,20 @@ export function sanitizeGitHubCatalogEntries(rawJson: unknown): StoreCatalogItem
       authorName,
       description,
       category,
+      ...(itemKind === 'asset' ? { itemKind: 'asset' } : {}),
+      ...(assetKind ? { assetKind } : {}),
+      ...(assetMeta && Object.keys(assetMeta).length > 0 ? { assetMeta } : {}),
       iconKey,
       installs: typeof obj.installs === 'number' && Number.isFinite(obj.installs) ? Math.max(0, Math.trunc(obj.installs)) : 0,
       isCommunity: true,
       tags,
       version: typeof obj.version === 'string' ? obj.version.trim().slice(0, 20) : undefined,
       updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt.trim().slice(0, 32) : undefined,
+      ...(coverDataUrl ? { coverDataUrl } : {}),
+      ...(ownerLogin ? { ownerLogin } : {}),
       cartridgeColor,
       diskUrl: normalizeRemoteDiskUrl(obj.diskUrl, id),
+      ...(inlineAsset ? { assetPayload: inlineAsset } : {}),
       ...(inlineSnapshot ? { cartridgeSnapshot: inlineSnapshot } : {}),
     });
   }
@@ -229,7 +374,8 @@ export async function fetchGitHubStoreCatalog(options?: {
 export async function hydrateStoreItemSnapshot(
   item: StoreCatalogItem
 ): Promise<StoreCatalogItem> {
-  if (item.cartridgeSnapshot) return item;
+  if (item.itemKind === 'asset' && item.assetPayload) return item;
+  if (item.itemKind !== 'asset' && item.cartridgeSnapshot) return item;
   if (!item.diskUrl) return item;
 
   const candidateUrls = [item.diskUrl];
@@ -249,6 +395,19 @@ export async function hydrateStoreItemSnapshot(
       const res = await fetch(url);
       if (!res.ok) continue;
       const json = (await res.json()) as Record<string, unknown>;
+      if (item.itemKind === 'asset' || json?.schema === 'pulsar-store-asset-v1' || json?.assetPayload) {
+        const asset = sanitizeProjectAsset(json?.assetPayload ?? json);
+        if (asset) {
+          return {
+            ...item,
+            itemKind: 'asset',
+            assetKind: asset.kind,
+            assetMeta: item.assetMeta ?? extractStoreAssetMeta(asset),
+            assetPayload: asset,
+          };
+        }
+        continue;
+      }
       const rawSnap =
         json && typeof json === 'object' && json.cartridgeSnapshot
           ? json.cartridgeSnapshot
@@ -274,9 +433,10 @@ export function buildStoreSubmissionPackage(
 ): StoreSubmissionPackage {
   const cleanTitle = clampUtf8Bytes(input.title.trim(), 64) || 'Untitled Disk';
   const slug = sanitizeSlug(cleanTitle);
-  const id = input.id && /^[a-z0-9_-]{3,48}$/i.test(input.id)
-    ? input.id
-    : `${slug}-${Date.now().toString(36).slice(-4)}`;
+  const rawId = input.id?.trim() ?? '';
+  const id = rawId && /^[a-z0-9_-]{3,48}$/i.test(rawId)
+    ? rawId.toLowerCase()
+    : slug;
   const authorName = clampUtf8Bytes(input.authorName.trim(), 64) || 'PULSAR Creator';
   const description =
     clampUtf8Bytes(input.description.trim(), 280) || 'PULSAR Community Disk';
@@ -287,8 +447,13 @@ export function buildStoreSubmissionPackage(
   ).slice(0, 8);
   const cartridgeColor =
     input.cartridgeColor ?? sourceCartridge?.projectConfig?.cartridgeColor;
+  const coverDataUrl = sanitizeCoverDataUrl(input.coverDataUrl);
 
-  const cartridgeSnapshot = sourceCartridge
+  const isAssetMode = input.submissionMode === 'asset' && Boolean(input.sourceAsset);
+  const sanitizedAsset = isAssetMode ? sanitizeProjectAsset(input.sourceAsset) ?? undefined : undefined;
+  const assetMeta = sanitizedAsset ? extractStoreAssetMeta(sanitizedAsset) : undefined;
+
+  const cartridgeSnapshot = !isAssetMode && sourceCartridge
     ? buildStoreCartridgeSnapshot(sourceCartridge, cleanTitle)
     : undefined;
 
@@ -319,44 +484,53 @@ export function buildStoreSubmissionPackage(
     };
   }
 
-  const fullDiskPayload = {
-    schema: 'pulsar-store-disk-v1' as const,
+  const itemKind: 'cartridge' | 'asset' = sanitizedAsset ? 'asset' : 'cartridge';
+
+  const fullDiskPayload: StoreSubmissionPackage['fullDiskPayload'] = {
+    schema: sanitizedAsset ? 'pulsar-store-asset-v1' : 'pulsar-store-disk-v1',
+    itemKind,
+    ...(sanitizedAsset ? { assetKind: sanitizedAsset.kind } : {}),
+    ...(assetMeta ? { assetMeta } : {}),
     id,
     title: cleanTitle,
     shortcutLabel: cleanTitle.slice(0, 12),
     authorName,
     description,
     category: input.category,
-    iconKey: input.iconKey || 'game',
+    iconKey: input.iconKey || (sanitizedAsset ? sanitizedAsset.kind : 'game'),
     tags,
     version,
     updatedAt,
+    ...(coverDataUrl ? { coverDataUrl } : {}),
     ...(cartridgeColor ? { cartridgeColor } : {}),
+    ...(sanitizedAsset ? { assetPayload: sanitizedAsset } : {}),
     ...(cartridgeSnapshot ? { cartridgeSnapshot } : {}),
   };
 
   const prettyJson = JSON.stringify(fullDiskPayload, null, 2);
   const compactJson = JSON.stringify(fullDiskPayload);
-  const filename = `${id}.pulsar.json`;
-  const issueTitle = `[Disk] ${cleanTitle}`;
+  const filename = sanitizedAsset ? `${id}.asset.json` : `${id}.pulsar.json`;
+  const issueTitle = sanitizedAsset ? `[Asset] ${cleanTitle}` : `[Disk] ${cleanTitle}`;
+  const issueLabels = sanitizedAsset ? 'disk-submission,asset-submission' : 'disk-submission';
 
   const fullIssueBody = [
-    `### PULSAR Disk Submission`,
+    sanitizedAsset ? `### PULSAR Asset Submission` : `### PULSAR Disk Submission`,
     ``,
-    `- **Disk Name:** ${cleanTitle}`,
+    `- **Name:** ${cleanTitle}`,
+    `- **Type:** ${sanitizedAsset ? `Asset (${sanitizedAsset.kind})` : 'Full Disk / Game'}`,
     `- **Category:** ${input.category}`,
     `- **Author:** ${authorName}`,
     `- **Version:** ${version}`,
     ...(tags.length > 0 ? [`- **Tags:** ${tags.join(', ')}`] : []),
     ``,
-    `> GitHub Action will automatically validate this JSON, publish \`disks/${filename}\`, and add it to \`catalog.json\`.`,
+    `> GitHub Action will validate this JSON, publish \`disks/${filename}\`, and add it to \`catalog.json\`.`,
     ``,
     '```json',
     compactJson,
     '```',
   ].join('\n');
 
-  const fullCandidateUrl = `${GITHUB_STORE_NEW_ISSUE_URL}?title=${encodeURIComponent(issueTitle)}&labels=disk-submission&body=${encodeURIComponent(fullIssueBody)}`;
+  const fullCandidateUrl = `${GITHUB_STORE_NEW_ISSUE_URL}?title=${encodeURIComponent(issueTitle)}&labels=${encodeURIComponent(issueLabels)}&body=${encodeURIComponent(fullIssueBody)}`;
 
   let embedsFullJsonInUrl = true;
   let issueBody = fullIssueBody;
@@ -364,16 +538,17 @@ export function buildStoreSubmissionPackage(
 
   if (fullCandidateUrl.length > MAX_GITHUB_ISSUE_URL_LEN) {
     embedsFullJsonInUrl = false;
-    const { cartridgeSnapshot: _omitted, ...metadataOnly } = fullDiskPayload;
+    const { cartridgeSnapshot: _omittedSnap, assetPayload: _omittedAsset, ...metadataOnly } = fullDiskPayload;
     issueBody = [
-      `### PULSAR Disk Submission (Large Cartridge)`,
+      sanitizedAsset ? `### PULSAR Asset Submission (Attachment)` : `### PULSAR Disk Submission (Large Cartridge)`,
       ``,
-      `- **Disk Name:** ${cleanTitle}`,
+      `- **Name:** ${cleanTitle}`,
+      `- **Type:** ${sanitizedAsset ? `Asset (${sanitizedAsset.kind})` : 'Full Disk / Game'}`,
       `- **Category:** ${input.category}`,
       `- **Author:** ${authorName}`,
       `- **File to attach:** \`${filename}\``,
       ``,
-      `**Note:** This cartridge contains rich graphics/assets and exceeds the GitHub URL length limit.`,
+      `**Note:** This payload exceeds the GitHub URL length limit.`,
       `1. In PULSAR, click **Download .json** (\`${filename}\`).`,
       `2. Drag & drop the downloaded \`${filename}\` file into this issue description box (or click **Copy JSON** and paste it below).`,
       ``,
@@ -381,7 +556,7 @@ export function buildStoreSubmissionPackage(
       JSON.stringify(metadataOnly, null, 2),
       '```',
     ].join('\n');
-    issueUrl = `${GITHUB_STORE_NEW_ISSUE_URL}?title=${encodeURIComponent(issueTitle)}&labels=disk-submission&body=${encodeURIComponent(issueBody)}`;
+    issueUrl = `${GITHUB_STORE_NEW_ISSUE_URL}?title=${encodeURIComponent(issueTitle)}&labels=${encodeURIComponent(issueLabels)}&body=${encodeURIComponent(issueBody)}`;
   }
 
   const metadataItem: StoreCatalogItem = {
@@ -391,14 +566,19 @@ export function buildStoreSubmissionPackage(
     authorName,
     description,
     category: input.category,
-    iconKey: input.iconKey || 'game',
+    itemKind,
+    ...(sanitizedAsset ? { assetKind: sanitizedAsset.kind } : {}),
+    ...(assetMeta ? { assetMeta } : {}),
+    iconKey: input.iconKey || (sanitizedAsset ? sanitizedAsset.kind : 'game'),
     installs: 0,
     isCommunity: true,
     tags,
     version,
     updatedAt,
+    ...(coverDataUrl ? { coverDataUrl } : {}),
     cartridgeColor,
     diskUrl: `disks/${filename}`,
+    ...(sanitizedAsset ? { assetPayload: sanitizedAsset } : {}),
     ...(cartridgeSnapshot ? { cartridgeSnapshot } : {}),
   };
 
@@ -406,6 +586,7 @@ export function buildStoreSubmissionPackage(
     id,
     slug,
     filename,
+    itemKind,
     metadataItem,
     fullDiskPayload,
     prettyJson,
@@ -430,7 +611,7 @@ permissions:
 
 jobs:
   publish-disk:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.issue.title, '[Disk]') || contains(join(github.event.issue.labels.*.name, ','), 'disk-submission')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.issue.title, '[Disk]') || contains(github.event.issue.title, '[Asset]') || contains(join(github.event.issue.labels.*.name, ','), 'disk-submission') || contains(join(github.event.issue.labels.*.name, ','), 'asset-submission')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Pulsar-Store
@@ -439,10 +620,18 @@ jobs:
       - name: Parse & Publish Disk from Issue
         id: publish-disk
         uses: actions/github-script@v7
+        env:
+          REQUIRE_APPROVAL: \${{ vars.REQUIRE_MANUAL_APPROVAL }}
         with:
           script: |
             const fs = require('fs');
             const path = require('path');
+
+            const MAX_PAYLOAD_BYTES = 5_000_000;
+            const MAX_COVER_LEN = 100_000;
+            const SAFE_COVER_RE = /^data:image\\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+            const VALID_SCHEMAS = ['pulsar-store-disk-v1', 'pulsar-store-asset-v1'];
+            const VALID_CATS = ['tool', 'game', 'shader', 'audio', 'sprite', 'tile', 'backdrop', 'music', 'sfx', 'code', 'font'];
 
             if (!context.payload.issue) {
               core.info('No issue payload (manual dispatch). Exiting.');
@@ -451,15 +640,41 @@ jobs:
 
             const issue = context.payload.issue;
             const body = issue.body || '';
+            const authorLogin = String(issue.user?.login || '').trim().replace(/[^a-zA-Z0-9-]/g, '').slice(0, 39);
+            const issueLabels = Array.isArray(issue.labels)
+              ? issue.labels.map((l) => (typeof l === 'string' ? l : l.name))
+              : [];
             let rawPayload = null;
 
-            // 1. Check for an uploaded .json / .pulsar.json attachment URL inside the issue body
+            const markNeedsReview = async (reason) => {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                body: reason,
+              });
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                labels: ['needs-review'],
+              });
+            };
+
+            const hasContentPayload = (p) => Boolean(p && (p.cartridgeSnapshot || p.assetPayload));
+
+            // 1. Check for an uploaded .json / .pulsar.json / .asset.json attachment URL inside the issue body
             const attachmentMatch = body.match(/https:\\/\\/github\\.com\\/user-attachments\\/files\\/[^\\s)"'>]+/i);
             if (attachmentMatch) {
               try {
                 const res = await fetch(attachmentMatch[0]);
                 if (res.ok) {
-                  rawPayload = JSON.parse(await res.text());
+                  const text = await res.text();
+                  if (Buffer.byteLength(text, 'utf8') > MAX_PAYLOAD_BYTES) {
+                    await markNeedsReview('Submission rejected: attached JSON exceeds the 5 MB limit.');
+                    return;
+                  }
+                  rawPayload = JSON.parse(text);
                 }
               } catch (err) {
                 core.warning('Failed to parse attached JSON URL: ' + err.message);
@@ -467,58 +682,49 @@ jobs:
             }
 
             // 2. Fallback or override from \`\`\`json ... \`\`\` fenced block
-            if (!rawPayload || !rawPayload.cartridgeSnapshot) {
+            if (!hasContentPayload(rawPayload)) {
               const fenceMatch = body.match(/\`\`\`json\\s*([\\s\\S]*?)\\s*\`\`\`/i);
               if (fenceMatch) {
+                if (Buffer.byteLength(fenceMatch[1], 'utf8') > MAX_PAYLOAD_BYTES) {
+                  await markNeedsReview('Submission rejected: inline JSON exceeds the 5 MB limit.');
+                  return;
+                }
                 try {
                   const fenced = JSON.parse(fenceMatch[1]);
-                  if (fenced && (!rawPayload || fenced.cartridgeSnapshot)) {
+                  if (fenced && (!rawPayload || hasContentPayload(fenced))) {
                     rawPayload = fenced;
                   }
                 } catch (err) {
-                  core.setFailed('Invalid JSON in issue body: ' + err.message);
+                  await markNeedsReview('Invalid JSON in issue body: \`' + String(err.message).slice(0, 120) + '\`.');
                   return;
                 }
               }
             }
 
-            if (!rawPayload || typeof rawPayload !== 'object' || !rawPayload.title) {
-              core.info('No valid PULSAR disk JSON found yet. Skipping auto-publish.');
+            if (!rawPayload || typeof rawPayload !== 'object' || typeof rawPayload.title !== 'string' || !rawPayload.title.trim()) {
+              core.info('No valid PULSAR submission JSON found yet. Skipping auto-publish.');
               return;
             }
 
+            if (rawPayload.schema && !VALID_SCHEMAS.includes(rawPayload.schema)) {
+              await markNeedsReview('Unsupported schema. Expected \`pulsar-store-disk-v1\` or \`pulsar-store-asset-v1\`.');
+              return;
+            }
+
+            if (rawPayload.category && !VALID_CATS.includes(String(rawPayload.category).toLowerCase())) {
+              await markNeedsReview('Invalid category. Expected one of: ' + VALID_CATS.join(', ') + '.');
+              return;
+            }
+
+            const isAsset = rawPayload.schema === 'pulsar-store-asset-v1' || rawPayload.itemKind === 'asset' || Boolean(rawPayload.assetPayload);
             const safeId = String(rawPayload.id || rawPayload.title)
               .toLowerCase()
               .replace(/[^a-z0-9_-]+/g, '-')
               .replace(/^-+|-+$/g, '')
-              .slice(0, 48) || ('disk-' + issue.number);
-
-            const disksDir = path.join(process.cwd(), 'disks');
-            fs.mkdirSync(disksDir, { recursive: true });
-
-            const diskFilename = safeId + '.pulsar.json';
-            const diskFilePath = path.join(disksDir, diskFilename);
-            const updatedAt = new Date().toISOString().slice(0, 10);
-
-            const diskRecord = {
-              schema: 'pulsar-store-disk-v1',
-              id: safeId,
-              title: String(rawPayload.title).slice(0, 64),
-              shortcutLabel: String(rawPayload.shortcutLabel || rawPayload.title).slice(0, 12),
-              authorName: String(rawPayload.authorName || issue.user?.login || 'PULSAR Creator').slice(0, 64),
-              description: String(rawPayload.description || 'PULSAR Community Disk').slice(0, 280),
-              category: ['tool', 'game', 'shader', 'audio'].includes(rawPayload.category) ? rawPayload.category : 'game',
-              iconKey: String(rawPayload.iconKey || 'game').slice(0, 32),
-              tags: Array.isArray(rawPayload.tags) ? rawPayload.tags.slice(0, 8) : [],
-              version: String(rawPayload.version || '1.0').slice(0, 20),
-              updatedAt,
-              ...(rawPayload.cartridgeColor ? { cartridgeColor: rawPayload.cartridgeColor } : {}),
-              ...(rawPayload.cartridgeSnapshot ? { cartridgeSnapshot: rawPayload.cartridgeSnapshot } : {}),
-            };
-
-            fs.writeFileSync(diskFilePath, JSON.stringify(diskRecord, null, 2) + '\\n', 'utf8');
+              .slice(0, 48) || ((isAsset ? 'asset-' : 'disk-') + issue.number);
 
             const catalogPath = path.join(process.cwd(), 'catalog.json');
+            const updatedAt = new Date().toISOString().slice(0, 10);
             let catalog = { version: 1, updatedAt, disks: [] };
             if (fs.existsSync(catalogPath)) {
               try {
@@ -533,16 +739,83 @@ jobs:
               }
             }
 
-            const { cartridgeSnapshot: _snap, schema: _s, ...catalogMeta } = diskRecord;
+            const existingIdx = catalog.disks.findIndex((d) => d.id === safeId);
+            const existing = existingIdx >= 0 ? catalog.disks[existingIdx] : null;
+            const existingOwner = existing && typeof existing.ownerLogin === 'string' ? existing.ownerLogin : '';
+            const isApproved = issueLabels.includes('approved');
+
+            // 3. Protect existing items from being overwritten by another GitHub account
+            if (existingOwner && authorLogin && existingOwner.toLowerCase() !== authorLogin.toLowerCase() && !isApproved) {
+              await markNeedsReview(
+                'Item **' + safeId + '** is already owned by @' + existingOwner +
+                '. A maintainer must add the \`approved\` label before updating it.'
+              );
+              return;
+            }
+
+            // 4. Optional manual approval gate (set repository variable REQUIRE_MANUAL_APPROVAL=true)
+            if (process.env.REQUIRE_APPROVAL === 'true' && !isApproved) {
+              await markNeedsReview(
+                'Thanks for submitting **' + safeId + '**! Manual approval is enabled for this store. ' +
+                'A maintainer will review and add the \`approved\` label to publish it.'
+              );
+              return;
+            }
+
+            const rawCover = typeof rawPayload.coverDataUrl === 'string' ? rawPayload.coverDataUrl.trim() : '';
+            const coverDataUrl =
+              rawCover.length > 0 && rawCover.length <= MAX_COVER_LEN && SAFE_COVER_RE.test(rawCover)
+                ? rawCover
+                : undefined;
+
+            const disksDir = path.join(process.cwd(), 'disks');
+            fs.mkdirSync(disksDir, { recursive: true });
+
+            const diskFilename = safeId + (isAsset ? '.asset.json' : '.pulsar.json');
+            const diskFilePath = path.join(disksDir, diskFilename);
+            const category = VALID_CATS.includes(String(rawPayload.category || '').toLowerCase())
+              ? String(rawPayload.category).toLowerCase()
+              : isAsset ? 'sprite' : 'game';
+
+            const diskRecord = {
+              schema: isAsset ? 'pulsar-store-asset-v1' : 'pulsar-store-disk-v1',
+              itemKind: isAsset ? 'asset' : 'cartridge',
+              ...(isAsset && typeof rawPayload.assetKind === 'string' ? { assetKind: rawPayload.assetKind.slice(0, 24) } : {}),
+              ...(isAsset && rawPayload.assetMeta && typeof rawPayload.assetMeta === 'object' ? { assetMeta: rawPayload.assetMeta } : {}),
+              id: safeId,
+              title: String(rawPayload.title).trim().slice(0, 64),
+              shortcutLabel: String(rawPayload.shortcutLabel || rawPayload.title).trim().slice(0, 12),
+              authorName: String(rawPayload.authorName || authorLogin || 'PULSAR Creator').trim().slice(0, 64),
+              ownerLogin: existingOwner || authorLogin || undefined,
+              description: String(rawPayload.description || (isAsset ? 'PULSAR Community Asset' : 'PULSAR Community Disk')).trim().slice(0, 280),
+              category,
+              iconKey: String(rawPayload.iconKey || (isAsset ? 'sprite' : 'game')).trim().slice(0, 32),
+              tags: Array.isArray(rawPayload.tags)
+                ? rawPayload.tags.filter((t) => typeof t === 'string').map((t) => t.trim().slice(0, 24)).filter(Boolean).slice(0, 8)
+                : [],
+              version: String(rawPayload.version || '1.0').trim().slice(0, 20),
+              updatedAt,
+              ...(coverDataUrl ? { coverDataUrl } : {}),
+              ...(rawPayload.cartridgeColor ? { cartridgeColor: rawPayload.cartridgeColor } : {}),
+              ...(isAsset && rawPayload.assetPayload ? { assetPayload: rawPayload.assetPayload } : {}),
+              ...(!isAsset && rawPayload.cartridgeSnapshot ? { cartridgeSnapshot: rawPayload.cartridgeSnapshot } : {}),
+            };
+
+            const serializedDisk = JSON.stringify(diskRecord, null, 2) + '\\n';
+            if (Buffer.byteLength(serializedDisk, 'utf8') > MAX_PAYLOAD_BYTES) {
+              await markNeedsReview('Submission rejected: final payload exceeds the 5 MB limit.');
+              return;
+            }
+            fs.writeFileSync(diskFilePath, serializedDisk, 'utf8');
+
+            const { cartridgeSnapshot: _snap, assetPayload: _asset, schema: _s, ...catalogMeta } = diskRecord;
             const entry = {
               ...catalogMeta,
               diskUrl: 'disks/' + diskFilename,
-              installs: 0,
+              installs: existing ? existing.installs || 0 : 0,
             };
 
-            const existingIdx = catalog.disks.findIndex((d) => d.id === safeId);
             if (existingIdx >= 0) {
-              entry.installs = catalog.disks[existingIdx].installs || 0;
               catalog.disks[existingIdx] = entry;
             } else {
               catalog.disks.unshift(entry);
@@ -555,27 +828,32 @@ jobs:
 
       - name: Commit & Push Updated Catalog
         if: steps.publish-disk.outputs.published_id != ''
+        env:
+          PUBLISHED_ID: \${{ steps.publish-disk.outputs.published_id }}
         run: |
           git config user.name "pulsar-store-bot"
           git config user.email "actions@users.noreply.github.com"
           git add catalog.json disks/
           if ! git diff --staged --quiet; then
-            git commit -m "chore(store): publish \${{ steps.publish-disk.outputs.published_id }} [skip ci]"
+            git commit -m "chore(store): publish $PUBLISHED_ID [skip ci]"
             git push
           fi
 
       - name: Confirm & Close Issue
         if: steps.publish-disk.outputs.published_id != ''
         uses: actions/github-script@v7
+        env:
+          PUBLISHED_ID: \${{ steps.publish-disk.outputs.published_id }}
+          DISK_FILE: \${{ steps.publish-disk.outputs.disk_file }}
         with:
           script: |
-            const id = '\${{ steps.publish-disk.outputs.published_id }}';
-            const diskFile = '\${{ steps.publish-disk.outputs.disk_file }}';
+            const id = process.env.PUBLISHED_ID;
+            const diskFile = process.env.DISK_FILE;
             await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
-              body: 'Disk **' + id + '** was automatically published at \`' + diskFile + '\` and added to \`catalog.json\`! It is now live in the PULSAR Store.'
+              body: 'Disk **' + id + '** was published at \`' + diskFile + '\` and added to \`catalog.json\`! It is now live in the PULSAR Store.'
             });
             await github.rest.issues.update({
               owner: context.repo.owner,
@@ -605,11 +883,13 @@ Community disk catalog for **PULSAR** — zero-cost, powered by GitHub + GitHub 
 1. Published disks live as JSON files inside \`disks/*.pulsar.json\`.
 2. \`catalog.json\` holds the storefront index loaded automatically by PULSAR via GitHub Raw / jsDelivr.
 3. Clicking **Submit a Disk -> Submit via GitHub Issue** inside PULSAR opens a pre-filled issue in this repository.
-4. The GitHub Action (\`.github/workflows/publish-disk.yml\`) validates the JSON, commits \`disks/<id>.pulsar.json\`, updates \`catalog.json\`, and closes the issue automatically.
+4. The GitHub Action (\`.github/workflows/publish-disk.yml\`) validates payload size, schema, cover image, and author ownership, commits \`disks/<id>.pulsar.json\`, updates \`catalog.json\`, and closes the issue.
 
 ## One-Time GitHub Setup
 
 - In **Settings -> Actions -> General -> Workflow permissions**, select **Read and write permissions** and click **Save**.
+- *(Optional)* Set repository variable \`REQUIRE_MANUAL_APPROVAL=true\` in **Settings -> Secrets and variables -> Actions -> Variables** if you want to review submissions and apply the \`approved\` label before they go live.
+- Large disks (> 7.4 KB) can be uploaded by dragging the downloaded \`.pulsar.json\` file into the GitHub Issue description box (supported on public repos).
 `;
 
 export function downloadStoreRepoStarterZip(): void {

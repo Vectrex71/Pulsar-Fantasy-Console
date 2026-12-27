@@ -1,0 +1,238 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'hj.wuethrich@gmail.com' ||
+        exists(/databases/$(database)/documents/bbs_admins/$(request.auth.uid))
+      );
+    }
+    function isValidAvatar(val) {
+      return val is string &&
+        val.size() <= 8192 &&
+        val.matches('^(|data:image/png;base64,[A-Za-z0-9+/=]+)$');
+    }
+    function isValidNickname(val) {
+      return val is string && val.size() >= 2 && val.size() <= 28;
+    }
+    function isValidCategory(val) {
+      return val is string && val in ['news', 'help', 'show', 'assets', 'bugs'];
+    }
+
+    // --- Validation Blueprints (create + update safe: no existing()/diff() inside) ---
+    function isValidProfile(data) {
+      return data.keys().hasAll(['uid', 'nickname', 'bio', 'avatarDataUrl', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'nickname', 'bio', 'avatarDataUrl', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        isValidNickname(data.nickname) &&
+        data.bio is string && data.bio.size() <= 180 &&
+        isValidAvatar(data.avatarDataUrl) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidThread(data) {
+      return data.keys().hasAll([
+          'id', 'category', 'title', 'body',
+          'authorUid', 'authorName', 'authorAvatar',
+          'pinned', 'locked', 'replyCount', 'lastReplyId',
+          'createdAt', 'updatedAt', 'lastActivityAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'category', 'title', 'body',
+          'authorUid', 'authorName', 'authorAvatar',
+          'pinned', 'locked', 'replyCount', 'lastReplyId',
+          'createdAt', 'updatedAt', 'lastActivityAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidCategory(data.category) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 100 &&
+        data.body is string && data.body.size() >= 5 && data.body.size() <= 4000 &&
+        isValidId(data.authorUid) &&
+        isValidNickname(data.authorName) &&
+        isValidAvatar(data.authorAvatar) &&
+        data.pinned is bool &&
+        data.locked is bool &&
+        data.replyCount is int && data.replyCount >= 0 && data.replyCount <= 1000000 &&
+        data.lastReplyId is string && data.lastReplyId.size() <= 128 && data.lastReplyId.matches('^[a-zA-Z0-9_\\-]*$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.lastActivityAt is timestamp;
+    }
+
+    function isValidReply(data) {
+      return data.keys().hasAll(['id', 'threadId', 'body', 'authorUid', 'authorName', 'authorAvatar', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'threadId', 'body', 'authorUid', 'authorName', 'authorAvatar', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.threadId) &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 2000 &&
+        isValidId(data.authorUid) &&
+        isValidNickname(data.authorName) &&
+        isValidAvatar(data.authorAvatar) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidShoutMessage(data) {
+      return data.keys().hasAll(['id', 'text', 'authorUid', 'authorName', 'authorAvatar', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'text', 'authorUid', 'authorName', 'authorAvatar', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 240 &&
+        isValidId(data.authorUid) &&
+        isValidNickname(data.authorName) &&
+        isValidAvatar(data.authorAvatar) &&
+        data.createdAt is timestamp;
+    }
+
+    // --- Collection: bbs_admins (Console-managed only) ---
+    match /bbs_admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, write: if false;
+    }
+
+    // --- Collection: bbs_profiles (Public read, zero PII, owner write) ---
+    match /bbs_profiles/{uid} {
+      allow get: if isValidId(uid);
+      allow list: if true;
+      allow create: if isOwner(uid) &&
+        isValidId(uid) &&
+        isValidProfile(incoming()) &&
+        incoming().uid == uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(uid) &&
+        isValidProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (isOwner(uid) && incoming().diff(existing()).affectedKeys().hasOnly(['nickname', 'bio', 'avatarDataUrl', 'updatedAt'])) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['nickname', 'bio', 'avatarDataUrl', 'updatedAt']))
+        );
+      allow delete: if isOwner(uid) || isAdmin();
+    }
+
+    // --- Collection: bbs_threads (Public read, verified write, SysOp moderation) ---
+    match /bbs_threads/{threadId} {
+      allow get: if isValidId(threadId);
+      allow list: if true;
+      allow create: if isVerifiedUser() &&
+        isValidId(threadId) &&
+        isValidThread(incoming()) &&
+        incoming().id == threadId &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().replyCount == 0 &&
+        incoming().lastReplyId == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().lastActivityAt == request.time &&
+        (
+          isAdmin() ||
+          (incoming().category != 'news' && incoming().pinned == false && incoming().locked == false)
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(threadId) &&
+        isValidThread(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          // Action 1: Reply bump (atomic with new reply subcollection document)
+          (
+            existing().locked == false &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['replyCount', 'lastReplyId', 'lastActivityAt']) &&
+            incoming().replyCount == existing().replyCount + 1 &&
+            incoming().lastReplyId.size() > 0 &&
+            incoming().lastReplyId != existing().lastReplyId &&
+            incoming().lastActivityAt == request.time &&
+            existsAfter(/databases/$(database)/documents/bbs_threads/$(threadId)/replies/$(incoming().lastReplyId))
+          ) ||
+          // Action 2: Author edit (title/body only, cannot change pin/lock/category/counters)
+          (
+            request.auth.uid == existing().authorUid &&
+            existing().locked == false &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'updatedAt']) &&
+            incoming().updatedAt == request.time
+          ) ||
+          // Action 3: Author/Admin profile snapshot sync on own thread
+          (
+            request.auth.uid == existing().authorUid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['authorName', 'authorAvatar', 'updatedAt']) &&
+            incoming().updatedAt == request.time
+          ) ||
+          // Action 4: SysOp moderation (pin, lock, category, title/body correction)
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['category', 'title', 'body', 'pinned', 'locked', 'updatedAt']) &&
+            incoming().updatedAt == request.time
+          )
+        );
+      allow delete: if isValidId(threadId) && isVerifiedUser() && (
+        request.auth.uid == existing().authorUid || isAdmin()
+      );
+
+      // --- Subcollection: replies ---
+      match /replies/{replyId} {
+        allow get: if isValidId(threadId) && isValidId(replyId);
+        allow list: if true;
+        allow create: if isVerifiedUser() &&
+          isValidId(threadId) &&
+          isValidId(replyId) &&
+          isValidReply(incoming()) &&
+          incoming().id == replyId &&
+          incoming().threadId == threadId &&
+          incoming().authorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/bbs_threads/$(threadId)) &&
+          get(/databases/$(database)/documents/bbs_threads/$(threadId)).data.locked == false &&
+          getAfter(/databases/$(database)/documents/bbs_threads/$(threadId)).data.lastReplyId == replyId &&
+          getAfter(/databases/$(database)/documents/bbs_threads/$(threadId)).data.replyCount ==
+            get(/databases/$(database)/documents/bbs_threads/$(threadId)).data.replyCount + 1;
+        allow update: if false;
+        allow delete: if isValidId(threadId) && isValidId(replyId) && isVerifiedUser() && (
+          request.auth.uid == existing().authorUid || isAdmin()
+        );
+      }
+    }
+
+    // --- Collection: bbs_shoutbox (Public read, verified write, compact live chat) ---
+    match /bbs_shoutbox/{msgId} {
+      allow get: if isValidId(msgId);
+      allow list: if true;
+      allow create: if isVerifiedUser() &&
+        isValidId(msgId) &&
+        isValidShoutMessage(incoming()) &&
+        incoming().id == msgId &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(msgId) && isVerifiedUser() && (
+        request.auth.uid == existing().authorUid || isAdmin()
+      );
+    }
+  }
+}

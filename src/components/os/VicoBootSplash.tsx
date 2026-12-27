@@ -1,67 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { getEhbColor } from '../../lib/ehbPalette';
 import { PulsarLogo } from './PulsarLogo';
 
 export interface VicoBootSplashProps {
   mode: 'console' | 'cartridge';
   title?: string;
   subtitle?: string;
-  spritePixels?: number[];
-  spriteSize?: number;
   onDone: () => void;
 }
 
 const LOADER_SQUARES = 10;
-
-function CartridgeMiniSprite({
-  pixels,
-  size,
-}: {
-  pixels?: number[];
-  size?: number;
-}) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const hasPaintedPixels =
-    Array.isArray(pixels) && pixels.some((idx) => idx >= 0 && Number.isFinite(idx));
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || !hasPaintedPixels || !pixels) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const dim = Math.max(4, Math.min(128, Math.round(size || Math.sqrt(pixels.length) || 16)));
-    ctx.clearRect(0, 0, 40, 40);
-    ctx.imageSmoothingEnabled = false;
-    const cell = 40 / dim;
-    for (let y = 0; y < dim; y += 1) {
-      for (let x = 0; x < dim; x += 1) {
-        const ci = pixels[y * dim + x];
-        if (ci !== undefined && ci >= 0) {
-          ctx.fillStyle = getEhbColor(ci).hex;
-          ctx.fillRect(
-            Math.floor(x * cell),
-            Math.floor(y * cell),
-            Math.ceil(cell),
-            Math.ceil(cell)
-          );
-        }
-      }
-    }
-  }, [hasPaintedPixels, pixels, size]);
-
-  if (!hasPaintedPixels) {
-    return null;
-  }
-
-  return (
-    <canvas
-      ref={canvasRef}
-      width={40}
-      height={40}
-      className="pixelated block h-[40px] w-[40px]"
-    />
-  );
-}
 
 type ConsoleBootPhase = 'loading' | 'collapse' | 'beam' | 'reveal';
 
@@ -69,8 +16,6 @@ export function VicoBootSplash({
   mode,
   title,
   subtitle,
-  spritePixels,
-  spriteSize,
   onDone,
 }: VicoBootSplashProps) {
   const [exiting, setExiting] = useState(false);
@@ -412,10 +357,9 @@ export function VicoBootSplash({
           exiting ? 'scale-y-90 scale-x-105' : 'scale-100'
         }`}
       >
-        {/* Cartridge Preview */}
-        <div className="vico-pixel-pop flex flex-col items-center gap-3">
+        {/* Cartridge Brand Mark */}
+        <div className="vico-pixel-pop flex flex-col items-center">
           <PulsarLogo size={54} pulse="boot" />
-          <CartridgeMiniSprite pixels={spritePixels} size={spriteSize} />
         </div>
 
         {/* Title & Hardware Spec Line */}

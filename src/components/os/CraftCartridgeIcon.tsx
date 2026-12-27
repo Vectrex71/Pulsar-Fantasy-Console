@@ -98,17 +98,30 @@ const SHELL_PALETTES: Record<CartridgeShellVariant, ShellPalette> = {
 export function resolveCartridgeVariant(
   id: string,
   isOfficialCore: boolean,
-  category?: 'tool' | 'game' | 'shader' | 'audio',
+  category?:
+    | 'tool'
+    | 'game'
+    | 'shader'
+    | 'audio'
+    | 'sprite'
+    | 'tile'
+    | 'backdrop'
+    | 'music'
+    | 'sfx'
+    | 'code'
+    | 'font',
   overrideColor?: CartridgeShellColor
 ): CartridgeShellVariant {
   if (isOfficialCore) return 'official';
   if (overrideColor) return overrideColor;
   if (id === 'game-starfield-runner') return 'amber';
   if (id === 'game-boing-arena' || category === 'game' || id.startsWith('game-')) return 'ruby';
-  if (id === 'tool-copper-lab' || category === 'shader') return 'violet';
-  if (id === 'tool-font-forge') return 'emerald';
-  if (category === 'audio') return 'emerald';
-  if (id === 'tool-palette-mixer' || category === 'tool') return 'teal';
+  if (id === 'tool-copper-lab' || category === 'shader' || category === 'code') return 'violet';
+  if (category === 'sprite') return 'ruby';
+  if (category === 'tile') return 'amber';
+  if (category === 'backdrop') return 'cobalt';
+  if (id === 'tool-font-forge' || category === 'audio' || category === 'music' || category === 'sfx') return 'emerald';
+  if (id === 'tool-palette-mixer' || category === 'tool' || category === 'font') return 'teal';
 
   // Deterministic colorful shell for custom community disks (never 'official')
   const userShells: CartridgeShellVariant[] = ['teal', 'ruby', 'violet', 'amber', 'emerald', 'cobalt'];
