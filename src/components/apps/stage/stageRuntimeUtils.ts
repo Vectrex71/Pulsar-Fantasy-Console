@@ -1009,15 +1009,22 @@ export function stepPatrolActorsAndCarry(actors: Iterable<StageActor>): void {
  */
 export function resolveActorPlatformCollisions(
   a: StageActor,
-  actors: Iterable<StageActor>
+  actors: Iterable<StageActor>,
+  prevYOverride?: number
 ): boolean {
   if (a.isPlatform || !a.visible) return false;
   const extA = getActorHalfExtents(a);
   const cA = getActorHitboxCenter(a);
   const ox = cA.cx - a.x;
   const oy = cA.cy - a.y;
-  const prevBottom = (a.prevY !== undefined ? a.prevY : a.y - a.vy) + oy + extA.halfH;
-  const motionDy = a.prevY !== undefined ? a.y - a.prevY : a.vy;
+  const prevYVal = prevYOverride ?? (a.prevY !== undefined ? a.prevY : a.y - a.vy);
+  const prevBottom = prevYVal + oy + extA.halfH;
+  const motionDy =
+    prevYOverride !== undefined
+      ? a.y - prevYOverride
+      : a.prevY !== undefined
+        ? a.y - a.prevY
+        : a.vy;
   let collided = false;
   const bounce = a.restitution ?? 0;
 
@@ -1030,8 +1037,7 @@ export function resolveActorPlatformCollisions(
     const sumW = extA.halfW + extP.halfW;
     const sumH = extA.halfH + extP.halfH;
     const overlapX = sumW - Math.abs(dx);
-    const overlapY = sumH - Math.abs(dy);
-    if (overlapX <= 0 || overlapY <= 0) continue;
+    if (overlapX <= 0) continue;
 
     const pTop = cP.cy - extP.halfH;
     const pBottom = cP.cy + extP.halfH;
@@ -1047,6 +1053,9 @@ export function resolveActorPlatformCollisions(
       }
       continue;
     }
+
+    const overlapY = sumH - Math.abs(dy);
+    if (overlapY <= 0) continue;
 
     // Solid moving platform: push along minimum penetration axis
     if (overlapY <= overlapX) {

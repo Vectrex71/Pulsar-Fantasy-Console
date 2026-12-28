@@ -7,7 +7,10 @@ export type CraftTheme =
   | 'dark-neumorph'
   | 'hybrid-dark'
   | 'hybrid-cream'
-  | 'hybrid-sage';
+  | 'hybrid-sage'
+  | 'graphite-dark'
+  | 'windows-bright'
+  | 'nord-frost';
 
 export type WallpaperId =
   | 'dots-soft'
@@ -20,7 +23,12 @@ export type WallpaperId =
   | 'synthwave-horizon'
   | 'color-orbs'
   | 'hex-circuit'
-  | 'warp-cubes';
+  | 'warp-cubes'
+  | 'dither-clouds'
+  | 'matrix-rain'
+  | 'orbit-rings'
+  | 'radar-sweep'
+  | 'custom-image';
 
 export type ParallaxStarDirection = 'horizontal' | 'warp';
 
@@ -229,6 +237,7 @@ export interface ProjectAsset {
   sfxKind?: string;
   sfxParams?: SfxSynthParams;
   audioDataUrl?: string;
+  imageDataUrl?: string;
   bpm?: number;
   patternRows?: string[];
   fontText?: string;
@@ -510,6 +519,9 @@ export interface TrashedItem {
 export interface DesktopProfileState {
   theme: CraftTheme;
   wallpaper: WallpaperId;
+  customWallpaperUrl?: string;
+  customWallpaperFit?: 'cover' | 'contain' | 'tile';
+  customWallpaperPixelated?: boolean;
   gridSnap: boolean;
   soundEnabled: boolean;
   installedToolIds: string[];
@@ -701,6 +713,24 @@ export const THEME_OPTIONS: {
     subtitle: 'Amiga Ribs · Matcha Linen',
     swatches: ['#CAD6C4', '#F1F5EC', '#2F6B4F', '#B7E4A8'],
   },
+  {
+    id: 'graphite-dark',
+    label: 'Graphite Steel',
+    subtitle: 'Mid-Dark Slate · Sky Blue',
+    swatches: ['#1E242E', '#28313E', '#0284C7', '#38BDF8'],
+  },
+  {
+    id: 'windows-bright',
+    label: 'Classic Bright',
+    subtitle: 'Light Window · Cobalt Blue',
+    swatches: ['#F3F4F6', '#FFFFFF', '#0067C0', '#2B88D8'],
+  },
+  {
+    id: 'nord-frost',
+    label: 'Arctic Frost',
+    subtitle: 'Twilight Slate · Frost Cyan',
+    swatches: ['#2E3440', '#3B4252', '#5E81AC', '#88C0D0'],
+  },
 ];
 
 export const WALLPAPER_OPTIONS: { id: WallpaperId; label: string; description: string }[] = [
@@ -712,7 +742,12 @@ export const WALLPAPER_OPTIONS: { id: WallpaperId; label: string; description: s
   { id: 'parallax-stars', label: 'Deep Space Stars', description: 'Multi-layer pixel starfield backdrop' },
   { id: 'pulsar-horizon', label: 'Pulsar Horizon', description: 'Pulsing star, polar jets & white grid' },
   { id: 'synthwave-horizon', label: 'Raster Horizon', description: 'Scanline sun & scrolling pixel grid' },
-  { id: 'color-orbs', label: 'Boing Spheres', description: 'Bouncing EHB checkered pixel spheres' },
+  { id: 'color-orbs', label: 'Parallax Grids', description: 'Depth-faded square grids drifting smoothly' },
   { id: 'hex-circuit', label: 'PCB Pixel Traces', description: 'Circuit traces & stepped data packets' },
   { id: 'warp-cubes', label: 'Vector Polyhedra', description: 'Bresenham wireframe cubes & octahedra' },
+  { id: 'dither-clouds', label: 'Dither Sky', description: 'Bayer-dithered twilight drifting clouds' },
+  { id: 'matrix-rain', label: 'Bit Stream', description: 'Vertical cascading pixel data rain' },
+  { id: 'orbit-rings', label: 'Orbital Rings', description: 'Concentric planetary rings & moons' },
+  { id: 'radar-sweep', label: 'Sonar Scope', description: 'Rotating phosphor radar sweep & blips' },
+  { id: 'custom-image', label: 'Custom Image', description: 'Upload or pick from ASSETS > Wallpaper' },
 ];

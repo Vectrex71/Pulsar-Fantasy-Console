@@ -7,12 +7,14 @@ import {
   ClipboardPaste,
   Copy,
   ExternalLink,
+  Eye,
   Folder,
   FolderCog,
   FolderOpen,
   FolderOutput,
   FolderPlus,
   HardDrive,
+  Image as ImageIcon,
   LayoutGrid,
   List,
   Pencil,
@@ -32,6 +34,7 @@ import {
   serializeLibraryAssetDragData,
 } from '../../lib/projectAssets';
 import { activateExplorerEntry } from '../../lib/explorerActivation';
+import { isWallpaperLibraryAsset } from '../../lib/systemAssets';
 import {
   CARTRIDGE_COLOR_OPTIONS,
   CORE_SHORTCUTS,
@@ -73,6 +76,7 @@ import {
   type ExplorerEntry,
 } from './explorer/explorerUtils';
 import { ExplorerStatusBar } from './explorer/ExplorerStatusBar';
+import { SYSTEM_ASSETS_ROOT_ID } from '../../lib/systemAssets';
 
 export { buildExplorerBreadcrumbs, resolveExplorerDisplayPath };
 
@@ -125,6 +129,8 @@ export interface CraftSystemAppProps {
   onDuplicateLibraryAsset?: (assetId: string) => void;
   onUseLibraryAssetInProject?: (asset: LibraryAsset) => void;
   onEditLibraryAssetInTool?: (asset: LibraryAsset) => void;
+  onPreviewLibraryWallpaper?: (asset: LibraryAsset) => void;
+  onSetLibraryAssetAsWallpaper?: (asset: LibraryAsset) => void;
   onImportFilesToFolder?: (files: FileList, folderId?: string) => void;
   clipboard?: OsClipboardItem | null;
   onCutItem?: (item: Omit<OsClipboardItem, 'mode'>) => void;
@@ -187,6 +193,8 @@ export function CraftSystemApp({
   onDuplicateLibraryAsset,
   onUseLibraryAssetInProject,
   onEditLibraryAssetInTool,
+  onPreviewLibraryWallpaper,
+  onSetLibraryAssetAsWallpaper,
   onImportFilesToFolder,
   clipboard = null,
   onCutItem,
@@ -219,6 +227,7 @@ export function CraftSystemApp({
   const [expandedNodes, setExpandedNodes] = useState<Record<string, boolean>>({
     '/': true,
     '/system': true,
+    [`/folders/${SYSTEM_ASSETS_ROOT_ID}`]: false,
     '/cartridges': true,
     '/desktop': true,
   });
@@ -752,6 +761,8 @@ export function CraftSystemApp({
       activeCartridgeId: cartridge.id,
       navigate,
       onEditLibraryAssetInTool,
+      onPreviewLibraryWallpaper,
+      onSetLibraryAssetAsWallpaper,
       onLaunchProjectOnStage,
       onSwitchProject,
       onOpenApp,
@@ -1238,29 +1249,57 @@ export function CraftSystemApp({
 
     if (entry.kind === 'library-asset' && entry.libraryAsset) {
       const lib = entry.libraryAsset;
-      const moveTargets = explorerFolders.filter((f) => f.id !== activeFolderId).slice(0, 8);
+      const isWp = isWallpaperLibraryAsset(lib);
+      const moveTargets = isWp ? [] : explorerFolders.filter((f) => f.id !== activeFolderId).slice(0, 8);
       const libItems: ContextMenuItem[] = [
-        ...(onUseLibraryAssetInProject
+        ...(isWp
           ? [
-              {
-                id: `use-lib-${lib.id}`,
-                label: 'Save to Project (Copy to Assets)',
-                icon: <Plus size={13} />,
-                accent: true,
-                onSelect: () => onUseLibraryAssetInProject(lib),
-              },
+              ...(onPreviewLibraryWallpaper
+                ? [
+                    {
+                      id: `preview-wp-${lib.id}`,
+                      label: 'Preview Image',
+                      icon: <Eye size={13} />,
+                      accent: true,
+                      onSelect: () => onPreviewLibraryWallpaper(lib),
+                    },
+                  ]
+                : []),
+              ...(onSetLibraryAssetAsWallpaper
+                ? [
+                    {
+                      id: `wp-lib-${lib.id}`,
+                      label: 'Set as Wallpaper',
+                      icon: <ImageIcon size={13} />,
+                      accent: !onPreviewLibraryWallpaper,
+                      onSelect: () => onSetLibraryAssetAsWallpaper(lib),
+                    },
+                  ]
+                : []),
             ]
-          : []),
-        ...(onEditLibraryAssetInTool
-          ? [
-              {
-                id: `edit-lib-${lib.id}`,
-                label: 'Open / Edit in Tool',
-                icon: <ExternalLink size={13} />,
-                onSelect: () => onEditLibraryAssetInTool(lib),
-              },
-            ]
-          : []),
+          : [
+              ...(onUseLibraryAssetInProject
+                ? [
+                    {
+                      id: `use-lib-${lib.id}`,
+                      label: 'Save to Project (Copy to Assets)',
+                      icon: <Plus size={13} />,
+                      accent: true,
+                      onSelect: () => onUseLibraryAssetInProject(lib),
+                    },
+                  ]
+                : []),
+              ...(onEditLibraryAssetInTool
+                ? [
+                    {
+                      id: `edit-lib-${lib.id}`,
+                      label: 'Open / Edit in Tool',
+                      icon: <ExternalLink size={13} />,
+                      onSelect: () => onEditLibraryAssetInTool(lib),
+                    },
+                  ]
+                : []),
+            ]),
         {
           id: `rename-lib-${lib.id}`,
           label: 'Rename',
@@ -2929,20 +2968,35 @@ export function CraftSystemApp({
                     <div className="flex shrink-0 items-center gap-1.5">
                       {libAsset && (
                         <>
-                          {onUseLibraryAssetInProject && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onUseLibraryAssetInProject(libAsset);
-                              }}
-                              title="Save to current Project Assets"
-                              className="neu-btn inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--craft-accent)] cursor-pointer"
-                            >
-                              <Plus size={10} />
-                              <span>Project</span>
-                            </button>
-                          )}
+                          {isWallpaperLibraryAsset(libAsset)
+                            ? onSetLibraryAssetAsWallpaper && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onSetLibraryAssetAsWallpaper(libAsset);
+                                  }}
+                                  title="Set as desktop wallpaper"
+                                  className="neu-btn inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--craft-accent)] cursor-pointer"
+                                >
+                                  <ImageIcon size={10} />
+                                  <span>Wallpaper</span>
+                                </button>
+                              )
+                            : onUseLibraryAssetInProject && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onUseLibraryAssetInProject(libAsset);
+                                  }}
+                                  title="Save to current Project Assets"
+                                  className="neu-btn inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--craft-accent)] cursor-pointer"
+                                >
+                                  <Plus size={10} />
+                                  <span>Project</span>
+                                </button>
+                              )}
                           <button
                             type="button"
                             onClick={(e) => {

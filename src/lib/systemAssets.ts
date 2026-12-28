@@ -8,6 +8,7 @@ import { MAX_MOD_DATA_URL_LEN } from './sfxSynth';
 export const SYSTEM_ASSETS_ROOT_ID = 'sys-assets';
 export const SYSTEM_ASSETS_MUSIC_ID = 'sys-assets-music';
 export const SYSTEM_ASSETS_BLOCKS_ID = 'sys-assets-blocks';
+export const SYSTEM_ASSETS_WALLPAPER_ID = 'sys-assets-wallpaper';
 export const BUNDLED_SPACE_DEBRIS_ID = 'lib-sys-space-debris-mod';
 export const BUNDLED_SPACE_DEBRIS_URL = '/space_debris.mod';
 export const BUNDLED_SPACE_DEBRIS_NAME = 'SPACE DEBRIS.MOD';
@@ -28,6 +29,7 @@ export const SYSTEM_ASSET_FOLDER_SPECS: readonly SystemFolderSpec[] = [
   { id: SYSTEM_ASSETS_BLOCKS_ID, name: 'Blocks', color: 'blue', parentPath: `/folders/${SYSTEM_ASSETS_ROOT_ID}` },
   { id: 'sys-assets-sprites', name: 'Sprites', color: 'green', parentPath: `/folders/${SYSTEM_ASSETS_ROOT_ID}` },
   { id: 'sys-assets-backdrops', name: 'Backdrops', color: 'blue', parentPath: `/folders/${SYSTEM_ASSETS_ROOT_ID}` },
+  { id: SYSTEM_ASSETS_WALLPAPER_ID, name: 'Wallpaper', color: 'blue', parentPath: `/folders/${SYSTEM_ASSETS_ROOT_ID}` },
   { id: 'sys-assets-tiles', name: 'Tiles', color: 'green', parentPath: `/folders/${SYSTEM_ASSETS_ROOT_ID}` },
   { id: 'sys-assets-fonts', name: 'Fonts', color: 'yellow', parentPath: `/folders/${SYSTEM_ASSETS_ROOT_ID}` },
   { id: 'sys-assets-text', name: 'Text', color: 'blue', parentPath: `/folders/${SYSTEM_ASSETS_ROOT_ID}` },
@@ -38,6 +40,17 @@ const SYSTEM_ASSET_FOLDER_ID_SET = new Set(SYSTEM_ASSET_FOLDER_SPECS.map((s) => 
 
 export function isSystemAssetFolderId(id: string): boolean {
   return SYSTEM_ASSET_FOLDER_ID_SET.has(id);
+}
+
+/**
+ * Returns true if a PULSAR library asset belongs to the Wallpaper folder
+ * or carries a raw uploaded image data URL (wrong resolution for Paint/Assets).
+ */
+export function isWallpaperLibraryAsset(
+  asset: Pick<LibraryAsset, 'folderId' | 'imageDataUrl'> | null | undefined
+): boolean {
+  if (!asset) return false;
+  return asset.folderId === SYSTEM_ASSETS_WALLPAPER_ID || Boolean(asset.imageDataUrl);
 }
 
 /**

@@ -1070,7 +1070,14 @@ export const CRAFT_BLOCKLY_THEME_DARK = Blockly.Theme.defineTheme('craftZelosDar
 export const CRAFT_BLOCKLY_THEME = CRAFT_BLOCKLY_THEME_SLATE;
 
 export function getCraftBlocklyTheme(theme: CraftTheme): Blockly.Theme {
-  if (theme === 'dark-neumorph' || theme === 'hybrid-dark') return CRAFT_BLOCKLY_THEME_DARK;
+  if (
+    theme === 'dark-neumorph' ||
+    theme === 'hybrid-dark' ||
+    theme === 'graphite-dark' ||
+    theme === 'nord-frost'
+  ) {
+    return CRAFT_BLOCKLY_THEME_DARK;
+  }
   if (theme === 'retro-beige' || theme === 'hybrid-cream') return CRAFT_BLOCKLY_THEME_BEIGE;
   return CRAFT_BLOCKLY_THEME_SLATE;
 }

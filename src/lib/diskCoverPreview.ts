@@ -8,9 +8,15 @@ const spriteCoverCache = new Map<string, string>();
  * Renders a visual Sprite or Backdrop ProjectAsset onto a crisp pixel-art data URL
  * suitable for displaying directly inside a 3.5" Floppy Disk adhesive cover sticker.
  */
-export function renderSpriteAssetCoverUrl(asset: ProjectAsset | null | undefined): string | undefined {
+export function renderSpriteAssetCoverUrl(
+  asset: ProjectAsset | null | undefined,
+  maxDim = 160
+): string | undefined {
+  if (!asset) return undefined;
+  if (asset.imageDataUrl && asset.imageDataUrl.startsWith('data:image/')) {
+    return asset.imageDataUrl;
+  }
   if (
-    !asset ||
     (asset.kind !== 'sprite' && asset.kind !== 'tile' && asset.kind !== 'backdrop') ||
     !asset.layers ||
     asset.layers.length === 0
@@ -21,7 +27,7 @@ export function renderSpriteAssetCoverUrl(asset: ProjectAsset | null | undefined
   const defaultH = asset.kind === 'backdrop' ? 360 : 16;
   const w = Math.max(4, asset.width ?? defaultW);
   const h = Math.max(4, asset.height ?? defaultH);
-  const cacheKey = `${asset.id}:${asset.updatedAtMs}:${w}:${h}`;
+  const cacheKey = `${asset.id}:${asset.updatedAtMs}:${w}:${h}:${maxDim}`;
   const cached = spriteCoverCache.get(cacheKey);
   if (cached) return cached;
 
@@ -39,8 +45,9 @@ export function renderSpriteAssetCoverUrl(asset: ProjectAsset | null | undefined
   ctx.putImageData(img, 0, 0);
 
   let outputCanvas = canvas;
-  if (w > 192 || h > 192) {
-    const scale = Math.min(160 / w, 160 / h);
+  const cap = maxDim > 0 ? maxDim : 0;
+  if (cap > 0 && (w > cap || h > cap)) {
+    const scale = Math.min(cap / w, cap / h);
     const scaled = document.createElement('canvas');
     scaled.width = Math.max(4, Math.round(w * scale));
     scaled.height = Math.max(4, Math.round(h * scale));

@@ -32,6 +32,7 @@ import {
   patternRowsToCharGrid,
   resolveSpriteAnimClip,
 } from '../../lib/projectAssets';
+import { isWallpaperLibraryAsset } from '../../lib/systemAssets';
 import {
   resolveTilePaletteHitbox,
   spriteHitboxToActorOffsets,
@@ -1591,8 +1592,16 @@ export function CraftStageApp({
     collideActorWithTiles: (name) => {
       const a = getActorByName(name);
       if (!a) return false;
+      const prevYBeforeTiles = a.prevY;
       const tileHit = resolveActorTileCollision(a, buildCollisionTilemap(), TILE_SIZE);
-      const platHit = resolveActorPlatformCollisions(a, actorsRef.current.values());
+      const platHit = resolveActorPlatformCollisions(
+        a,
+        actorsRef.current.values(),
+        a.grounded ? undefined : prevYBeforeTiles
+      );
+      if (platHit) {
+        a.prevY = a.y;
+      }
       return tileHit || platHit;
     },
     isActorGrounded: (name) => {
@@ -4072,6 +4081,9 @@ export function CraftStageApp({
         const libPayload = parseLibraryAssetDragData(e.dataTransfer);
         if (libPayload) {
           e.preventDefault();
+          if (isWallpaperLibraryAsset(libPayload.asset)) {
+            return;
+          }
           if (libPayload.source === 'library') {
             const { id: _ignoreId, updatedAtMs: _ignoreTs, ...draft } = libPayload.asset;
             onImportAndApplyLibraryAsset?.(draft);

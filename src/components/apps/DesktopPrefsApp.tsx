@@ -1,5 +1,9 @@
-import { Download, FolderOpen, HardDrive, MonitorPlay, RotateCcw, Trash2 } from 'lucide-react';
+import { useMemo, useRef } from 'react';
+import { Download, FolderOpen, HardDrive, Image as ImageIcon, MonitorPlay, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import type { LocalDriveState } from '../../lib/localDriveSync';
+import { renderSpriteAssetCoverUrl } from '../../lib/diskCoverPreview';
+import { MAX_WALLPAPER_IMAGE_DATA_URL_LEN, sanitizeWallpaperImageUrl } from '../../lib/projectAssets';
+import { SYSTEM_ASSETS_WALLPAPER_ID } from '../../lib/systemAssets';
 import {
   SCREENSAVER_MODE_OPTIONS,
   SCREENSAVER_TIMEOUT_OPTIONS,
@@ -11,7 +15,9 @@ import {
   WALLPAPER_OPTIONS,
   type CraftTheme,
   type DesktopProfileState,
+  type LibraryAsset,
   type ParallaxStarDirection,
+  type ProjectAsset,
   type WallpaperId,
 } from '../../types/craft';
 
@@ -21,6 +27,17 @@ interface DesktopPrefsAppProps {
   syncStatus: 'local' | 'syncing' | 'synced' | 'error';
   onChangeTheme: (theme: CraftTheme) => void;
   onChangeWallpaper: (wallpaper: WallpaperId) => void;
+  onUpdateCustomWallpaper?: (patch: {
+    url?: string | null;
+    fit?: 'cover' | 'contain' | 'tile';
+    pixelated?: boolean;
+    activate?: boolean;
+  }) => void;
+  libraryAssets?: LibraryAsset[];
+  onSaveAssetToLibrary?: (
+    asset: Omit<ProjectAsset, 'id' | 'updatedAtMs'> & { id?: string; folderId?: string }
+  ) => LibraryAsset | null;
+  onNotify?: (msg: string) => void;
   onToggleGridSnap: () => void;
   starsEnabled: boolean;
   onToggleStars: () => void;
@@ -55,6 +72,10 @@ export function DesktopPrefsApp({
   syncStatus,
   onChangeTheme,
   onChangeWallpaper,
+  onUpdateCustomWallpaper,
+  libraryAssets,
+  onSaveAssetToLibrary,
+  onNotify,
   onToggleGridSnap,
   starsEnabled,
   onToggleStars,
@@ -83,6 +104,72 @@ export function DesktopPrefsApp({
   onExportWorkspaceZip,
 }: DesktopPrefsAppProps) {
   const starFieldActive = starsEnabled || profile.wallpaper === 'parallax-stars';
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const customFit = profile.customWallpaperFit ?? 'cover';
+  const customPixelated = Boolean(profile.customWallpaperPixelated);
+
+  const wallpaperFolderAssets = useMemo(() => {
+    if (!libraryAssets) return [];
+    return libraryAssets
+      .filter(
+        (a) =>
+          a.folderId === SYSTEM_ASSETS_WALLPAPER_ID &&
+          (Boolean(a.imageDataUrl) ||
+            ((a.kind === 'backdrop' || a.kind === 'sprite' || a.kind === 'tile') &&
+              Boolean(a.layers && a.layers.length > 0)))
+      )
+      .map((asset) => ({
+        asset,
+        thumbUrl: renderSpriteAssetCoverUrl(asset, 160),
+      }))
+      .filter((entry): entry is { asset: LibraryAsset; thumbUrl: string } => Boolean(entry.thumbUrl));
+  }, [libraryAssets]);
+
+  const handleUploadWallpaperFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!/^image\/(png|jpeg|jpg|webp|gif)$/i.test(file.type)) {
+      onNotify?.('Unsupported image format. Use PNG, JPG, WebP, or GIF.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rawUrl = typeof reader.result === 'string' ? reader.result : '';
+      const safeUrl = sanitizeWallpaperImageUrl(rawUrl);
+      if (!safeUrl) {
+        onNotify?.(
+          rawUrl.length > MAX_WALLPAPER_IMAGE_DATA_URL_LEN
+            ? 'Image is too large (max ~1.8 MB).'
+            : 'Could not read image data.'
+        );
+        return;
+      }
+      onUpdateCustomWallpaper?.({ url: safeUrl, activate: true });
+      const cleanName = file.name.replace(/\.[^.]+$/, '').trim().slice(0, 42) || 'Custom Wallpaper';
+      onSaveAssetToLibrary?.({
+        kind: 'backdrop',
+        name: cleanName,
+        folderId: SYSTEM_ASSETS_WALLPAPER_ID,
+        imageDataUrl: safeUrl,
+      });
+      onNotify?.(`Wallpaper "${cleanName}" applied & saved to ASSETS > Wallpaper.`);
+    };
+    reader.onerror = () => {
+      onNotify?.('Failed to read wallpaper file.');
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSelectLibraryWallpaper = (asset: LibraryAsset) => {
+    const fullUrl = asset.imageDataUrl ?? renderSpriteAssetCoverUrl(asset, 0);
+    if (!fullUrl) return;
+    onUpdateCustomWallpaper?.({
+      url: fullUrl,
+      activate: true,
+      ...(asset.layers && !asset.imageDataUrl ? { pixelated: true } : {}),
+    });
+  };
 
   return (
     <div className="mx-auto grid w-full max-w-[780px] grid-cols-[1.18fr_1fr] items-start gap-3.5">
@@ -215,16 +302,19 @@ export function DesktopPrefsApp({
                     )}
                     {wp.id === 'color-orbs' && (
                       <svg viewBox="0 0 60 20" shapeRendering="crispEdges" preserveAspectRatio="none" aria-hidden="true" className="block h-full w-full">
-                        <rect x="11" y="15" width="10" height="2" fill="rgba(0,0,0,0.4)" />
-                        <rect x="12" y="4" width="8" height="10" fill="#dc2626" />
-                        <rect x="10" y="6" width="12" height="6" fill="#dc2626" />
-                        <rect x="12" y="6" width="4" height="3" fill="#f8fafc" />
-                        <rect x="16" y="9" width="4" height="3" fill="#f8fafc" />
-                        <rect x="37" y="14" width="8" height="2" fill="rgba(0,0,0,0.4)" />
-                        <rect x="38" y="5" width="6" height="8" fill="#2563eb" />
-                        <rect x="37" y="7" width="8" height="4" fill="#2563eb" />
-                        <rect x="38" y="7" width="3" height="2" fill="#f8fafc" />
-                        <rect x="41" y="9" width="3" height="2" fill="#f8fafc" />
+                        <rect width="60" height="20" fill="#050811" />
+                        <g stroke="#334155" strokeWidth="0.6" opacity="0.28">
+                          <path d="M4 0V20M16 0V20M28 0V20M40 0V20M52 0V20M0 3H60M0 15H60" />
+                        </g>
+                        <g stroke="#38bdf8" strokeWidth="0.7" opacity="0.45">
+                          <path d="M8 0V20M20 0V20M32 0V20M44 0V20M56 0V20M0 5H60M0 17H60" />
+                        </g>
+                        <g stroke="#bae6fd" strokeWidth="0.8" opacity="0.72">
+                          <path d="M11 0V20M23 0V20M35 0V20M47 0V20M0 7H60M0 19H60" />
+                        </g>
+                        <g stroke="#f8fafc" strokeWidth="0.9" opacity="0.95">
+                          <path d="M14 0V20M26 0V20M38 0V20M50 0V20M0 9H60" />
+                        </g>
                       </svg>
                     )}
                     {wp.id === 'hex-circuit' && (
@@ -255,6 +345,69 @@ export function DesktopPrefsApp({
                         <rect x="47" y="6" width="7" height="7" fill="none" stroke="#f472b6" strokeWidth="1" />
                       </svg>
                     )}
+                    {wp.id === 'dither-clouds' && (
+                      <svg viewBox="0 0 60 20" shapeRendering="crispEdges" preserveAspectRatio="none" aria-hidden="true" className="block h-full w-full">
+                        <rect width="60" height="20" fill="#1e293b" />
+                        <rect y="12" width="60" height="8" fill="#334155" />
+                        <circle cx="30" cy="12" r="4" fill="#bae6fd" opacity="0.65" />
+                        <rect x="6" y="5" width="16" height="3" fill="#e2e8f0" opacity="0.65" />
+                        <rect x="9" y="4" width="10" height="1" fill="#f8fafc" opacity="0.7" />
+                        <rect x="36" y="7" width="18" height="3" fill="#cbd5e1" opacity="0.55" />
+                        <rect x="40" y="6" width="10" height="1" fill="#e2e8f0" opacity="0.65" />
+                      </svg>
+                    )}
+                    {wp.id === 'matrix-rain' && (
+                      <svg viewBox="0 0 60 20" shapeRendering="crispEdges" preserveAspectRatio="none" aria-hidden="true" className="block h-full w-full">
+                        <rect width="60" height="20" fill="#06130d" />
+                        <rect x="6" y="2" width="2" height="8" fill="#34d399" opacity="0.4" />
+                        <rect x="6" y="10" width="2" height="2" fill="#ecfdf5" />
+                        <rect x="16" y="0" width="2" height="12" fill="#34d399" opacity="0.55" />
+                        <rect x="16" y="12" width="2" height="2" fill="#ecfdf5" />
+                        <rect x="27" y="4" width="2" height="9" fill="#34d399" opacity="0.48" />
+                        <rect x="27" y="13" width="2" height="2" fill="#ecfdf5" />
+                        <rect x="39" y="1" width="2" height="6" fill="#34d399" opacity="0.45" />
+                        <rect x="39" y="7" width="2" height="2" fill="#ecfdf5" />
+                        <rect x="50" y="5" width="2" height="10" fill="#34d399" opacity="0.5" />
+                        <rect x="50" y="15" width="2" height="2" fill="#ecfdf5" />
+                      </svg>
+                    )}
+                    {wp.id === 'orbit-rings' && (
+                      <svg viewBox="0 0 60 20" shapeRendering="crispEdges" preserveAspectRatio="none" aria-hidden="true" className="block h-full w-full">
+                        <rect width="60" height="20" fill="#0b1020" />
+                        <ellipse cx="30" cy="10" rx="22" ry="6" fill="none" stroke="#38bdf8" strokeWidth="0.9" opacity="0.65" transform="rotate(-10 30 10)" />
+                        <ellipse cx="30" cy="10" rx="14" ry="4" fill="none" stroke="#bae6fd" strokeWidth="0.8" opacity="0.8" transform="rotate(-10 30 10)" />
+                        <circle cx="30" cy="10" r="4.5" fill="#1d4ed8" />
+                        <circle cx="29" cy="8.5" r="2" fill="#60a5fa" opacity="0.7" />
+                        <rect x="49" y="6" width="2" height="2" fill="#f8fafc" />
+                        <rect x="14" y="12" width="2" height="2" fill="#7dd3fc" />
+                      </svg>
+                    )}
+                    {wp.id === 'radar-sweep' && (
+                      <svg viewBox="0 0 60 20" shapeRendering="crispEdges" preserveAspectRatio="none" aria-hidden="true" className="block h-full w-full">
+                        <rect width="60" height="20" fill="#061310" />
+                        <circle cx="30" cy="10" r="8" fill="none" stroke="#34d399" strokeWidth="0.8" opacity="0.45" />
+                        <circle cx="30" cy="10" r="4.5" fill="none" stroke="#34d399" strokeWidth="0.7" opacity="0.3" />
+                        <line x1="22" y1="10" x2="38" y2="10" stroke="#34d399" strokeWidth="0.6" opacity="0.25" />
+                        <line x1="30" y1="2" x2="30" y2="18" stroke="#34d399" strokeWidth="0.6" opacity="0.25" />
+                        <line x1="30" y1="10" x2="36" y2="5" stroke="#ecfdf5" strokeWidth="1" />
+                        <rect x="34" y="6" width="2" height="2" fill="#34d399" />
+                      </svg>
+                    )}
+                    {wp.id === 'custom-image' && (
+                      profile.customWallpaperUrl ? (
+                        <img
+                          src={profile.customWallpaperUrl}
+                          alt=""
+                          className="h-full w-full object-cover"
+                          style={{ imageRendering: customPixelated ? 'pixelated' : 'auto' }}
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center gap-1 text-[var(--craft-text-muted)]">
+                          <ImageIcon size={12} />
+                          <span className="font-mono-tech text-[8.5px] font-bold">Upload</span>
+                        </div>
+                      )
+                    )}
                   </div>
                   <span className="truncate font-mono-tech text-[10px] font-bold text-[var(--craft-text)]">
                     {wp.label}
@@ -263,6 +416,107 @@ export function DesktopPrefsApp({
               );
             })}
           </div>
+
+          {profile.wallpaper === 'custom-image' && (
+            <div className="neu-inset-sm space-y-2 p-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-pixel text-[9.5px] font-bold text-[var(--craft-text)]">
+                  Custom Wallpaper
+                </span>
+                <div className="flex items-center gap-1">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    onChange={handleUploadWallpaperFile}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="neu-btn flex items-center gap-1 px-2 py-0.5 font-mono-tech text-[9.5px] font-bold text-[var(--craft-accent-ink)] cursor-pointer"
+                  >
+                    <Upload size={10} />
+                    <span>Upload Image</span>
+                  </button>
+                  {profile.customWallpaperUrl && (
+                    <button
+                      type="button"
+                      onClick={() => onUpdateCustomWallpaper?.({ url: null })}
+                      title="Clear custom wallpaper"
+                      className="neu-btn flex items-center justify-center p-1 text-[var(--craft-text-muted)] hover:text-[var(--craft-danger)] cursor-pointer"
+                    >
+                      <X size={10} />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex items-center gap-1">
+                  {(['cover', 'contain', 'tile'] as const).map((fit) => (
+                    <button
+                      key={fit}
+                      type="button"
+                      onClick={() => onUpdateCustomWallpaper?.({ fit })}
+                      className={`${
+                        customFit === fit ? 'neu-btn-active' : 'neu-btn'
+                      } px-2 py-0.5 font-mono-tech text-[9.5px] font-bold capitalize cursor-pointer`}
+                    >
+                      {fit}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onUpdateCustomWallpaper?.({ pixelated: !customPixelated })}
+                  className={`${
+                    customPixelated ? 'neu-btn-active' : 'neu-btn'
+                  } ml-auto px-2 py-0.5 font-mono-tech text-[9.5px] font-bold cursor-pointer`}
+                >
+                  {customPixelated ? 'Pixelated' : 'Smooth'}
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                <p className="font-mono-tech text-[9px] text-[var(--craft-text-muted)]">
+                  From ASSETS &gt; Wallpaper
+                </p>
+                {wallpaperFolderAssets.length === 0 ? (
+                  <p className="font-mono-tech text-[9px] text-[var(--craft-text-muted)] opacity-80">
+                    Upload an image or save a Paint backdrop into Explorer &gt; SYSTEM &gt; ASSETS &gt; Wallpaper.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {wallpaperFolderAssets.map(({ asset, thumbUrl }) => {
+                      const selected =
+                        Boolean(profile.customWallpaperUrl) &&
+                        (profile.customWallpaperUrl === asset.imageDataUrl ||
+                          profile.customWallpaperUrl === thumbUrl);
+                      return (
+                        <button
+                          key={asset.id}
+                          type="button"
+                          onClick={() => handleSelectLibraryWallpaper(asset)}
+                          title={asset.name}
+                          className={`${
+                            selected ? 'neu-btn-active' : 'neu-btn'
+                          } overflow-hidden p-0.5 cursor-pointer`}
+                        >
+                          <img
+                            src={thumbUrl}
+                            alt={asset.name}
+                            className="h-7 w-full object-cover rounded-[2px]"
+                            style={{ imageRendering: asset.layers ? 'pixelated' : 'auto' }}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </section>
       </div>
 
@@ -358,7 +612,7 @@ export function DesktopPrefsApp({
                     onClick={() => onChangeScreensaverTimeout(opt.value)}
                     className={`${
                       active ? 'neu-btn-active' : 'neu-btn'
-                    } py-1 font-mono-tech text-[10px] font-bold whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed`}
+                    } px-0.5 py-1 font-tracker-mono text-[10.5px] font-bold tabular-nums whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed`}
                   >
                     {opt.label}
                   </button>
@@ -380,7 +634,7 @@ export function DesktopPrefsApp({
                     onClick={() => onChangeScreensaverMode(opt.value)}
                     className={`${
                       active ? 'neu-btn-active' : 'neu-btn'
-                    } px-1 py-1 font-mono-tech text-[10px] font-bold whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed`}
+                    } px-1 py-1 font-tracker-mono text-[10px] font-bold whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed`}
                   >
                     {opt.label}
                   </button>

@@ -264,6 +264,17 @@ function sanitizeStageConfigOptional(raw: unknown): StageConfig | undefined {
   };
 }
 
+export const MAX_WALLPAPER_IMAGE_DATA_URL_LEN = 2_500_000;
+const WALLPAPER_IMAGE_DATA_URL_RE = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+
+export function sanitizeWallpaperImageUrl(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (trimmed.length === 0 || trimmed.length > MAX_WALLPAPER_IMAGE_DATA_URL_LEN) return undefined;
+  if (!WALLPAPER_IMAGE_DATA_URL_RE.test(trimmed)) return undefined;
+  return trimmed;
+}
+
 export function sanitizeProjectAsset(raw: unknown): ProjectAsset | null {
   if (!raw || typeof raw !== 'object') return null;
   const item = raw as Partial<ProjectAsset>;
@@ -349,6 +360,10 @@ export function sanitizeProjectAsset(raw: unknown): ProjectAsset | null {
   if (typeof item.audioDataUrl === 'string') {
     const safeWav = sanitizeAudioDataUrl(item.audioDataUrl);
     if (safeWav) clean.audioDataUrl = safeWav;
+  }
+  if (typeof item.imageDataUrl === 'string') {
+    const safeImg = sanitizeWallpaperImageUrl(item.imageDataUrl);
+    if (safeImg) clean.imageDataUrl = safeImg;
   }
   if (typeof item.bpm === 'number' && Number.isFinite(item.bpm)) {
     clean.bpm = Math.max(60, Math.min(220, Math.trunc(item.bpm)));

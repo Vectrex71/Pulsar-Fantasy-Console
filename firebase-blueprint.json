@@ -70,7 +70,7 @@
         },
         "category": {
           "type": "string",
-          "enum": ["news", "help", "show", "assets", "bugs"],
+          "enum": ["news", "help", "show", "assets", "bugs", "hardware", "community", "misc"],
           "description": "BBS board category."
         },
         "title": {

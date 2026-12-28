@@ -148,6 +148,12 @@ interface AppHostProps {
   storePublishRequestNonce?: number;
   onChangeTheme: (theme: CraftTheme) => void;
   onChangeWallpaper: (wp: WallpaperId) => void;
+  onUpdateCustomWallpaper?: (patch: {
+    url?: string | null;
+    fit?: 'cover' | 'contain' | 'tile';
+    pixelated?: boolean;
+    activate?: boolean;
+  }) => void;
   onToggleGridSnap: () => void;
   starsEnabled: boolean;
   onToggleStars: () => void;
@@ -223,6 +229,8 @@ interface AppHostProps {
   onDuplicateLibraryAsset?: (assetId: string) => void;
   onUseLibraryAssetInProject?: (asset: LibraryAsset) => void;
   onEditLibraryAssetInTool?: (asset: LibraryAsset) => void;
+  onPreviewLibraryWallpaper?: (asset: LibraryAsset) => void;
+  onSetLibraryAssetAsWallpaper?: (asset: LibraryAsset) => void;
   onImportFilesToFolder?: (files: FileList, folderId?: string) => void;
   onImportAndApplyLibraryAssetToStage?: (draft: AssetDraft) => void;
   clipboard?: OsClipboardItem | null;
@@ -363,6 +371,8 @@ export function AppHost(props: AppHostProps) {
             onDuplicateLibraryAsset={props.onDuplicateLibraryAsset}
             onUseLibraryAssetInProject={props.onUseLibraryAssetInProject}
             onEditLibraryAssetInTool={props.onEditLibraryAssetInTool}
+            onPreviewLibraryWallpaper={props.onPreviewLibraryWallpaper}
+            onSetLibraryAssetAsWallpaper={props.onSetLibraryAssetAsWallpaper}
             onImportFilesToFolder={props.onImportFilesToFolder}
             clipboard={props.clipboard}
             onCutItem={props.onCutItem}
@@ -568,6 +578,10 @@ export function AppHost(props: AppHostProps) {
             syncStatus={syncStatus}
             onChangeTheme={props.onChangeTheme}
             onChangeWallpaper={props.onChangeWallpaper}
+            onUpdateCustomWallpaper={props.onUpdateCustomWallpaper}
+            libraryAssets={props.libraryAssets}
+            onSaveAssetToLibrary={props.onSaveAssetToLibrary}
+            onNotify={props.onNotify}
             onToggleGridSnap={props.onToggleGridSnap}
             starsEnabled={props.starsEnabled}
             onToggleStars={props.onToggleStars}

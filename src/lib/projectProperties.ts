@@ -11,8 +11,8 @@ export const MIN_STAGE_W = 160;
 export const MAX_STAGE_W = 640;
 export const MIN_STAGE_H = 120;
 export const MAX_STAGE_H = 360;
-export const DEFAULT_STAGE_W = 480;
-export const DEFAULT_STAGE_H = 270;
+export const DEFAULT_STAGE_W = 320;
+export const DEFAULT_STAGE_H = 180;
 export const MAX_PROJECT_SCREENSHOTS = 6;
 export const MAX_PROJECT_SCENES = 64;
 export const MAX_PARALLAX_LAYERS = 4;
@@ -136,10 +136,10 @@ export function formatStageTileCount(
 }
 
 export const STAGE_RESOLUTION_PRESETS: StageResolutionPreset[] = [
-  { id: '320x180', modeCode: 'MODE 0', label: '320×180', tier: 'Lo-Res 16:9', width: 320, height: 180, ratio: '16:9' },
-  { id: '320x240', modeCode: 'MODE 1', label: '320×240', tier: 'Arcade 4:3', width: 320, height: 240, ratio: '4:3' },
-  { id: '480x270', modeCode: 'MODE 2', label: '480×270', tier: 'Mid 16:9', width: 480, height: 270, ratio: '16:9' },
-  { id: '640x360', modeCode: 'MODE 3', label: '640×360', tier: 'Hi-Res 16:9', width: 640, height: 360, ratio: '16:9' },
+  { id: '320x180', modeCode: 'MODE 0', label: '320×180', tier: 'Default 16:9', width: 320, height: 180, ratio: '16:9' },
+  { id: '240x180', modeCode: 'MODE 1', label: '240×180', tier: 'Retro 4:3', width: 240, height: 180, ratio: '4:3' },
+  { id: '320x240', modeCode: 'MODE 2', label: '320×240', tier: 'Arcade 4:3', width: 320, height: 240, ratio: '4:3' },
+  { id: '480x270', modeCode: 'MODE 3', label: '480×270', tier: 'Hi-Res 16:9', width: 480, height: 270, ratio: '16:9' },
 ];
 
 const STORAGE_PREFIX = 'pulsar_project_props_v1_';

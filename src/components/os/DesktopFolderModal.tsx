@@ -7,9 +7,11 @@ import {
   ClipboardPaste,
   Copy,
   ExternalLink,
+  Eye,
   FolderOpen,
   FolderPlus,
   HardDrive,
+  Image as ImageIcon,
   Pencil,
   Plus,
   Scissors,
@@ -22,6 +24,7 @@ import {
   serializeLibraryAssetDragData,
   type LibraryDragPayload,
 } from '../../lib/projectAssets';
+import { isWallpaperLibraryAsset } from '../../lib/systemAssets';
 import {
   FOLDER_COLOR_OPTIONS,
   getFolderColorPalette,
@@ -310,6 +313,8 @@ interface FolderViewerPopoverProps {
   onImportExternalFilesToFolder?: (files: FileList, targetFolderId: string) => void;
   onUseLibraryAsset?: (asset: LibraryAsset) => void;
   onEditLibraryAsset?: (asset: LibraryAsset) => void;
+  onPreviewLibraryWallpaper?: (asset: LibraryAsset) => void;
+  onSetLibraryAssetAsWallpaper?: (asset: LibraryAsset) => void;
   onRenameLibraryAsset?: (assetId: string, nextName: string) => void;
   onDeleteLibraryAsset?: (assetId: string) => void;
   clipboard?: OsClipboardItem | null;
@@ -343,6 +348,8 @@ export function FolderViewerPopover({
   onImportExternalFilesToFolder,
   onUseLibraryAsset,
   onEditLibraryAsset,
+  onPreviewLibraryWallpaper,
+  onSetLibraryAssetAsWallpaper,
   onRenameLibraryAsset,
   onDeleteLibraryAsset,
   clipboard = null,
@@ -817,27 +824,54 @@ export function FolderViewerPopover({
                                   y: e.clientY,
                                   title: asset.name,
                                   items: [
-                                    ...(onUseLibraryAsset
+                                    ...(isWallpaperLibraryAsset(asset)
                                       ? [
-                                          {
-                                            id: `fasset-use-${asset.id}`,
-                                            label: 'Save to Project',
-                                            icon: <Plus size={13} />,
-                                            accent: true,
-                                            onSelect: () => onUseLibraryAsset(asset),
-                                          },
+                                          ...(onPreviewLibraryWallpaper
+                                            ? [
+                                                {
+                                                  id: `fasset-preview-${asset.id}`,
+                                                  label: 'Preview Image',
+                                                  icon: <Eye size={13} />,
+                                                  accent: true,
+                                                  onSelect: () => onPreviewLibraryWallpaper(asset),
+                                                },
+                                              ]
+                                            : []),
+                                          ...(onSetLibraryAssetAsWallpaper
+                                            ? [
+                                                {
+                                                  id: `fasset-wp-${asset.id}`,
+                                                  label: 'Set as Wallpaper',
+                                                  icon: <ImageIcon size={13} />,
+                                                  accent: !onPreviewLibraryWallpaper,
+                                                  onSelect: () => onSetLibraryAssetAsWallpaper(asset),
+                                                },
+                                              ]
+                                            : []),
                                         ]
-                                      : []),
-                                    ...(onEditLibraryAsset
-                                      ? [
-                                          {
-                                            id: `fasset-edit-${asset.id}`,
-                                            label: 'Open / Edit in Tool',
-                                            icon: <ExternalLink size={13} />,
-                                            onSelect: () => onEditLibraryAsset(asset),
-                                          },
-                                        ]
-                                      : []),
+                                      : [
+                                          ...(onUseLibraryAsset
+                                            ? [
+                                                {
+                                                  id: `fasset-use-${asset.id}`,
+                                                  label: 'Save to Project',
+                                                  icon: <Plus size={13} />,
+                                                  accent: true,
+                                                  onSelect: () => onUseLibraryAsset(asset),
+                                                },
+                                              ]
+                                            : []),
+                                          ...(onEditLibraryAsset
+                                            ? [
+                                                {
+                                                  id: `fasset-edit-${asset.id}`,
+                                                  label: 'Open / Edit in Tool',
+                                                  icon: <ExternalLink size={13} />,
+                                                  onSelect: () => onEditLibraryAsset(asset),
+                                                },
+                                              ]
+                                            : []),
+                                        ]),
                                     ...(onCutItem || onCopyItem
                                       ? [
                                           { id: `fasset-div-clip-${asset.id}`, divider: true },
@@ -904,7 +938,16 @@ export function FolderViewerPopover({
                                 });
                               }}
                               onDoubleClick={() => {
-                                if (!isRenaming) onEditLibraryAsset?.(asset);
+                                if (isRenaming) return;
+                                if (isWallpaperLibraryAsset(asset)) {
+                                  if (onPreviewLibraryWallpaper) {
+                                    onPreviewLibraryWallpaper(asset);
+                                  } else {
+                                    onSetLibraryAssetAsWallpaper?.(asset);
+                                  }
+                                } else {
+                                  onEditLibraryAsset?.(asset);
+                                }
                               }}
                               className={`neu-panel flex flex-col gap-1.5 p-2 cursor-grab active:cursor-grabbing ${
                                 clipboard?.mode === 'cut' && clipboard.id === asset.id ? 'opacity-55' : ''
@@ -949,33 +992,52 @@ export function FolderViewerPopover({
                               </div>
                               <div className="flex items-center justify-between gap-1 pt-0.5">
                                 <div className="flex items-center gap-1">
-                                  {onUseLibraryAsset && (
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        onUseLibraryAsset(asset);
-                                      }}
-                                      title="Add to current Project Assets"
-                                      className="flex items-center gap-0.5 bg-[var(--craft-accent)] px-1.5 py-0.5 text-[9.5px] font-bold text-white cursor-pointer hover:brightness-110"
-                                    >
-                                      <Plus size={9} />
-                                      <span>Project</span>
-                                    </button>
-                                  )}
-                                  {onEditLibraryAsset && (
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        onEditLibraryAsset(asset);
-                                      }}
-                                      title="Add to Project & Edit in Tool"
-                                      className="neu-btn flex items-center gap-0.5 px-1.5 py-0.5 text-[9.5px] font-semibold cursor-pointer"
-                                    >
-                                      <Pencil size={9} />
-                                      <span>Edit</span>
-                                    </button>
+                                  {isWallpaperLibraryAsset(asset) ? (
+                                    onSetLibraryAssetAsWallpaper && (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          onSetLibraryAssetAsWallpaper(asset);
+                                        }}
+                                        title="Set as desktop wallpaper"
+                                        className="flex items-center gap-0.5 bg-[var(--craft-accent)] px-1.5 py-0.5 text-[9.5px] font-bold text-white cursor-pointer hover:brightness-110"
+                                      >
+                                        <ImageIcon size={9} />
+                                        <span>Wallpaper</span>
+                                      </button>
+                                    )
+                                  ) : (
+                                    <>
+                                      {onUseLibraryAsset && (
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            onUseLibraryAsset(asset);
+                                          }}
+                                          title="Add to current Project Assets"
+                                          className="flex items-center gap-0.5 bg-[var(--craft-accent)] px-1.5 py-0.5 text-[9.5px] font-bold text-white cursor-pointer hover:brightness-110"
+                                        >
+                                          <Plus size={9} />
+                                          <span>Project</span>
+                                        </button>
+                                      )}
+                                      {onEditLibraryAsset && (
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            onEditLibraryAsset(asset);
+                                          }}
+                                          title="Add to Project & Edit in Tool"
+                                          className="neu-btn flex items-center gap-0.5 px-1.5 py-0.5 text-[9.5px] font-semibold cursor-pointer"
+                                        >
+                                          <Pencil size={9} />
+                                          <span>Edit</span>
+                                        </button>
+                                      )}
+                                    </>
                                   )}
                                 </div>
                                 {onDeleteLibraryAsset && (

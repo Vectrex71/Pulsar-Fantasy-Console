@@ -40,8 +40,8 @@ const QUICK_SIZES: { label: string; tag: string; w: number; h: number }[] = [
   { label: '32×32', tag: 'Big Spr', w: 32, h: 32 },
   { label: '64×64', tag: 'Boss Spr', w: 64, h: 64 },
   { label: '128×128', tag: 'Mega Spr', w: 128, h: 128 },
-  { label: '320×180', tag: 'Lo-Res 16:9', w: 320, h: 180 },
-  { label: '640×360', tag: 'Hi-Res 16:9', w: 640, h: 360 },
+  { label: '320×180', tag: 'Default 16:9', w: 320, h: 180 },
+  { label: '480×270', tag: 'Hi-Res 16:9', w: 480, h: 270 },
 ];
 
 const TILE_SHEET_PRESETS: { label: string; tag: string; w: number; h: number }[] = [

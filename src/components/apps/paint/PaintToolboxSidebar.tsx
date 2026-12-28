@@ -78,8 +78,8 @@ export function PaintToolboxSidebar({
   // Compact uniform tool cells inside an 80px 2-col grid so all 64 palette swatches stay visible
   const cellBase =
     'flex h-[26px] w-full items-center justify-center border border-[var(--craft-ink-border)] cursor-pointer transition-colors focus:outline-none';
-  const cellClass = (active: boolean) =>
-    `${cellBase} ${
+  const cellClass = (active: boolean, square = false) =>
+    `${square ? 'flex aspect-square w-full items-center justify-center border border-[var(--craft-ink-border)] cursor-pointer transition-colors focus:outline-none' : cellBase} ${
       active
         ? 'bg-[var(--craft-accent)] text-white shadow-[inset_2px_2px_0_rgba(255,255,255,0.35),inset_-2px_-2px_0_rgba(0,0,0,0.35)]'
         : 'bg-[var(--craft-elevated)] text-[var(--craft-text)] shadow-[var(--craft-shadow-sm)] hover:bg-[var(--craft-bevel-hi)]'
@@ -325,7 +325,7 @@ export function PaintToolboxSidebar({
           type="button"
           onClick={onToggleMagnify}
           title="Toggle Split Magnifier View (M)"
-          className={cellClass(magnifyMode)}
+          className={cellClass(magnifyMode, true)}
         >
           <MagnifyIcon active={magnifyMode} />
         </button>

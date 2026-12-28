@@ -1086,7 +1086,11 @@ export function CraftBbsApp({ theme, projectAssets, onNotify }: CraftBbsAppProps
                   type="button"
                   onClick={() => {
                     if (!ensureWriteReady()) return;
-                    setNewCategory(isAdmin && selectedCategory === 'news' ? 'news' : 'help');
+                    setNewCategory(
+                      selectedCategory !== 'all' && (selectedCategory !== 'news' || isAdmin)
+                        ? selectedCategory
+                        : 'help'
+                    );
                     setComposerError('');
                     setComposerOpen(true);
                   }}

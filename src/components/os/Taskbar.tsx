@@ -306,9 +306,9 @@ export function Taskbar({
             onClick={() => setLauncherOpen((v) => !v)}
             className={`${
               launcherOpen ? 'craft-taskbar-btn-active' : 'craft-taskbar-btn'
-            } flex h-7 items-center gap-1.5 rounded-[4px] px-2.5 font-pixel text-[10px] font-bold whitespace-nowrap cursor-pointer`}
+            } flex h-7 items-center gap-1.5 rounded-[4px] pl-1.5 pr-2.5 font-pixel text-[10px] font-bold whitespace-nowrap cursor-pointer`}
           >
-            <PulsarLogo size={16} pulse={launcherOpen ? 'active' : 'idle'} />
+            <PulsarLogo size={24} pulse={launcherOpen ? 'active' : 'idle'} />
             <span>APPS</span>
           </button>
 
@@ -337,7 +337,7 @@ export function Taskbar({
               >
                 <div className="craft-titlebar-active flex items-center justify-between px-2.5 py-1.5">
                   <div className="flex items-center gap-1.5">
-                    <PulsarLogo size={16} pulse="active" />
+                    <PulsarLogo size={22} pulse="active" />
                     <p className="font-pixel text-[10px] font-bold tracking-tight text-slate-100">
                       PULSAR
                     </p>
@@ -756,7 +756,7 @@ export function Taskbar({
                     volumeOpen
                       ? 'craft-taskbar-btn-active text-[var(--craft-accent)]'
                       : 'craft-taskbar-btn text-[var(--craft-text)]'
-                  } flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] cursor-pointer`}
+                  } flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] !border-2 !border-[var(--craft-ink-border)] cursor-pointer`}
                   title={
                     !soundEnabled || masterVolume <= 0
                       ? 'PULSAR Audio muted — click for volume slider'
@@ -788,7 +788,7 @@ export function Taskbar({
                     dropTargetTrash || isTrashOpen
                       ? 'craft-taskbar-btn-active text-[var(--craft-accent)]'
                       : 'craft-taskbar-btn text-[var(--craft-text)]'
-                  } group relative flex h-7 w-7 shrink-0 items-center justify-center overflow-visible rounded-[4px] cursor-pointer`}
+                  } group relative flex h-7 w-7 shrink-0 items-center justify-center overflow-visible rounded-[4px] !border-2 !border-[var(--craft-ink-border)] cursor-pointer`}
                 >
                   <PixelTrashIcon size={12} />
                   {trashCount > 0 && (
@@ -807,7 +807,7 @@ export function Taskbar({
                     isPrefsOpen
                       ? 'craft-taskbar-btn-active text-[var(--craft-accent)]'
                       : 'craft-taskbar-btn text-[var(--craft-text)]'
-                  } flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] cursor-pointer`}
+                  } flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] !border-2 !border-[var(--craft-ink-border)] cursor-pointer`}
                 >
                   <PixelGearIcon size={12} />
                 </button>
@@ -821,7 +821,7 @@ export function Taskbar({
                   style={{
                     backgroundColor: 'color-mix(in srgb, var(--craft-elevated) 80%, #d97706 18%)',
                   }}
-                  className="craft-taskbar-btn flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] text-[#b45309] cursor-pointer hover:brightness-105"
+                  className="craft-taskbar-btn flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] !border-2 !border-[var(--craft-ink-border)] text-[#b45309] cursor-pointer hover:brightness-105"
                 >
                   <PixelCoffeeIcon size={12} />
                 </a>

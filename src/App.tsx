@@ -25,6 +25,9 @@ const VALID_THEMES: ReadonlySet<CraftTheme> = new Set<CraftTheme>([
   'hybrid-dark',
   'hybrid-cream',
   'hybrid-sage',
+  'graphite-dark',
+  'windows-bright',
+  'nord-frost',
 ]);
 
 type RootViewMode = 'landing' | 'os' | 'arcade';
@@ -32,7 +35,7 @@ type RootViewMode = 'landing' | 'os' | 'arcade';
 function readInitialTheme(): CraftTheme {
   try {
     const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
-    if (!raw) return 'retro-beige';
+    if (!raw) return 'graphite-dark';
     const parsed = JSON.parse(raw) as { theme?: unknown } | null;
     if (parsed && typeof parsed.theme === 'string' && VALID_THEMES.has(parsed.theme as CraftTheme)) {
       return parsed.theme as CraftTheme;
@@ -40,7 +43,7 @@ function readInitialTheme(): CraftTheme {
   } catch {
     // ignore storage read errors
   }
-  return 'retro-beige';
+  return 'graphite-dark';
 }
 
 function isSmartphoneViewport(): boolean {

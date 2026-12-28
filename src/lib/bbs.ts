@@ -46,7 +46,15 @@ export const BBS_CONSTRAINTS = {
   shoutListLimit: 50,
 } as const;
 
-export type BbsCategory = 'news' | 'help' | 'show' | 'assets' | 'bugs';
+export type BbsCategory =
+  | 'news'
+  | 'help'
+  | 'show'
+  | 'assets'
+  | 'bugs'
+  | 'hardware'
+  | 'community'
+  | 'misc';
 
 export interface BbsCategoryMeta {
   id: BbsCategory;
@@ -93,6 +101,27 @@ export const BBS_CATEGORIES: BbsCategoryMeta[] = [
     shortLabel: 'BUGS',
     accent: '#DC2626',
     description: 'Feedback, requests & bug reports',
+  },
+  {
+    id: 'hardware',
+    label: 'Hardware',
+    shortLabel: 'HW',
+    accent: '#0F766E',
+    description: 'Retro rigs, CRTs, controllers & setups',
+  },
+  {
+    id: 'community',
+    label: 'Community',
+    shortLabel: 'COMM',
+    accent: '#DB2777',
+    description: 'Introductions, events, jams & off-topic chat',
+  },
+  {
+    id: 'misc',
+    label: 'Misc',
+    shortLabel: 'MISC',
+    accent: '#64748B',
+    description: 'General retro talk & everything else',
   },
 ];
 

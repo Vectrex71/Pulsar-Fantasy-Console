@@ -40,7 +40,7 @@ service cloud.firestore {
       return val is string && val.size() >= 2 && val.size() <= 28;
     }
     function isValidCategory(val) {
-      return val is string && val in ['news', 'help', 'show', 'assets', 'bugs'];
+      return val is string && val in ['news', 'help', 'show', 'assets', 'bugs', 'hardware', 'community', 'misc'];
     }
 
     // --- Validation Blueprints (create + update safe: no existing()/diff() inside) ---

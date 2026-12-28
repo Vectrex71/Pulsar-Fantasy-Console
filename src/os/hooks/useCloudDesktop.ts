@@ -860,6 +860,35 @@ export function useCloudDesktop({
     setProfile((prev) => ({ ...prev, wallpaper }));
   }, []);
 
+  const updateCustomWallpaper = useCallback(
+    (patch: {
+      url?: string | null;
+      fit?: 'cover' | 'contain' | 'tile';
+      pixelated?: boolean;
+      activate?: boolean;
+    }) => {
+      setProfile((prev) => {
+        const next: DesktopProfileState = { ...prev };
+        if (patch.url === null) {
+          delete next.customWallpaperUrl;
+        } else if (typeof patch.url === 'string') {
+          next.customWallpaperUrl = patch.url;
+          if (patch.activate !== false) {
+            next.wallpaper = 'custom-image';
+          }
+        }
+        if (patch.fit) {
+          next.customWallpaperFit = patch.fit;
+        }
+        if (typeof patch.pixelated === 'boolean') {
+          next.customWallpaperPixelated = patch.pixelated;
+        }
+        return next;
+      });
+    },
+    []
+  );
+
   const toggleGridSnap = useCallback(() => {
     setProfile((prev) => ({ ...prev, gridSnap: !prev.gridSnap }));
   }, []);
@@ -1969,6 +1998,7 @@ export function useCloudDesktop({
     importWorkspaceZip,
     changeTheme,
     changeWallpaper,
+    updateCustomWallpaper,
     toggleGridSnap,
     toggleSound,
     moveShortcut,

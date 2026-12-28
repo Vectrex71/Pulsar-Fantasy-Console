@@ -1,4 +1,5 @@
 import type { AppId, ExplorerPath, LibraryAsset } from '../types/craft';
+import { isWallpaperLibraryAsset } from './systemAssets';
 
 export interface ExplorerActivatableEntry {
   kind: 'dir' | 'folder' | 'tool' | 'cartridge' | 'active-cart' | 'user-cart' | 'library-asset';
@@ -12,6 +13,8 @@ export interface ExplorerActivationHandlers {
   activeCartridgeId: string;
   navigate: (path: ExplorerPath) => void;
   onEditLibraryAssetInTool?: (asset: LibraryAsset) => void;
+  onPreviewLibraryWallpaper?: (asset: LibraryAsset) => void;
+  onSetLibraryAssetAsWallpaper?: (asset: LibraryAsset) => void;
   onLaunchProjectOnStage?: (projectId?: string) => void;
   onSwitchProject?: (projectId: string) => void;
   onOpenApp: (id: AppId) => void;
@@ -26,6 +29,14 @@ export function activateExplorerEntry(
     return;
   }
   if (entry.kind === 'library-asset' && entry.libraryAsset) {
+    if (isWallpaperLibraryAsset(entry.libraryAsset)) {
+      if (handlers.onPreviewLibraryWallpaper) {
+        handlers.onPreviewLibraryWallpaper(entry.libraryAsset);
+      } else {
+        handlers.onSetLibraryAssetAsWallpaper?.(entry.libraryAsset);
+      }
+      return;
+    }
     handlers.onEditLibraryAssetInTool?.(entry.libraryAsset);
     return;
   }

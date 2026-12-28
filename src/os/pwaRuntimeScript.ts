@@ -1129,11 +1129,13 @@ export function buildOfflineRuntimeScript(): string {
           const cP = actorHitboxCenter(p);
           const dx = cA.cx - cP.cx, dy = cA.cy - cP.cy;
           const sumW = extA.hw + extP.hw, sumH = extA.hh + extP.hh;
-          const ovX = sumW - Math.abs(dx), ovY = sumH - Math.abs(dy);
-          if (ovX <= 0 || ovY <= 0) continue;
+          const ovX = sumW - Math.abs(dx);
+          if (ovX <= 0) continue;
           const pTop = cP.cy - extP.hh, pBottom = cP.cy + extP.hh;
           const curBottom = ac.y + oy + extA.hh;
           if (p.platformMode === 'solid') {
+            const ovY = sumH - Math.abs(dy);
+            if (ovY <= 0) continue;
             if (ovY <= ovX) {
               if (dy <= 0) { ac.y = pTop - extA.hh - oy; ac.grounded = true; if (ac.vy >= 0) ac.vy = 0; }
               else { ac.y = pBottom + extA.hh - oy; if (ac.vy < 0) ac.vy = 0; }

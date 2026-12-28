@@ -34,6 +34,7 @@ import {
   parseLibraryAssetDragData,
   sanitizeSpriteAnimStates,
 } from '../../lib/projectAssets';
+import { isWallpaperLibraryAsset } from '../../lib/systemAssets';
 import type { AssetDraft } from '../../lib/libraryImport';
 import { quantizeImageToEhb64 } from '../../os/pulsarZip';
 import {
@@ -3559,6 +3560,10 @@ export function CraftPaintApp({
               const libPayload = parseLibraryAssetDragData(e.dataTransfer);
               if (libPayload) {
                 e.preventDefault();
+                if (isWallpaperLibraryAsset(libPayload.asset)) {
+                  onNotify?.('Wallpapers cannot be opened in Paint.');
+                  return;
+                }
                 if (
                   libPayload.asset.kind === 'sprite' ||
                   libPayload.asset.kind === 'tile' ||

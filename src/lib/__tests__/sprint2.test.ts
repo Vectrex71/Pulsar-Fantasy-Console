@@ -198,6 +198,50 @@ describe('Sprint 2 — Moving platforms & patrol carry', () => {
     expect(blocker.y).toBe(124); // bottom of solid (116) + halfH (8)
     expect(blocker.vy).toBe(0);
   });
+
+  it('catches falling actors on thin one-way moving platforms using swept prevYOverride', () => {
+    // Mirrors Demo lift1: size 32, thin 12px hitbox (top=122, bottom=134)
+    const lift = makeActor({
+      name: 'lift1',
+      x: 528,
+      y: 128,
+      size: 32,
+      hitboxW: 32,
+      hitboxH: 12,
+      isPlatform: true,
+      platformMode: 'oneway',
+    });
+    // Actor falls with vy=6 so curBottom (128.5) is already > pTop + 4 (126),
+    // and actor.prevY was already overwritten by resolveActorTileCollision.
+    const lander = makeActor({
+      name: 'player',
+      x: 528,
+      y: 120.5,
+      prevX: 528,
+      prevY: 120.5,
+      vy: 6,
+      size: 16,
+    });
+    expect(resolveActorPlatformCollisions(lander, [lift, lander], 114.5)).toBe(true);
+    expect(lander.y).toBe(114); // pTop (122) - halfH (8)
+    expect(lander.grounded).toBe(true);
+    expect(lander.vy).toBe(0);
+
+    // High-speed fall completely past platform bottom in a single step still lands cleanly
+    const fast = makeActor({
+      name: 'fast',
+      x: 528,
+      y: 146,
+      prevX: 528,
+      prevY: 110,
+      vy: 36,
+      size: 16,
+    });
+    expect(resolveActorPlatformCollisions(fast, [lift, fast])).toBe(true);
+    expect(fast.y).toBe(114);
+    expect(fast.grounded).toBe(true);
+    expect(fast.vy).toBe(0);
+  });
 });
 
 describe('Sprint 2 — .MOD asset utilities & sanitization', () => {

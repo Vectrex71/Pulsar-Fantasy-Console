@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Archive,
+  ChevronLeft,
+  ChevronRight,
   Code2,
   Copy,
   Crosshair,
@@ -36,6 +38,7 @@ import {
   patternRowsToGrid,
   serializeLibraryAssetDragData,
 } from '../../lib/projectAssets';
+import { isWallpaperLibraryAsset } from '../../lib/systemAssets';
 import { isModMusicAsset, modDataUrlToArrayBuffer } from '../../lib/tracker/modAssetUtils';
 import { parseMODFile } from '../../lib/tracker/modCodec';
 import { proTrackerEngine } from '../../lib/tracker/proTrackerEngine';
@@ -102,8 +105,44 @@ const CATEGORIES: {
 
 function PixelAssetThumb({ asset }: { asset: ProjectAsset }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [hovered, setHovered] = useState(false);
+  const [frameOffset, setFrameOffset] = useState(0);
+  const [stateIdx, setStateIdx] = useState(0);
+
   const w = asset.width ?? (asset.kind === 'backdrop' ? 640 : 16);
   const h = asset.height ?? (asset.kind === 'backdrop' ? 360 : 16);
+
+  const totalFrames = asset.kind === 'sprite' && asset.frames ? asset.frames.length : 0;
+  const states = asset.kind === 'sprite' ? asset.animStates ?? [] : [];
+  const hasMultiStates = states.length > 1;
+  const safeStateIdx = states.length > 0 ? Math.min(stateIdx, states.length - 1) : 0;
+  const activeState = states[safeStateIdx];
+
+  const rangeStart = activeState
+    ? Math.max(0, Math.min(Math.max(0, totalFrames - 1), activeState.startFrame))
+    : 0;
+  const rangeEnd = activeState
+    ? Math.max(rangeStart, Math.min(Math.max(0, totalFrames - 1), activeState.endFrame))
+    : Math.max(0, totalFrames - 1);
+  const clipFrameCount = totalFrames > 0 ? rangeEnd - rangeStart + 1 : 0;
+  const isAnimatedSprite = clipFrameCount > 1;
+  const fps = Math.max(1, Math.min(24, activeState?.fps ?? asset.animFps ?? 8));
+  const activeFrameIdx = totalFrames > 0 ? rangeStart + (frameOffset % clipFrameCount) : 0;
+
+  useEffect(() => {
+    setFrameOffset(0);
+  }, [safeStateIdx, asset.id]);
+
+  useEffect(() => {
+    if (!hovered || !isAnimatedSprite) {
+      setFrameOffset(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setFrameOffset((prev) => (prev + 1) % clipFrameCount);
+    }, Math.round(1000 / fps));
+    return () => window.clearInterval(timer);
+  }, [hovered, isAnimatedSprite, clipFrameCount, fps]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -112,15 +151,28 @@ function PixelAssetThumb({ asset }: { asset: ProjectAsset }) {
     canvas.height = h;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const layers = deserializePaintLayers(asset.layers, w, h);
+    const activeLayers =
+      totalFrames > 0 && asset.frames?.[activeFrameIdx]
+        ? asset.frames[activeFrameIdx]
+        : asset.layers;
+    const layers = deserializePaintLayers(activeLayers, w, h);
     const flat = compositeLayersToBuffer(layers, w, h);
     const img = ctx.createImageData(w, h);
     blitBufferToImageData(flat, img);
     ctx.putImageData(img, 0, 0);
-  }, [asset.layers, w, h]);
+  }, [asset.layers, asset.frames, activeFrameIdx, totalFrames, w, h]);
+
+  const cycleState = (delta: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (states.length <= 1) return;
+    setStateIdx((prev) => (prev + delta + states.length) % states.length);
+  };
 
   return (
     <div
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
       className="relative flex h-20 w-full items-center justify-center overflow-hidden rounded-lg border border-[var(--craft-divider)]"
       style={{
         backgroundImage:
@@ -139,13 +191,46 @@ function PixelAssetThumb({ asset }: { asset: ProjectAsset }) {
             : 'max-h-[68px] max-w-[68px] h-full w-auto object-contain'
         }
       />
-      <span className="absolute bottom-1 right-1 rounded bg-[#10141F]/80 px-1 py-[1px] font-mono-tech text-[9px] font-semibold text-slate-100">
-        {w}×{h}
-        {asset.kind === 'sprite' && (asset.animStates?.length ?? 0) > 0
-          ? ` · ${asset.animStates!.length} st`
-          : asset.kind === 'sprite' && (asset.frames?.length ?? 0) > 1
-            ? ` · ${asset.frames!.length}f`
-            : ''}
+      {hasMultiStates && (
+        <>
+          <button
+            type="button"
+            onClick={(e) => cycleState(-1, e)}
+            onDoubleClick={(e) => e.stopPropagation()}
+            title="Previous animation state"
+            aria-label="Previous animation state"
+            className="absolute left-1 top-1/2 -translate-y-1/2 flex h-5 w-4 items-center justify-center rounded bg-[#10141F]/80 text-slate-200 hover:bg-[var(--craft-accent)] hover:text-white transition-colors cursor-pointer"
+          >
+            <ChevronLeft size={10} />
+          </button>
+          <button
+            type="button"
+            onClick={(e) => cycleState(1, e)}
+            onDoubleClick={(e) => e.stopPropagation()}
+            title="Next animation state"
+            aria-label="Next animation state"
+            className="absolute right-1 top-1/2 -translate-y-1/2 flex h-5 w-4 items-center justify-center rounded bg-[#10141F]/80 text-slate-200 hover:bg-[var(--craft-accent)] hover:text-white transition-colors cursor-pointer"
+          >
+            <ChevronRight size={10} />
+          </button>
+          <span className="pointer-events-none absolute bottom-1 left-1 max-w-[54%] truncate rounded bg-[#10141F]/80 px-1 py-[1px] font-mono-tech text-[8px] font-semibold uppercase text-cyan-200">
+            {activeState?.name || `ST ${safeStateIdx + 1}`}
+          </span>
+        </>
+      )}
+      <span className="pointer-events-none absolute bottom-1 right-1 rounded bg-[#10141F]/80 px-1 py-[1px] font-mono-tech text-[9px] font-semibold text-slate-100">
+        {isAnimatedSprite && hovered
+          ? `F${(frameOffset % clipFrameCount) + 1}/${clipFrameCount}`
+          : (
+              <>
+                {w}×{h}
+                {!hasMultiStates && states.length === 1
+                  ? ` · 1 st`
+                  : !hasMultiStates && totalFrames > 1
+                    ? ` · ${totalFrames}f`
+                    : ''}
+              </>
+            )}
       </span>
     </div>
   );
@@ -762,6 +847,10 @@ export function CraftAssetsApp({
             const payload = parseLibraryAssetDragData(e.dataTransfer);
             if (!payload || payload.source !== 'library') return;
             e.preventDefault();
+            if (isWallpaperLibraryAsset(payload.asset)) {
+              onNotify?.('Wallpapers cannot be copied to project Assets (wrong resolution).');
+              return;
+            }
             const saved = onUpsertAsset({ ...payload.asset, id: undefined });
             if (saved) {
               onNotify?.(`Added "${saved.name}" to "${projectTitle}" Assets.`);
@@ -881,9 +970,9 @@ export function CraftAssetsApp({
                       </span>
                     </div>
 
-                    {/* Compact Card Actions */}
-                    <div className="flex items-center justify-between gap-1 pt-0.5">
-                      <div className="flex flex-wrap items-center gap-1">
+                    {/* Compact Card Actions: Stage & Edit side-by-side, utility icons below */}
+                    <div className="flex flex-col gap-1 pt-0.5">
+                      <div className="flex items-center gap-1">
                         {canSendToStage && (
                           <button
                             type="button"
@@ -892,7 +981,7 @@ export function CraftAssetsApp({
                               onApplyToStage(asset);
                             }}
                             title="Apply / Trigger on Stage"
-                            className="flex items-center gap-1 rounded-md bg-[var(--craft-accent)] px-1.5 py-0.5 text-[10px] font-semibold text-white hover:brightness-110 active:scale-95 transition-all cursor-pointer"
+                            className="flex flex-1 items-center justify-center gap-1 rounded-md bg-[var(--craft-accent)] px-1.5 py-0.5 text-[10px] font-semibold text-white hover:brightness-110 active:scale-95 transition-all cursor-pointer"
                           >
                             <Send size={9} />
                             <span>Stage</span>
@@ -905,14 +994,14 @@ export function CraftAssetsApp({
                             handleOpenAsset(asset);
                           }}
                           title="Open / Edit in Tool"
-                          className="flex items-center gap-1 rounded-md border border-[var(--craft-divider)] bg-[var(--craft-surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--craft-text)] hover:bg-[var(--craft-accent-soft)] hover:text-[var(--craft-accent)] cursor-pointer"
+                          className="flex flex-1 items-center justify-center gap-1 rounded-md border border-[var(--craft-divider)] bg-[var(--craft-surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--craft-text)] hover:bg-[var(--craft-accent-soft)] hover:text-[var(--craft-accent)] cursor-pointer"
                         >
                           <Pencil size={9} />
                           <span>Edit</span>
                         </button>
                       </div>
 
-                      <div className="flex items-center gap-0.5 shrink-0">
+                      <div className="flex items-center justify-end gap-1 pt-0.5 border-t border-[var(--craft-divider)]/60">
                         {onEditHitbox && (asset.kind === 'sprite' || asset.kind === 'tile') && (
                           <button
                             type="button"

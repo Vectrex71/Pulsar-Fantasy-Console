@@ -48,6 +48,13 @@ export function PulsarLogo({
         ? 'pulsar-ring-idle'
         : '';
 
+  const svgColorPulseClass =
+    pulse === 'active'
+      ? 'pulsar-logo-pulse-active'
+      : pulse === 'idle'
+        ? 'pulsar-logo-pulse-idle'
+        : '';
+
   return (
     <svg
       width={size}
@@ -55,43 +62,43 @@ export function PulsarLogo({
       viewBox="0 0 64 64"
       fill="none"
       aria-hidden="true"
-      className={`inline-block shrink-0 select-none overflow-visible ${className}`}
+      className={`inline-block shrink-0 select-none overflow-visible ${svgColorPulseClass} ${className}`}
     >
       <defs>
         <radialGradient id={haloGradId} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#BAE6FD" stopOpacity="0.88" />
-          <stop offset="48%" stopColor="#38BDF8" stopOpacity="0.34" />
+          <stop offset="0%" stopColor="#7DD3FC" stopOpacity="0.92" />
+          <stop offset="48%" stopColor="#0EA5E9" stopOpacity="0.42" />
           <stop offset="100%" stopColor="#0284C7" stopOpacity="0" />
         </radialGradient>
 
         <radialGradient id={sphereIceId} cx="46%" cy="44%" r="56%">
-          <stop offset="0%" stopColor="#E0F2FE" />
-          <stop offset="42%" stopColor="#7DD3FC" />
-          <stop offset="78%" stopColor="#38BDF8" />
-          <stop offset="100%" stopColor="#0EA5E9" />
+          <stop offset="0%" stopColor="#7DD3FC" />
+          <stop offset="42%" stopColor="#38BDF8" />
+          <stop offset="76%" stopColor="#0EA5E9" />
+          <stop offset="100%" stopColor="#0284C7" />
         </radialGradient>
 
         <radialGradient id={sphereWhiteId} cx="48%" cy="46%" r="52%">
           <stop offset="0%" stopColor="#FFFFFF" stopOpacity="1" />
-          <stop offset="56%" stopColor="#F0F9FF" stopOpacity="0.92" />
-          <stop offset="86%" stopColor="#BAE6FD" stopOpacity="0.48" />
+          <stop offset="56%" stopColor="#F0F9FF" stopOpacity="0.94" />
+          <stop offset="86%" stopColor="#BAE6FD" stopOpacity="0.52" />
           <stop offset="100%" stopColor="#7DD3FC" stopOpacity="0" />
         </radialGradient>
 
         <linearGradient id={beamConeId} x1="4" y1="56" x2="60" y2="8" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#38BDF8" stopOpacity="0" />
-          <stop offset="22%" stopColor="#38BDF8" stopOpacity="0.46" />
-          <stop offset="50%" stopColor="#BAE6FD" stopOpacity="0.92" />
-          <stop offset="78%" stopColor="#38BDF8" stopOpacity="0.46" />
-          <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
+          <stop offset="0%" stopColor="#0284C7" stopOpacity="0" />
+          <stop offset="22%" stopColor="#0EA5E9" stopOpacity="0.62" />
+          <stop offset="50%" stopColor="#BAE6FD" stopOpacity="0.96" />
+          <stop offset="78%" stopColor="#0EA5E9" stopOpacity="0.62" />
+          <stop offset="100%" stopColor="#0284C7" stopOpacity="0" />
         </linearGradient>
 
-        <linearGradient id={beamSpineId} x1="6" y1="54" x2="58" y2="10" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#E0F2FE" stopOpacity="0" />
-          <stop offset="28%" stopColor="#E0F2FE" stopOpacity="0.72" />
+        <linearGradient id={beamSpineId} x1="5" y1="56" x2="59" y2="8" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#7DD3FC" stopOpacity="0" />
+          <stop offset="24%" stopColor="#BAE6FD" stopOpacity="0.88" />
           <stop offset="50%" stopColor="#FFFFFF" stopOpacity="1" />
-          <stop offset="72%" stopColor="#E0F2FE" stopOpacity="0.72" />
-          <stop offset="100%" stopColor="#E0F2FE" stopOpacity="0" />
+          <stop offset="76%" stopColor="#BAE6FD" stopOpacity="0.88" />
+          <stop offset="100%" stopColor="#7DD3FC" stopOpacity="0" />
         </linearGradient>
       </defs>
 
@@ -104,37 +111,45 @@ export function PulsarLogo({
         className={haloClass}
       />
 
-      {/* Angled polar lighthouse beam cones (fixed size, smooth color/opacity pulse) */}
-      <g>
-        <path
-          d="M32 32 L1.5 52.5 L10 61 Z"
-          fill={`url(#${beamConeId})`}
-          opacity="0.78"
+      {/* Angled polar lighthouse beam cones (fixed size, smooth color/luminance pulse) */}
+      <g className={jetClass}>
+        <line
+          x1="4"
+          y1="57.5"
+          x2="60"
+          y2="6.5"
+          stroke="#082038"
+          strokeOpacity="0.24"
+          strokeWidth="4.6"
+          strokeLinecap="round"
         />
         <path
-          d="M32 32 L62.5 11.5 L54 3 Z"
+          d="M32 32 L1 53 L10.5 62 Z"
           fill={`url(#${beamConeId})`}
-          opacity="0.78"
+          opacity="0.9"
+        />
+        <path
+          d="M32 32 L63 11 L53.5 2 Z"
+          fill={`url(#${beamConeId})`}
+          opacity="0.9"
         />
         <line
-          x1="5"
-          y1="56.5"
-          x2="59"
-          y2="7.5"
+          x1="4"
+          y1="57.5"
+          x2="60"
+          y2="6.5"
           stroke={`url(#${beamSpineId})`}
-          strokeWidth="2.4"
+          strokeWidth="2.8"
           strokeLinecap="round"
-          className={jetClass}
         />
         <line
-          x1="10"
-          y1="52"
-          x2="54"
-          y2="12"
+          x1="9"
+          y1="53"
+          x2="55"
+          y2="11"
           stroke="#FFFFFF"
-          strokeWidth="1.2"
+          strokeWidth="1.3"
           strokeLinecap="round"
-          className={jetClass}
         />
       </g>
 
@@ -145,11 +160,11 @@ export function PulsarLogo({
         r="12.5"
         fill={`url(#${sphereIceId})`}
         stroke="#082038"
-        strokeOpacity="0.38"
+        strokeOpacity="0.42"
         strokeWidth="1"
       />
 
-      {/* Pulsing pure-white luminance layer (cross-fades smoothly between ice-blue and white) */}
+      {/* Pulsing pure-white luminance layer (cross-fades smoothly between deep ice-blue and white) */}
       <circle
         cx="32"
         cy="32"
@@ -159,14 +174,14 @@ export function PulsarLogo({
         opacity={pulse === 'off' ? 0.65 : undefined}
       />
 
-      {/* Subtle bright inner nucleus keeping crisp white core even at deep ice-blue trough */}
+      {/* Subtle inner nucleus pulsing with the star so blue trough remains unmistakably blue */}
       <circle
         cx="32"
         cy="32"
         r="4.2"
         fill="#FFFFFF"
-        opacity="0.88"
         className={whiteVeilClass}
+        opacity={pulse === 'off' ? 0.8 : undefined}
       />
     </svg>
   );

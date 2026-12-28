@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Gamepad2,
@@ -32,6 +32,8 @@ import {
 } from '../os/CraftCartridgeIcon';
 import { PulsarLogo } from '../os/PulsarLogo';
 import { CraftStageApp } from '../apps/CraftStageApp';
+import { getDiskStickerUrl } from '../apps/store/storePublishHelpers';
+import { craftBlockRuntime, type CompiledBlockProgram } from '../../lib/blockRuntime';
 import type {
   CraftCartridge,
   StageConfig,
@@ -85,6 +87,30 @@ export function MobileArcadeView({
   const [crtEnabled, setCrtEnabled] = useState(false);
   const [resetNonce, setResetNonce] = useState(0);
   const [fps, setFps] = useState(60);
+  const compiledProgramRef = useRef<CompiledBlockProgram | null>(null);
+  const playLoadGenRef = useRef(0);
+
+  const releaseCompiledProgram = useCallback(() => {
+    const prev = compiledProgramRef.current;
+    compiledProgramRef.current = null;
+    craftBlockRuntime.setProgram(null);
+    if (prev) {
+      void import('../apps/blocks/craftBlockly')
+        .then(({ disposeCompiledProgramWorkspaces }) => {
+          disposeCompiledProgramWorkspaces(prev);
+        })
+        .catch(() => {
+          // ignore cleanup import errors
+        });
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      playLoadGenRef.current += 1;
+      releaseCompiledProgram();
+    };
+  }, [releaseCompiledProgram]);
 
   const builtInRunnerItem = useMemo<StoreCatalogItem>(() => {
     const snap = createStarterPlatformerSnapshot();
@@ -179,6 +205,7 @@ export function MobileArcadeView({
   }, [allGames, genreFilter, searchQuery]);
 
   const handlePlayGame = async (item: StoreCatalogItem) => {
+    const gen = ++playLoadGenRef.current;
     setLoadError('');
     setLoadingId(item.id);
     try {
@@ -187,28 +214,77 @@ export function MobileArcadeView({
         const hydrated = await hydrateStoreItemSnapshot(item);
         snap = hydrated.cartridgeSnapshot;
       }
+      if (gen !== playLoadGenRef.current) return;
       if (!snap) {
         setLoadError(`Could not load "${item.title}" cartridge data.`);
         return;
       }
       const cart = snapshotToCartridge(item.id, snap);
+      const sceneList = cart.projectConfig?.scenes ?? [
+        { id: 'scene_1', name: 'Scene 1', bgColorIndex: cart.stageConfig.bgColorIndex },
+      ];
+      const startSceneId =
+        cart.projectConfig?.startSceneId ??
+        cart.projectConfig?.activeSceneId ??
+        sceneList[0]?.id ??
+        'scene_1';
+
+      releaseCompiledProgram();
+      craftBlockRuntime.clearStage();
+
+      const workspacesMap: Record<string, string> = {
+        ...(cart.blocklyWorkspaces ?? {}),
+      };
+      if (Object.keys(workspacesMap).length > 0) {
+        const { compileHeadlessMultiSceneProgram, disposeCompiledProgramWorkspaces } =
+          await import('../apps/blocks/craftBlockly');
+        if (gen !== playLoadGenRef.current) return;
+        const compiled = compileHeadlessMultiSceneProgram(
+          sceneList.map((s) => s.id),
+          startSceneId,
+          workspacesMap,
+          {
+            assets: cart.assets,
+            scenes: sceneList,
+          }
+        );
+        if (gen !== playLoadGenRef.current) {
+          disposeCompiledProgramWorkspaces(compiled);
+          return;
+        }
+        compiledProgramRef.current = compiled;
+        craftBlockRuntime.setProgram(compiled);
+      }
+
       setActiveCartridge(cart);
-      setActiveSceneId(cart.projectConfig?.startSceneId ?? cart.projectConfig?.activeSceneId);
+      setActiveSceneId(startSceneId);
       setIsPlaying(true);
       setResetNonce((n) => n + 1);
+      window.setTimeout(() => {
+        if (gen === playLoadGenRef.current) {
+          craftBlockRuntime.triggerStart(startSceneId);
+        }
+      }, 0);
       try {
         soundEngine.playSfx('powerup');
       } catch {
         // Ignore audio errors prior to gesture unlock
       }
     } catch {
-      setLoadError(`Failed to load "${item.title}".`);
+      if (gen === playLoadGenRef.current) {
+        setLoadError(`Failed to load "${item.title}".`);
+      }
     } finally {
-      setLoadingId(null);
+      if (gen === playLoadGenRef.current) {
+        setLoadingId(null);
+      }
     }
   };
 
   const handleExitGame = () => {
+    playLoadGenRef.current += 1;
+    releaseCompiledProgram();
+    craftBlockRuntime.clearStage();
     setIsPlaying(false);
     setActiveCartridge(null);
     setActiveSceneId(undefined);
@@ -467,6 +543,7 @@ export function MobileArcadeView({
                 game.id === 'pixel-runner' ||
                 game.authorName.trim().toLowerCase().startsWith('pulsar');
               const gameGenres = resolveItemGameGenres(game);
+              const diskStickerUrl = getDiskStickerUrl(game);
               return (
                 <article
                   key={game.id}
@@ -498,7 +575,7 @@ export function MobileArcadeView({
                             game.cartridgeColor
                           )}
                           size="lg"
-                          coverDataUrl={game.diskCoverUrl}
+                          coverDataUrl={diskStickerUrl}
                         />
                       </div>
                     )}
@@ -510,14 +587,33 @@ export function MobileArcadeView({
                   </button>
 
                   <div className="flex flex-1 flex-col justify-between gap-3 p-3.5">
-                    <div className="space-y-1.5">
-                      <h2 className="truncate font-pixel text-[10.5px] font-bold text-[#f8fafc]">
-                        {game.title}
-                      </h2>
-                      <p className="font-mono-tech text-[10.5px] text-[#7dd3fc]">
-                        by {game.authorName}
-                        {game.version ? ` · v${game.version}` : ''}
-                      </p>
+                    <div className="space-y-2">
+                      <div className="flex items-start gap-2.5">
+                        {game.coverDataUrl && (
+                          <div className="shrink-0 pt-0.5">
+                            <CraftCartridgeIcon
+                              iconKey={game.iconKey}
+                              variant={resolveCartridgeVariant(
+                                game.id,
+                                false,
+                                game.category,
+                                game.cartridgeColor
+                              )}
+                              size="sm"
+                              coverDataUrl={diskStickerUrl}
+                            />
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <h2 className="truncate font-pixel text-[10.5px] font-bold text-[#f8fafc]">
+                            {game.title}
+                          </h2>
+                          <p className="font-mono-tech text-[10.5px] text-[#7dd3fc]">
+                            by {game.authorName}
+                            {game.version ? ` · v${game.version}` : ''}
+                          </p>
+                        </div>
+                      </div>
 
                       {gameGenres.length > 0 && (
                         <div className="flex flex-wrap gap-1 pt-0.5">

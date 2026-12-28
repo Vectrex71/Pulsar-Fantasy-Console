@@ -274,11 +274,11 @@ export function CraftCartridgeIcon({
             <>
               <image
                 href={coverDataUrl}
-                x="4.8"
-                y="17.2"
-                width="38.4"
-                height="28.4"
-                preserveAspectRatio="xMidYMid slice"
+                x="5.8"
+                y="18.4"
+                width="36.4"
+                height="26.2"
+                preserveAspectRatio="xMidYMid meet"
                 style={{ imageRendering: 'pixelated' }}
               />
               {/* Slim top color identification stripe above custom cover */}

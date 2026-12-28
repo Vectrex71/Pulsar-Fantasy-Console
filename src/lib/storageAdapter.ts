@@ -11,6 +11,7 @@ import {
   sanitizeLibraryAsset,
   sanitizeLibraryAssets,
   sanitizeProjectAssets,
+  sanitizeWallpaperImageUrl,
 } from './projectAssets';
 import {
   sanitizeBlocklyWorkspaces,
@@ -66,6 +67,9 @@ const VALID_THEMES: CraftTheme[] = [
   'hybrid-dark',
   'hybrid-cream',
   'hybrid-sage',
+  'graphite-dark',
+  'windows-bright',
+  'nord-frost',
 ];
 const VALID_WALLPAPERS: WallpaperId[] = [
   'dots-soft',
@@ -79,6 +83,11 @@ const VALID_WALLPAPERS: WallpaperId[] = [
   'color-orbs',
   'hex-circuit',
   'warp-cubes',
+  'dither-clouds',
+  'matrix-rain',
+  'orbit-rings',
+  'radar-sweep',
+  'custom-image',
 ];
 const VALID_FOLDER_COLORS: FolderColor[] = ['blue', 'red', 'green', 'yellow', 'violet'];
 
@@ -111,7 +120,7 @@ export function getDefaultShortcutPositions(): Record<string, ShortcutPosition> 
 
 export function getDefaultProfile(): DesktopProfileState {
   return {
-    theme: 'retro-beige',
+    theme: 'graphite-dark',
     wallpaper: 'pulsar-horizon',
     gridSnap: true,
     soundEnabled: true,
@@ -475,9 +484,22 @@ export function sanitizeProfile(raw: Partial<DesktopProfileState>): DesktopProfi
     }
   }
 
+  const customWallpaperUrl = sanitizeWallpaperImageUrl(raw.customWallpaperUrl);
+  const customWallpaperFit =
+    raw.customWallpaperFit === 'contain' || raw.customWallpaperFit === 'tile'
+      ? raw.customWallpaperFit
+      : raw.customWallpaperFit === 'cover'
+        ? 'cover'
+        : undefined;
+  const customWallpaperPixelated =
+    typeof raw.customWallpaperPixelated === 'boolean' ? raw.customWallpaperPixelated : undefined;
+
   return {
     theme,
     wallpaper,
+    ...(customWallpaperUrl ? { customWallpaperUrl } : {}),
+    ...(customWallpaperFit ? { customWallpaperFit } : {}),
+    ...(customWallpaperPixelated !== undefined ? { customWallpaperPixelated } : {}),
     gridSnap: typeof raw.gridSnap === 'boolean' ? raw.gridSnap : defaults.gridSnap,
     soundEnabled: typeof raw.soundEnabled === 'boolean' ? raw.soundEnabled : defaults.soundEnabled,
     installedToolIds,

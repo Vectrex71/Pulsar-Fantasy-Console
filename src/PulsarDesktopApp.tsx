@@ -3,6 +3,8 @@ import {
   ClipboardPaste,
   Copy,
   ExternalLink,
+  Eye,
+  Image as ImageIcon,
   Pencil,
   Plus,
   Scissors,
@@ -29,11 +31,20 @@ import {
 } from './types/craft';
 import {
   LIBRARY_ASSET_DRAG_MIME,
+  MAX_WALLPAPER_IMAGE_DATA_URL_LEN,
   parseLibraryAssetDragData,
+  sanitizeWallpaperImageUrl,
   type LibraryDragPayload,
 } from './lib/projectAssets';
+import {
+  isWallpaperLibraryAsset,
+  SYSTEM_ASSETS_WALLPAPER_ID,
+} from './lib/systemAssets';
 import type { AssetDraft } from './lib/libraryImport';
-import { resolveProjectDiskCoverUrl } from './lib/diskCoverPreview';
+import {
+  renderSpriteAssetCoverUrl,
+  resolveProjectDiskCoverUrl,
+} from './lib/diskCoverPreview';
 import type { ExplorerDragPayload } from './components/apps/explorer/explorerUtils';
 import { soundEngine } from './lib/soundEngine';
 import { craftBlockRuntime } from './lib/blockRuntime';
@@ -69,6 +80,7 @@ import {
   CreateFolderDialog,
   FolderViewerPopover,
 } from './components/os/DesktopFolderModal';
+import { WallpaperViewerModal } from './components/os/WallpaperViewerModal';
 import { lazyWithRetry } from './os/appRegistry';
 import { Taskbar } from './components/os/Taskbar';
 import { ContextMenu, type ContextMenuState } from './components/os/ContextMenu';
@@ -258,7 +270,7 @@ export default function PulsarDesktopApp({
   const [screensaverTimeoutSec, setScreensaverTimeoutSec] = useState<ScreensaverTimeoutSec>(() => {
     try {
       const raw = Number(window.localStorage.getItem(SCREENSAVER_TIMEOUT_KEY));
-      if (raw === 60 || raw === 120 || raw === 180 || raw === 240 || raw === 300) {
+      if (raw === 30 || raw === 60 || raw === 90 || raw === 120 || raw === 180) {
         return raw;
       }
     } catch {
@@ -340,6 +352,7 @@ export default function PulsarDesktopApp({
   } | null>(null);
   const [storePublishRequestNonce, setStorePublishRequestNonce] = useState(0);
   const [saveToLibraryDraft, setSaveToLibraryDraft] = useState<AssetDraft | null>(null);
+  const [previewWallpaperId, setPreviewWallpaperId] = useState<string | null>(null);
   const [desktopDropActive, setDesktopDropActive] = useState(false);
 
   const [masterVolume, setMasterVolume] = useState<number>(() => {
@@ -599,7 +612,10 @@ export default function PulsarDesktopApp({
     root.setAttribute('data-theme', desktop.profile.theme);
     root.classList.toggle(
       'dark',
-      desktop.profile.theme === 'dark-neumorph' || desktop.profile.theme === 'hybrid-dark'
+      desktop.profile.theme === 'dark-neumorph' ||
+        desktop.profile.theme === 'hybrid-dark' ||
+        desktop.profile.theme === 'graphite-dark' ||
+        desktop.profile.theme === 'nord-frost'
     );
   }, [desktop.profile.theme]);
 
@@ -1185,6 +1201,55 @@ export default function PulsarDesktopApp({
 
   const handleImportExternalFilesToFolder = useCallback(
     async (files: FileList, folderId?: string) => {
+      if (folderId === SYSTEM_ASSETS_WALLPAPER_ID) {
+        let importedCount = 0;
+        let lastUrl: string | undefined;
+        let lastName = '';
+        for (const file of Array.from(files)) {
+          if (!/^image\/(png|jpeg|jpg|webp|gif)$/i.test(file.type)) continue;
+          const rawUrl = await new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+            reader.onerror = () => resolve('');
+            reader.readAsDataURL(file);
+          });
+          const safeUrl = sanitizeWallpaperImageUrl(rawUrl);
+          if (!safeUrl) {
+            showToast(
+              rawUrl.length > MAX_WALLPAPER_IMAGE_DATA_URL_LEN
+                ? `"${file.name}" is too large for a wallpaper (max ~1.8 MB).`
+                : `Could not read "${file.name}".`
+            );
+            continue;
+          }
+          const cleanName = file.name.replace(/\.[^.]+$/, '').trim().slice(0, 42) || 'Wallpaper';
+          const saved = desktop.upsertLibraryAsset({
+            kind: 'backdrop',
+            name: cleanName,
+            folderId: SYSTEM_ASSETS_WALLPAPER_ID,
+            imageDataUrl: safeUrl,
+          });
+          if (saved) {
+            importedCount += 1;
+            lastUrl = safeUrl;
+            lastName = saved.name;
+          }
+        }
+        if (importedCount > 0) {
+          showToast(
+            importedCount === 1
+              ? `Imported wallpaper "${lastName}". Right-click → Set as Wallpaper.`
+              : `Imported ${importedCount} wallpapers into "Wallpaper".`
+          );
+          if (importedCount === 1 && lastUrl && desktop.profile.wallpaper === 'custom-image' && !desktop.profile.customWallpaperUrl) {
+            desktop.updateCustomWallpaper({ url: lastUrl, activate: true });
+          }
+        } else {
+          showToast('No supported PNG/JPG/WebP/GIF wallpaper files detected.');
+        }
+        return;
+      }
+
       const { importExternalFilesToAssets } = await import('./lib/libraryImport');
       const drafts = await importExternalFilesToAssets(files);
       if (drafts.length === 0) {
@@ -1208,8 +1273,43 @@ export default function PulsarDesktopApp({
     [desktop, showToast]
   );
 
+  const wallpaperLibraryList = useMemo(
+    () => desktop.libraryAssets.filter((a) => isWallpaperLibraryAsset(a)),
+    [desktop.libraryAssets]
+  );
+
+  const previewWallpaperAsset = useMemo(
+    () => (previewWallpaperId ? desktop.libraryAssets.find((a) => a.id === previewWallpaperId) ?? null : null),
+    [previewWallpaperId, desktop.libraryAssets]
+  );
+
+  const handlePreviewLibraryWallpaper = useCallback((libAsset: LibraryAsset) => {
+    setPreviewWallpaperId(libAsset.id);
+  }, []);
+
+  const handleSetLibraryAssetAsWallpaper = useCallback(
+    (libAsset: LibraryAsset) => {
+      const fullUrl = libAsset.imageDataUrl ?? renderSpriteAssetCoverUrl(libAsset, 0);
+      if (!fullUrl) {
+        showToast(`"${libAsset.name}" does not contain a usable wallpaper image.`);
+        return;
+      }
+      desktop.updateCustomWallpaper({
+        url: fullUrl,
+        activate: true,
+        pixelated: Boolean(libAsset.layers && !libAsset.imageDataUrl),
+      });
+      showToast(`Set "${libAsset.name}" as desktop wallpaper.`);
+    },
+    [desktop, showToast]
+  );
+
   const handleUseLibraryAssetInProject = useCallback(
     (libAsset: LibraryAsset) => {
+      if (isWallpaperLibraryAsset(libAsset)) {
+        showToast('Wallpapers cannot be copied to project Assets (wrong resolution).');
+        return;
+      }
       const saved = cart.upsertAsset({ ...libAsset, id: undefined });
       if (saved) {
         showToast(`Added "${saved.name}" to "${cart.cartridge.title}" Assets.`);
@@ -1220,22 +1320,30 @@ export default function PulsarDesktopApp({
 
   const handleEditLibraryAssetInTool = useCallback(
     (libAsset: LibraryAsset) => {
+      if (isWallpaperLibraryAsset(libAsset)) {
+        showToast('Wallpapers cannot be opened in Paint.');
+        return;
+      }
       const saved = cart.upsertAsset({ ...libAsset, id: undefined });
       if (saved) {
         handleEditAssetInTool(saved);
       }
     },
-    [cart, handleEditAssetInTool]
+    [cart, handleEditAssetInTool, showToast]
   );
 
   const handleImportAndApplyLibraryAssetToStage = useCallback(
     (draft: AssetDraft) => {
+      if (draft.imageDataUrl) {
+        showToast('Wallpapers cannot be added to Stage.');
+        return;
+      }
       const saved = cart.upsertAsset({ ...draft, id: undefined });
       if (saved) {
         handleApplyAssetToStage(saved);
       }
     },
-    [cart, handleApplyAssetToStage]
+    [cart, handleApplyAssetToStage, showToast]
   );
 
   const handleSaveToLibraryConfirm = useCallback(
@@ -2046,25 +2154,44 @@ export default function PulsarDesktopApp({
   const openAssetContextMenu = useCallback(
     (asset: LibraryAsset, e: React.MouseEvent<HTMLDivElement>) => {
       setSelectedIconIds([asset.id]);
-      const moveTargets = desktop.profile.folders.slice(0, 8);
+      const isWp = isWallpaperLibraryAsset(asset);
+      const moveTargets = isWp ? [] : desktop.profile.folders.slice(0, 8);
       setContextMenu({
         x: e.clientX,
         y: e.clientY,
         title: asset.name,
         items: [
-          {
-            id: `desk-use-lib-${asset.id}`,
-            label: 'Save to Project',
-            icon: <Plus size={13} />,
-            accent: true,
-            onSelect: () => handleUseLibraryAssetInProject(asset),
-          },
-          {
-            id: `desk-edit-lib-${asset.id}`,
-            label: 'Open / Edit in Tool',
-            icon: <ExternalLink size={13} />,
-            onSelect: () => handleEditLibraryAssetInTool(asset),
-          },
+          ...(isWp
+            ? [
+                {
+                  id: `desk-preview-wp-${asset.id}`,
+                  label: 'Preview Image',
+                  icon: <Eye size={13} />,
+                  accent: true,
+                  onSelect: () => handlePreviewLibraryWallpaper(asset),
+                },
+                {
+                  id: `desk-wp-lib-${asset.id}`,
+                  label: 'Set as Wallpaper',
+                  icon: <ImageIcon size={13} />,
+                  onSelect: () => handleSetLibraryAssetAsWallpaper(asset),
+                },
+              ]
+            : [
+                {
+                  id: `desk-use-lib-${asset.id}`,
+                  label: 'Save to Project',
+                  icon: <Plus size={13} />,
+                  accent: true,
+                  onSelect: () => handleUseLibraryAssetInProject(asset),
+                },
+                {
+                  id: `desk-edit-lib-${asset.id}`,
+                  label: 'Open / Edit in Tool',
+                  icon: <ExternalLink size={13} />,
+                  onSelect: () => handleEditLibraryAssetInTool(asset),
+                },
+              ]),
           {
             id: `desk-ren-lib-${asset.id}`,
             label: 'Rename',
@@ -2131,6 +2258,8 @@ export default function PulsarDesktopApp({
     },
     [
       desktop,
+      handlePreviewLibraryWallpaper,
+      handleSetLibraryAssetAsWallpaper,
       handleUseLibraryAssetInProject,
       handleEditLibraryAssetInTool,
       handleCutItem,
@@ -2239,6 +2368,28 @@ export default function PulsarDesktopApp({
         aria-hidden="true"
         className={`wp-${desktop.profile.wallpaper} pointer-events-none absolute inset-0 z-0 overflow-hidden`}
       >
+        {desktop.profile.wallpaper === 'custom-image' && desktop.profile.customWallpaperUrl && (
+          desktop.profile.customWallpaperFit === 'tile' ? (
+            <div
+              className={`${desktop.profile.customWallpaperPixelated ? 'pixelated ' : ''}absolute inset-0 z-0 bg-repeat bg-top-left`}
+              style={{
+                backgroundImage: `url("${desktop.profile.customWallpaperUrl}")`,
+                imageRendering: desktop.profile.customWallpaperPixelated ? 'pixelated' : 'auto',
+              }}
+            />
+          ) : (
+            <img
+              src={desktop.profile.customWallpaperUrl}
+              alt=""
+              className={`${desktop.profile.customWallpaperPixelated ? 'pixelated ' : ''}pointer-events-none absolute inset-0 z-0 h-full w-full ${
+                desktop.profile.customWallpaperFit === 'contain' ? 'object-contain' : 'object-cover'
+              }`}
+              style={{
+                imageRendering: desktop.profile.customWallpaperPixelated ? 'pixelated' : 'auto',
+              }}
+            />
+          )
+        )}
         <Suspense fallback={null}>
           <LazyDesktopAnimatedWallpaper
             wallpaper={desktop.profile.wallpaper}
@@ -2558,6 +2709,7 @@ export default function PulsarDesktopApp({
               }
             }
           }}
+          onUpdateCustomWallpaper={desktop.updateCustomWallpaper}
           onToggleGridSnap={desktop.toggleGridSnap}
           starsEnabled={starsEnabled}
           onToggleStars={handleToggleStars}
@@ -2646,6 +2798,8 @@ export default function PulsarDesktopApp({
           onDuplicateLibraryAsset={desktop.duplicateLibraryAsset}
           onUseLibraryAssetInProject={handleUseLibraryAssetInProject}
           onEditLibraryAssetInTool={handleEditLibraryAssetInTool}
+          onPreviewLibraryWallpaper={handlePreviewLibraryWallpaper}
+          onSetLibraryAssetAsWallpaper={handleSetLibraryAssetAsWallpaper}
           onImportFilesToFolder={(files, fid) => void handleImportExternalFilesToFolder(files, fid)}
           onImportAndApplyLibraryAssetToStage={handleImportAndApplyLibraryAssetToStage}
           clipboard={clipboard}
@@ -2662,6 +2816,15 @@ export default function PulsarDesktopApp({
           locationLabel={pendingFolder?.locationLabel ?? '/desktop'}
           onConfirm={handleConfirmCreateFolder}
           onCancel={() => setPendingFolder(null)}
+        />
+
+        <WallpaperViewerModal
+          open={Boolean(previewWallpaperAsset)}
+          asset={previewWallpaperAsset}
+          allWallpapers={wallpaperLibraryList}
+          onSelectAsset={(next) => setPreviewWallpaperId(next.id)}
+          onSetAsWallpaper={handleSetLibraryAssetAsWallpaper}
+          onClose={() => setPreviewWallpaperId(null)}
         />
 
         {Boolean(saveToLibraryDraft) && (
@@ -2722,6 +2885,8 @@ export default function PulsarDesktopApp({
               }
               onUseLibraryAsset={handleUseLibraryAssetInProject}
               onEditLibraryAsset={handleEditLibraryAssetInTool}
+              onPreviewLibraryWallpaper={handlePreviewLibraryWallpaper}
+              onSetLibraryAssetAsWallpaper={handleSetLibraryAssetAsWallpaper}
               onRenameLibraryAsset={desktop.renameLibraryAsset}
               onDeleteLibraryAsset={desktop.deleteLibraryAsset}
               clipboard={clipboard}

@@ -209,16 +209,7 @@ export function LandingPage({ currentTheme, onLaunchOs, onOpenArcade }: LandingP
 
       {/* Strict 3-Zone Top Bar */}
       <header className="sticky top-0 z-50 h-16 w-full border-b border-white/10 bg-[#0f1218]/92 backdrop-blur-md">
-        <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between gap-4 px-5 lg:gap-8 lg:px-8">
-          <a
-            href="#top"
-            className="inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3b82f6]"
-          >
-            <PulsarLogo size={26} pulse="idle" />
-            <span className="font-pixel text-sm font-bold tracking-[0.14em] text-[#f2f4f8]">
-              PULSAR
-            </span>
-          </a>
+        <div className="mx-auto flex h-full max-w-[1200px] items-center justify-end gap-4 px-5 md:justify-between lg:gap-8 lg:px-8">
 
           <nav
             aria-label="Primary"
@@ -286,24 +277,31 @@ export function LandingPage({ currentTheme, onLaunchOs, onOpenArcade }: LandingP
         >
           <div className="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12 lg:gap-12">
             {/* Left Copy Column */}
-            <div className="flex flex-col justify-center lg:col-span-5">
-              <div className="mb-5 flex items-center gap-3.5">
-                <PulsarLogo size={54} pulse="idle" />
-                <div className="font-pixel text-sm font-bold tracking-[0.18em] text-[#f2f4f8]">
+            <div className="relative flex flex-col justify-center lg:col-span-5">
+              {/* Giant 5x Pulsar emblem placed behind the hero copy */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-20 -left-16 z-0 select-none opacity-55 sm:-top-24 sm:-left-14"
+              >
+                <PulsarLogo size={270} pulse="idle" />
+              </div>
+
+              <div className="relative z-10 mb-5">
+                <div className="font-pixel text-[28px] leading-none font-bold tracking-[0.18em] text-[#f2f4f8] drop-shadow-[0_2px_14px_rgba(10,14,22,0.95)] sm:text-[30px]">
                   PULSAR
                 </div>
               </div>
 
-              <h1 className="landing-display text-[clamp(2rem,3.35vw,3.1rem)] leading-[1.08] font-bold tracking-[-0.02em] text-[#f2f4f8]">
+              <h1 className="landing-display relative z-10 text-[clamp(2rem,3.35vw,3.1rem)] leading-[1.08] font-bold tracking-[-0.02em] text-[#f2f4f8] drop-shadow-[0_2px_14px_rgba(10,14,22,0.85)]">
                 A classic desktop built to make retro games in the browser.
               </h1>
 
-              <p className="mt-6 max-w-[44ch] text-base leading-[1.65] text-[#a0acb8]">
+              <p className="relative z-10 mt-6 max-w-[44ch] text-base leading-[1.65] text-[#a0acb8]">
                 Draw 64-color sprites, wire visual logic, compose 4-channel soundtracks, and run
-                inside a 640×360 console.
+                inside a crisp 320×180 retro console.
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-5">
+              <div className="relative z-10 mt-8 flex flex-wrap items-center gap-5">
                 <button
                   type="button"
                   onClick={() => onLaunchOs({ theme: selectedTheme })}
@@ -334,13 +332,13 @@ export function LandingPage({ currentTheme, onLaunchOs, onOpenArcade }: LandingP
                 )}
               </div>
 
-              <div className="mt-6">
+              <div className="relative z-10 mt-6">
                 <PWAInstallButton variant="landing" className="h-9 px-3.5 text-xs" />
               </div>
             </div>
 
             {/* Right Dominant 16:9 Cropped Live Workstation Screenshot (Pixel Slate) */}
-            <div className="flex flex-col lg:col-span-7">
+            <div className="relative z-10 flex flex-col lg:col-span-7">
               <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-white/15 bg-[#171c26] shadow-2xl shadow-black/40">
                 <MediaFrame
                   src={HERO_SCREENSHOT_SRC}
@@ -364,12 +362,12 @@ export function LandingPage({ currentTheme, onLaunchOs, onOpenArcade }: LandingP
           {/* 4-Column Hardware Spec Strip */}
           <dl className="mt-14 grid grid-cols-2 gap-x-8 gap-y-8 border-t border-white/12 pt-8 md:grid-cols-4 lg:mt-16">
             <div>
-              <dt className="text-xs font-medium text-[#94a0b2]">Display output</dt>
+              <dt className="text-xs font-medium text-[#94a0b2]">Stage output</dt>
               <dd className="landing-mono mt-1.5 text-2xl font-semibold text-[#f2f4f8]">
-                640×360
+                320×180
               </dd>
               <p className="mt-1 text-xs leading-relaxed text-[#a0acb8]">
-                Crisp widescreen raster at 60 Hz
+                Default 16:9 · 240×180, 320×240 &amp; 480×270 Hi-Res
               </p>
             </div>
             <div>
@@ -741,8 +739,11 @@ export function LandingPage({ currentTheme, onLaunchOs, onOpenArcade }: LandingP
                       Video output
                     </dt>
                     <dd className="text-sm leading-relaxed text-[#a0acb8] sm:col-span-8">
-                      <span className="landing-mono text-[#f2f4f8]">160×120 – 640×360 px</span> at{' '}
-                      <span className="landing-mono text-[#f2f4f8]">60 Hz</span> (default 480×270)
+                      <span className="landing-mono text-[#f2f4f8]">320×180</span> default 16:9 ·{' '}
+                      <span className="landing-mono text-[#f2f4f8]">240×180</span> retro 4:3 ·{' '}
+                      <span className="landing-mono text-[#f2f4f8]">320×240</span> arcade 4:3 ·{' '}
+                      <span className="landing-mono text-[#f2f4f8]">480×270</span> Hi-Res 16:9 at{' '}
+                      <span className="landing-mono text-[#f2f4f8]">60 Hz</span>
                     </dd>
                   </div>
                   <div className="grid grid-cols-1 gap-1.5 py-4 sm:grid-cols-12 sm:items-baseline sm:gap-4">
@@ -937,7 +938,7 @@ export function LandingPage({ currentTheme, onLaunchOs, onOpenArcade }: LandingP
             <span aria-hidden="true">·</span>
             <span>MIT Open Source</span>
             <span aria-hidden="true">·</span>
-            <span>640×360 EHB-64 Virtual Workstation</span>
+            <span>320×180 EHB-64 Fantasy Console</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">

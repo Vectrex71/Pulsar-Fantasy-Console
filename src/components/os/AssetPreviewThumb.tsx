@@ -359,6 +359,21 @@ export function AssetPreviewThumb({
   }, [isPlayingMusic, asset.kind, asset.patternRows, asset.bpm, asset.audioDataUrl, isMod]);
 
   if (asset.kind === 'sprite' || asset.kind === 'tile' || asset.kind === 'backdrop') {
+    if (asset.imageDataUrl) {
+      return (
+        <div
+          className={`${
+            sizeVariant === 'compact' ? 'h-7 w-7 shrink-0 rounded' : 'h-12 w-full rounded'
+          } overflow-hidden border border-[var(--craft-divider)] bg-black/30`}
+        >
+          <img
+            src={asset.imageDataUrl}
+            alt={asset.name}
+            className="h-full w-full object-cover"
+          />
+        </div>
+      );
+    }
     return <PixelThumb asset={asset} sizeVariant={sizeVariant} />;
   }
 

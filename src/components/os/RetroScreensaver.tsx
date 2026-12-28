@@ -2,14 +2,14 @@ import { useEffect, useRef } from 'react';
 import type { RadioAudioTelemetry } from '../../os/hooks/useRadioPlayer';
 
 export type ScreensaverMode = 'logo' | 'starfield' | 'copper';
-export type ScreensaverTimeoutSec = 60 | 120 | 180 | 240 | 300;
+export type ScreensaverTimeoutSec = 30 | 60 | 90 | 120 | 180;
 
 export const SCREENSAVER_TIMEOUT_OPTIONS: readonly { value: ScreensaverTimeoutSec; label: string }[] = [
-  { value: 60, label: '60 s' },
+  { value: 30, label: '30 s' },
+  { value: 60, label: '1 min' },
+  { value: 90, label: '90 s' },
   { value: 120, label: '2 min' },
   { value: 180, label: '3 min' },
-  { value: 240, label: '4 min' },
-  { value: 300, label: '5 min' },
 ];
 
 export const SCREENSAVER_MODE_OPTIONS: readonly { value: ScreensaverMode; label: string }[] = [

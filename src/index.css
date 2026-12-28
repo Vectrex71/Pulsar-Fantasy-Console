@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark-neumorph"], [data-theme="dark-neumorph"] *, [data-theme="hybrid-dark"], [data-theme="hybrid-dark"] *));
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark-neumorph"], [data-theme="dark-neumorph"] *, [data-theme="hybrid-dark"], [data-theme="hybrid-dark"] *, [data-theme="graphite-dark"], [data-theme="graphite-dark"] *, [data-theme="nord-frost"], [data-theme="nord-frost"] *));
 
 /* ============================================================================
    PULSAR — 16-Bit Pixel-Retro Hardware Workstation Theme System
@@ -434,6 +434,331 @@
   --craft-vfd-bar-mid: #f5d76e;
   --craft-vfd-bar-hi: #f2efe9;
   --craft-vfd-bar-idle: rgba(245, 215, 110, 0.34);
+}
+
+/* Graphite Steel — Balanced Mid-Dark Gunmetal Slate (lighter than Dark Obsidian) */
+[data-theme="graphite-dark"] {
+  --craft-bg: #1e242e;
+  --craft-surface: #28313e;
+  --craft-elevated: #333f50;
+  --craft-topbar: #2c3645;
+  --craft-inset-bg: #222a36;
+
+  --craft-ink-border: #11161e;
+  --craft-bevel-hi: #55667f;
+  --craft-bevel-lo: #171d27;
+  --craft-shadow-dark: rgba(0, 0, 0, 0.44);
+  --craft-shadow-light: rgba(190, 210, 236, 0.14);
+
+  --craft-shadow-out:
+    inset 2px 2px 0 var(--craft-bevel-hi),
+    inset -2px -2px 0 var(--craft-bevel-lo),
+    5px 5px 0 rgba(8, 12, 18, 0.56),
+    0 0 0 1px rgba(168, 189, 219, 0.14);
+  --craft-shadow-out-focus:
+    inset 2px 2px 0 var(--craft-bevel-hi),
+    inset -2px -2px 0 var(--craft-bevel-lo),
+    7px 7px 0 rgba(8, 12, 18, 0.66),
+    0 0 0 1px rgba(168, 189, 219, 0.24);
+  --craft-shadow-sm:
+    inset 2px 2px 0 var(--craft-bevel-hi),
+    inset -2px -2px 0 var(--craft-bevel-lo);
+  --craft-shadow-in:
+    inset 2px 2px 0 var(--craft-bevel-lo),
+    inset -2px -2px 0 var(--craft-bevel-hi);
+  --craft-shadow-in-sm:
+    inset 2px 2px 0 var(--craft-bevel-lo),
+    inset -2px -2px 0 var(--craft-bevel-hi);
+
+  --craft-border: #11161e;
+  --craft-divider: rgba(203, 213, 225, 0.18);
+  --craft-text: #f1f5f9;
+  --craft-text-muted: #b0bccb;
+  --craft-accent: #0284c7;
+  --craft-accent-bright: #38bdf8;
+  --craft-accent-ink: #7dd3fc;
+  --craft-accent-soft: rgba(56, 189, 248, 0.18);
+  --craft-accent-border: #38bdf8;
+  --craft-select-bg: rgba(56, 189, 248, 0.24);
+  --craft-select-border: #38bdf8;
+  --craft-drop-bg: rgba(56, 189, 248, 0.28);
+  --craft-marquee-bg: rgba(56, 189, 248, 0.18);
+  --craft-marquee-border: #38bdf8;
+  --craft-success: #22c55e;
+  --craft-warning: #f59e0b;
+  --craft-danger: #f87171;
+
+  --craft-radius-win: 0px;
+  --craft-radius-chrome: 4px;
+  --craft-radius-btn: 6px;
+  --craft-radius-panel: 8px;
+
+  --craft-dot-color: rgba(203, 213, 225, 0.22);
+  --craft-icon-label-bg: #28313e;
+  --craft-icon-label-text: #f1f5f9;
+
+  --craft-titlebar-active: #1e5f8f;
+  --craft-titlebar-inactive: #3a4659;
+  --craft-titlebar-border: #11161e;
+  --craft-titlebar-inactive-border: #2c3645;
+  --craft-titlebar-text: #f8fafc;
+
+  --craft-dock-bg: rgba(18, 24, 34, 0.56);
+  --craft-dock-border: #11161e;
+  --craft-dock-shadow:
+    inset 2px 2px 0 rgba(0, 0, 0, 0.42),
+    inset -1px -1px 0 rgba(120, 142, 174, 0.22);
+
+  --craft-scroll-track: #222a36;
+  --craft-scroll-thumb: #4e5f77;
+  --craft-scroll-thumb-hover: #677b96;
+
+  --craft-vent-groove: #161b24;
+  --craft-vent-shadow: #0c1017;
+  --craft-vent-highlight: #4c5d75;
+
+  --craft-fdd-chassis: #202733;
+  --craft-fdd-face-top: #323c4d;
+  --craft-fdd-face-mid: #27303e;
+  --craft-fdd-face-bot: #1e2530;
+  --craft-fdd-slot: #0f131a;
+  --craft-fdd-slot-inner: #3c485b;
+  --craft-fdd-recess-top: #181e28;
+  --craft-fdd-recess-mid: #252e3c;
+  --craft-fdd-recess-bot: #374356;
+  --craft-fdd-btn-top: #455268;
+  --craft-fdd-btn-bot: #2b3443;
+  --craft-fdd-eject-ink: #b8c4d4;
+  --craft-fdd-silk: #94a3b8;
+  --craft-fdd-led-off: #56282e;
+  --craft-fdd-led-frame: #3e495c;
+
+  --craft-bay-screen-bg: #16202e;
+  --craft-bay-screen-grid: #38bdf8;
+  --craft-bay-screen-trace: #7dd3fc;
+  --craft-bay-screen-fill: rgba(56, 189, 248, 0.22);
+  --craft-bay-screen-text: #e0f2fe;
+  --craft-vfd-checker: rgba(125, 211, 252, 0.36);
+  --craft-vfd-bar-lo: #0284c7;
+  --craft-vfd-bar-mid: #38bdf8;
+  --craft-vfd-bar-hi: #f0f9ff;
+  --craft-vfd-bar-idle: rgba(125, 211, 252, 0.42);
+}
+
+/* Classic Bright — Crisp Windows-Inspired Light Mode with Cobalt Accent */
+[data-theme="windows-bright"] {
+  --craft-bg: #e8edf3;
+  --craft-surface: #f3f4f6;
+  --craft-elevated: #ffffff;
+  --craft-topbar: #eef1f5;
+  --craft-inset-bg: #e5e7eb;
+
+  --craft-ink-border: #8b95a5;
+  --craft-bevel-hi: #ffffff;
+  --craft-bevel-lo: #c7ced8;
+  --craft-shadow-dark: rgba(17, 24, 39, 0.14);
+  --craft-shadow-light: rgba(255, 255, 255, 0.92);
+
+  --craft-shadow-out:
+    inset 1px 1px 0 var(--craft-bevel-hi),
+    inset -1px -1px 0 var(--craft-bevel-lo),
+    3px 3px 0 rgba(17, 24, 39, 0.16);
+  --craft-shadow-out-focus:
+    inset 1px 1px 0 var(--craft-bevel-hi),
+    inset -1px -1px 0 var(--craft-bevel-lo),
+    4px 5px 0 rgba(17, 24, 39, 0.22);
+  --craft-shadow-sm:
+    inset 1px 1px 0 var(--craft-bevel-hi),
+    inset -1px -1px 0 var(--craft-bevel-lo);
+  --craft-shadow-in:
+    inset 1px 1px 0 var(--craft-bevel-lo),
+    inset -1px -1px 0 var(--craft-bevel-hi);
+  --craft-shadow-in-sm:
+    inset 1px 1px 0 var(--craft-bevel-lo),
+    inset -1px -1px 0 var(--craft-bevel-hi);
+
+  --craft-border: #9ca3af;
+  --craft-divider: rgba(17, 24, 39, 0.12);
+  --craft-text: #111827;
+  --craft-text-muted: #4b5563;
+  --craft-accent: #0067c0;
+  --craft-accent-bright: #2b88d8;
+  --craft-accent-ink: #005a9e;
+  --craft-accent-soft: rgba(0, 103, 192, 0.12);
+  --craft-accent-border: #0067c0;
+  --craft-select-bg: rgba(0, 103, 192, 0.16);
+  --craft-select-border: #0067c0;
+  --craft-drop-bg: rgba(0, 103, 192, 0.22);
+  --craft-marquee-bg: rgba(0, 103, 192, 0.12);
+  --craft-marquee-border: #0067c0;
+  --craft-success: #15803d;
+  --craft-warning: #b45309;
+  --craft-danger: #c50f1f;
+
+  --craft-radius-win: 2px;
+  --craft-radius-chrome: 4px;
+  --craft-radius-btn: 4px;
+  --craft-radius-panel: 6px;
+
+  --craft-dot-color: rgba(17, 24, 39, 0.16);
+  --craft-icon-label-bg: rgba(255, 255, 255, 0.92);
+  --craft-icon-label-text: #111827;
+
+  --craft-titlebar-active: #0067c0;
+  --craft-titlebar-inactive: #c9d1dc;
+  --craft-titlebar-border: #6b7280;
+  --craft-titlebar-inactive-border: #b8c0cc;
+  --craft-titlebar-text: #ffffff;
+
+  --craft-dock-bg: rgba(255, 255, 255, 0.62);
+  --craft-dock-border: #9ca3af;
+  --craft-dock-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.8),
+    inset -1px -1px 0 rgba(17, 24, 39, 0.08);
+
+  --craft-scroll-track: #e5e7eb;
+  --craft-scroll-thumb: #b4bcc8;
+  --craft-scroll-thumb-hover: #8f99a8;
+
+  --craft-vent-groove: #cbd2dc;
+  --craft-vent-shadow: #9ca3af;
+  --craft-vent-highlight: #ffffff;
+
+  --craft-fdd-chassis: #dde2e9;
+  --craft-fdd-face-top: #f7f9fb;
+  --craft-fdd-face-mid: #eceff3;
+  --craft-fdd-face-bot: #dce1e8;
+  --craft-fdd-slot: #374151;
+  --craft-fdd-slot-inner: #ffffff;
+  --craft-fdd-recess-top: #cfd5de;
+  --craft-fdd-recess-mid: #e5e9ef;
+  --craft-fdd-recess-bot: #f9fafb;
+  --craft-fdd-btn-top: #ffffff;
+  --craft-fdd-btn-bot: #d5dbe4;
+  --craft-fdd-eject-ink: #374151;
+  --craft-fdd-silk: #4b5563;
+  --craft-fdd-led-off: #a7b0bd;
+  --craft-fdd-led-frame: #8b95a5;
+
+  --craft-bay-screen-bg: #102a43;
+  --craft-bay-screen-grid: #38bdf8;
+  --craft-bay-screen-trace: #7dd3fc;
+  --craft-bay-screen-fill: rgba(56, 189, 248, 0.22);
+  --craft-bay-screen-text: #f0f9ff;
+  --craft-vfd-checker: rgba(56, 189, 248, 0.3);
+  --craft-vfd-bar-lo: #0284c7;
+  --craft-vfd-bar-mid: #38bdf8;
+  --craft-vfd-bar-hi: #ffffff;
+  --craft-vfd-bar-idle: rgba(125, 211, 252, 0.36);
+}
+
+/* Arctic Frost — Calm Nord-Inspired Twilight Slate & Frost Cyan */
+[data-theme="nord-frost"] {
+  --craft-bg: #2e3440;
+  --craft-surface: #3b4252;
+  --craft-elevated: #434c5e;
+  --craft-topbar: #363d4b;
+  --craft-inset-bg: #292f3a;
+
+  --craft-ink-border: #1d222a;
+  --craft-bevel-hi: #5c687e;
+  --craft-bevel-lo: #232832;
+  --craft-shadow-dark: rgba(15, 19, 26, 0.48);
+  --craft-shadow-light: rgba(216, 222, 233, 0.12);
+
+  --craft-shadow-out:
+    inset 2px 2px 0 var(--craft-bevel-hi),
+    inset -2px -2px 0 var(--craft-bevel-lo),
+    5px 5px 0 rgba(16, 20, 26, 0.56),
+    0 0 0 1px rgba(216, 222, 233, 0.12);
+  --craft-shadow-out-focus:
+    inset 2px 2px 0 var(--craft-bevel-hi),
+    inset -2px -2px 0 var(--craft-bevel-lo),
+    7px 7px 0 rgba(16, 20, 26, 0.66),
+    0 0 0 1px rgba(136, 192, 208, 0.24);
+  --craft-shadow-sm:
+    inset 2px 2px 0 var(--craft-bevel-hi),
+    inset -2px -2px 0 var(--craft-bevel-lo);
+  --craft-shadow-in:
+    inset 2px 2px 0 var(--craft-bevel-lo),
+    inset -2px -2px 0 var(--craft-bevel-hi);
+  --craft-shadow-in-sm:
+    inset 2px 2px 0 var(--craft-bevel-lo),
+    inset -2px -2px 0 var(--craft-bevel-hi);
+
+  --craft-border: #1d222a;
+  --craft-divider: rgba(216, 222, 233, 0.16);
+  --craft-text: #eceff4;
+  --craft-text-muted: #b8c2d1;
+  --craft-accent: #5e81ac;
+  --craft-accent-bright: #88c0d0;
+  --craft-accent-ink: #88c0d0;
+  --craft-accent-soft: rgba(136, 192, 208, 0.18);
+  --craft-accent-border: #88c0d0;
+  --craft-select-bg: rgba(136, 192, 208, 0.22);
+  --craft-select-border: #88c0d0;
+  --craft-drop-bg: rgba(136, 192, 208, 0.28);
+  --craft-marquee-bg: rgba(136, 192, 208, 0.16);
+  --craft-marquee-border: #88c0d0;
+  --craft-success: #a3be8c;
+  --craft-warning: #ebcb8b;
+  --craft-danger: #bf616a;
+
+  --craft-radius-win: 2px;
+  --craft-radius-chrome: 4px;
+  --craft-radius-btn: 6px;
+  --craft-radius-panel: 8px;
+
+  --craft-dot-color: rgba(216, 222, 233, 0.2);
+  --craft-icon-label-bg: #3b4252;
+  --craft-icon-label-text: #eceff4;
+
+  --craft-titlebar-active: #5e81ac;
+  --craft-titlebar-inactive: #434c5e;
+  --craft-titlebar-border: #1d222a;
+  --craft-titlebar-inactive-border: #363d4b;
+  --craft-titlebar-text: #eceff4;
+
+  --craft-dock-bg: rgba(32, 37, 46, 0.54);
+  --craft-dock-border: #1d222a;
+  --craft-dock-shadow:
+    inset 2px 2px 0 rgba(0, 0, 0, 0.4),
+    inset -1px -1px 0 rgba(136, 192, 208, 0.18);
+
+  --craft-scroll-track: #2e3440;
+  --craft-scroll-thumb: #566176;
+  --craft-scroll-thumb-hover: #6d7b94;
+
+  --craft-vent-groove: #242933;
+  --craft-vent-shadow: #181c24;
+  --craft-vent-highlight: #566176;
+
+  --craft-fdd-chassis: #2b303b;
+  --craft-fdd-face-top: #434c5e;
+  --craft-fdd-face-mid: #3b4252;
+  --craft-fdd-face-bot: #2e3440;
+  --craft-fdd-slot: #191d24;
+  --craft-fdd-slot-inner: #4c566a;
+  --craft-fdd-recess-top: #232832;
+  --craft-fdd-recess-mid: #353c4a;
+  --craft-fdd-recess-bot: #4a5468;
+  --craft-fdd-btn-top: #556074;
+  --craft-fdd-btn-bot: #3b4252;
+  --craft-fdd-eject-ink: #d8dee9;
+  --craft-fdd-silk: #9aa6b8;
+  --craft-fdd-led-off: #5f3940;
+  --craft-fdd-led-frame: #4c566a;
+
+  --craft-bay-screen-bg: #222833;
+  --craft-bay-screen-grid: #88c0d0;
+  --craft-bay-screen-trace: #8fbcbb;
+  --craft-bay-screen-fill: rgba(136, 192, 208, 0.2);
+  --craft-bay-screen-text: #eceff4;
+  --craft-vfd-checker: rgba(136, 192, 208, 0.34);
+  --craft-vfd-bar-lo: #5e81ac;
+  --craft-vfd-bar-mid: #88c0d0;
+  --craft-vfd-bar-hi: #eceff4;
+  --craft-vfd-bar-idle: rgba(136, 192, 208, 0.38);
 }
 
 /* Slab Cream — Amiga 500 Ribs & Vents meets Warm Sunlit Linen Neobrutalism */
@@ -1286,56 +1611,133 @@ footer .neu-btn-active {
 
 .craft-transport-btn {
   border-radius: var(--craft-radius-chrome);
-  border: 1px solid color-mix(in srgb, var(--craft-ink-border) 48%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--craft-ink-border) 68%, transparent);
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--craft-bevel-hi) 72%, transparent),
-    inset 0 -1px 0 color-mix(in srgb, var(--craft-bevel-lo) 32%, transparent);
+    inset 0 1px 0 color-mix(in srgb, var(--craft-bevel-hi) 80%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--craft-bevel-lo) 42%, transparent);
   color: var(--craft-text);
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, filter 120ms ease;
 }
 
 .craft-transport-btn-play {
-  background-color: color-mix(in srgb, var(--craft-elevated) 80%, var(--craft-success) 16%);
+  background-color: color-mix(in srgb, var(--craft-elevated) 66%, #16a34a 34%);
+  color: #14532d;
 }
 
 .craft-transport-btn-play:hover {
   border-color: var(--craft-ink-border);
-  background-color: color-mix(in srgb, var(--craft-elevated) 68%, var(--craft-success) 28%);
+  background-color: color-mix(in srgb, var(--craft-elevated) 44%, #16a34a 56%);
+  color: #052e16;
 }
 
 .craft-transport-btn-play-active {
   border-color: var(--craft-ink-border);
-  background-color: var(--craft-success);
+  background-color: #16a34a;
   color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 0 6px color-mix(in srgb, #22c55e 45%, transparent);
 }
 
 .craft-transport-btn-pause {
-  background-color: color-mix(in srgb, var(--craft-elevated) 82%, var(--craft-accent) 14%);
+  background-color: color-mix(in srgb, var(--craft-elevated) 68%, #2563eb 32%);
+  color: #1e3a8a;
 }
 
 .craft-transport-btn-pause:not(:disabled):hover {
   border-color: var(--craft-ink-border);
-  background-color: color-mix(in srgb, var(--craft-elevated) 70%, var(--craft-accent) 26%);
+  background-color: color-mix(in srgb, var(--craft-elevated) 46%, #2563eb 54%);
+  color: #172554;
 }
 
 .craft-transport-btn-pause-active {
   border-color: var(--craft-ink-border);
-  background-color: var(--craft-accent);
+  background-color: #2563eb;
   color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 0 6px color-mix(in srgb, #3b82f6 45%, transparent);
 }
 
 .craft-transport-btn-reset {
-  background-color: color-mix(in srgb, var(--craft-elevated) 83%, #d97706 14%);
+  background-color: color-mix(in srgb, var(--craft-elevated) 68%, #dc2626 32%);
+  color: #7f1d1d;
 }
 
 .craft-transport-btn-reset:hover {
   border-color: var(--craft-ink-border);
-  background-color: color-mix(in srgb, var(--craft-elevated) 72%, #d97706 25%);
+  background-color: color-mix(in srgb, var(--craft-elevated) 46%, #dc2626 54%);
+  color: #ffffff;
 }
 
 .craft-transport-btn-disabled {
-  border-color: color-mix(in srgb, var(--craft-ink-border) 24%, transparent);
-  color: color-mix(in srgb, var(--craft-text-muted) 60%, transparent);
+  border-color: color-mix(in srgb, var(--craft-ink-border) 32%, transparent);
+  background-color: color-mix(in srgb, var(--craft-elevated) 86%, #2563eb 14%);
+  color: color-mix(in srgb, #1e3a8a 48%, var(--craft-text-muted) 52%);
+}
+
+/* High-contrast luminous transport button icons on Dark Obsidian, Slab Dark, Graphite Steel & Arctic Frost */
+[data-theme="dark-neumorph"] .craft-transport-btn-play,
+[data-theme="hybrid-dark"] .craft-transport-btn-play,
+[data-theme="graphite-dark"] .craft-transport-btn-play,
+[data-theme="nord-frost"] .craft-transport-btn-play {
+  border-color: color-mix(in srgb, #4ade80 38%, var(--craft-ink-border) 62%);
+  background-color: color-mix(in srgb, var(--craft-elevated) 56%, #16a34a 44%);
+  color: #4ade80;
+}
+
+[data-theme="dark-neumorph"] .craft-transport-btn-play:hover,
+[data-theme="hybrid-dark"] .craft-transport-btn-play:hover,
+[data-theme="graphite-dark"] .craft-transport-btn-play:hover,
+[data-theme="nord-frost"] .craft-transport-btn-play:hover {
+  border-color: #4ade80;
+  background-color: color-mix(in srgb, var(--craft-elevated) 38%, #16a34a 62%);
+  color: #dcfce7;
+}
+
+[data-theme="dark-neumorph"] .craft-transport-btn-pause,
+[data-theme="hybrid-dark"] .craft-transport-btn-pause,
+[data-theme="graphite-dark"] .craft-transport-btn-pause,
+[data-theme="nord-frost"] .craft-transport-btn-pause {
+  border-color: color-mix(in srgb, #60a5fa 38%, var(--craft-ink-border) 62%);
+  background-color: color-mix(in srgb, var(--craft-elevated) 56%, #2563eb 44%);
+  color: #60a5fa;
+}
+
+[data-theme="dark-neumorph"] .craft-transport-btn-pause:not(:disabled):hover,
+[data-theme="hybrid-dark"] .craft-transport-btn-pause:not(:disabled):hover,
+[data-theme="graphite-dark"] .craft-transport-btn-pause:not(:disabled):hover,
+[data-theme="nord-frost"] .craft-transport-btn-pause:not(:disabled):hover {
+  border-color: #60a5fa;
+  background-color: color-mix(in srgb, var(--craft-elevated) 38%, #2563eb 62%);
+  color: #dbeafe;
+}
+
+[data-theme="dark-neumorph"] .craft-transport-btn-reset,
+[data-theme="hybrid-dark"] .craft-transport-btn-reset,
+[data-theme="graphite-dark"] .craft-transport-btn-reset,
+[data-theme="nord-frost"] .craft-transport-btn-reset {
+  border-color: color-mix(in srgb, #f87171 38%, var(--craft-ink-border) 62%);
+  background-color: color-mix(in srgb, var(--craft-elevated) 56%, #dc2626 44%);
+  color: #f87171;
+}
+
+[data-theme="dark-neumorph"] .craft-transport-btn-reset:hover,
+[data-theme="hybrid-dark"] .craft-transport-btn-reset:hover,
+[data-theme="graphite-dark"] .craft-transport-btn-reset:hover,
+[data-theme="nord-frost"] .craft-transport-btn-reset:hover {
+  border-color: #f87171;
+  background-color: color-mix(in srgb, var(--craft-elevated) 38%, #dc2626 62%);
+  color: #ffffff;
+}
+
+[data-theme="dark-neumorph"] .craft-transport-btn-disabled,
+[data-theme="hybrid-dark"] .craft-transport-btn-disabled,
+[data-theme="graphite-dark"] .craft-transport-btn-disabled,
+[data-theme="nord-frost"] .craft-transport-btn-disabled {
+  border-color: color-mix(in srgb, var(--craft-ink-border) 42%, transparent);
+  background-color: color-mix(in srgb, var(--craft-elevated) 82%, #2563eb 18%);
+  color: color-mix(in srgb, #93c5fd 55%, var(--craft-text-muted) 45%);
 }
 
 /* Left-edge collapsible dock pull-tab handle — clearly visible metallic chassis grip */
@@ -1669,6 +2071,75 @@ footer .neu-btn-active {
 
 [data-theme="hybrid-sage"] .wp-warp-cubes {
   background: linear-gradient(135deg, #cad6c4 0%, #b9d1c9 100%);
+}
+
+/* New wallpapers baseline fallbacks */
+.wp-dither-clouds {
+  background: linear-gradient(180deg, #1b2845 0%, #274060 60%, #4b6cb7 100%);
+}
+.wp-matrix-rain {
+  background-color: #06130d;
+}
+.wp-orbit-rings {
+  background: linear-gradient(135deg, #0b1020 0%, #162238 100%);
+}
+.wp-radar-sweep {
+  background-color: #071915;
+}
+.wp-custom-image {
+  background-color: var(--craft-bg);
+}
+
+/* Harmonized Graphite Steel, Classic Bright & Arctic Frost Wallpapers */
+[data-theme="graphite-dark"] .wp-workbench-blue,
+[data-theme="graphite-dark"] .wp-color-orbs,
+[data-theme="graphite-dark"] .wp-hex-circuit,
+[data-theme="graphite-dark"] .wp-warp-cubes,
+[data-theme="graphite-dark"] .wp-retroarch-waves,
+[data-theme="graphite-dark"] .wp-parallax-stars {
+  background-color: #181f29;
+}
+
+[data-theme="windows-bright"] .wp-workbench-blue,
+[data-theme="windows-bright"] .wp-retroarch-waves {
+  background: linear-gradient(135deg, #dbeafe 0%, #eef2ff 55%, #e2e8f0 100%);
+}
+[data-theme="windows-bright"] .wp-copper-bars {
+  background-color: #e8edf3;
+  background-image: repeating-linear-gradient(
+    180deg,
+    rgba(0, 103, 192, 0.1) 0px,
+    rgba(0, 103, 192, 0.1) 4px,
+    rgba(56, 189, 248, 0.12) 4px,
+    rgba(56, 189, 248, 0.12) 8px,
+    transparent 8px,
+    transparent 24px
+  );
+}
+[data-theme="windows-bright"] .wp-dither-clouds {
+  background: linear-gradient(180deg, #60a5fa 0%, #93c5fd 60%, #dbeafe 100%);
+}
+[data-theme="windows-bright"] .wp-color-orbs {
+  background: linear-gradient(135deg, #e0f2fe 0%, #e8edf3 100%);
+}
+[data-theme="windows-bright"] .wp-hex-circuit,
+[data-theme="windows-bright"] .wp-warp-cubes {
+  background: linear-gradient(135deg, #dbe4f0 0%, #edf2f7 100%);
+}
+[data-theme="windows-bright"] .wp-custom-image {
+  background-color: #e8edf3;
+}
+
+[data-theme="nord-frost"] .wp-workbench-blue,
+[data-theme="nord-frost"] .wp-color-orbs,
+[data-theme="nord-frost"] .wp-hex-circuit,
+[data-theme="nord-frost"] .wp-warp-cubes,
+[data-theme="nord-frost"] .wp-retroarch-waves,
+[data-theme="nord-frost"] .wp-parallax-stars {
+  background-color: #242933;
+}
+[data-theme="nord-frost"] .wp-dither-clouds {
+  background: linear-gradient(180deg, #2e3440 0%, #3b4252 62%, #4c566a 100%);
 }
 
 /* Theme-Aware Hardware Panels & Retro Workbench Primitives (Project / Music / Font Studio) */
@@ -2444,7 +2915,7 @@ footer .neu-btn-active {
 
 @keyframes pulsarCoreIdle {
   0%, 100% {
-    opacity: 0.14;
+    opacity: 0.08;
   }
   50% {
     opacity: 1;
@@ -2453,7 +2924,7 @@ footer .neu-btn-active {
 
 @keyframes pulsarCoreActive {
   0%, 100% {
-    opacity: 0.18;
+    opacity: 0.1;
   }
   45% {
     opacity: 1;
@@ -2474,7 +2945,7 @@ footer .neu-btn-active {
 
 @keyframes pulsarJetSweep {
   0%, 100% {
-    opacity: 0.42;
+    opacity: 0.56;
   }
   50% {
     opacity: 1;
@@ -2483,10 +2954,19 @@ footer .neu-btn-active {
 
 @keyframes pulsarRingPulse {
   0%, 100% {
-    opacity: 0.52;
+    opacity: 0.42;
   }
   50% {
     opacity: 1;
+  }
+}
+
+@keyframes pulsarLogoColorPulse {
+  0%, 100% {
+    filter: brightness(0.88) saturate(1.45);
+  }
+  50% {
+    filter: brightness(1.24) saturate(0.7);
   }
 }
 
@@ -2510,7 +2990,7 @@ footer .neu-btn-active {
 }
 
 .pulsar-core-idle {
-  animation: pulsarCoreIdle 4.2s ease-in-out infinite;
+  animation: pulsarCoreIdle 4.05s ease-in-out infinite;
 }
 
 .pulsar-core-active {
@@ -2522,7 +3002,7 @@ footer .neu-btn-active {
 }
 
 .pulsar-jet-idle {
-  animation: pulsarJetSweep 4.2s ease-in-out infinite;
+  animation: pulsarJetSweep 4.05s ease-in-out infinite;
 }
 
 .pulsar-jet-active {
@@ -2534,11 +3014,19 @@ footer .neu-btn-active {
 }
 
 .pulsar-ring-idle {
-  animation: pulsarRingPulse 4.2s ease-in-out infinite;
+  animation: pulsarRingPulse 4.05s ease-in-out infinite;
 }
 
 .pulsar-ring-active {
   animation: pulsarRingPulse 1.15s ease-in-out infinite;
+}
+
+.pulsar-logo-pulse-idle {
+  animation: pulsarLogoColorPulse 4.05s ease-in-out infinite;
+}
+
+.pulsar-logo-pulse-active {
+  animation: pulsarLogoColorPulse 1.15s ease-in-out infinite;
 }
 
 .pulsar-boot-beam {
@@ -2554,6 +3042,8 @@ footer .neu-btn-active {
   .pulsar-jet-boot,
   .pulsar-ring-idle,
   .pulsar-ring-active,
+  .pulsar-logo-pulse-idle,
+  .pulsar-logo-pulse-active,
   .pulsar-boot-beam {
     animation: none;
   }
