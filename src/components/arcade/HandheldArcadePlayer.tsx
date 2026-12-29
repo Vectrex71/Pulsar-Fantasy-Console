@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
-  Gamepad2,
   Maximize2,
   Minimize2,
   Pause,
@@ -355,7 +354,6 @@ export function HandheldArcadePlayer({
   const [fullscreenSupported, setFullscreenSupported] = useState(false);
   const { isMobileOrTablet, isLandscapeLocked, isTabletPortrait, tryLockPortrait } =
     usePortraitLock({ unlockOnUnmount: unlockOrientationOnUnmount });
-  const [forceShowDeck, setForceShowDeck] = useState(false);
   const [bgFailed, setBgFailed] = useState(false);
 
   // Separate tracked states for continuous D-Pad and multi-touch action buttons
@@ -507,7 +505,7 @@ export function HandheldArcadePlayer({
     [syncActionPressed]
   );
 
-  const showHandheldDeck = isMobileOrTablet || forceShowDeck;
+  const showHandheldDeck = isMobileOrTablet;
 
   // Automatically release keys and pause gameplay whenever a phone/tablet is turned to landscape
   useEffect(() => {
@@ -646,21 +644,6 @@ export function HandheldArcadePlayer({
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
-            {!isMobileOrTablet && (
-              <button
-                type="button"
-                onClick={() => setForceShowDeck((v) => !v)}
-                aria-label="Toggle handheld controls"
-                title="Toggle handheld controls"
-                className={`inline-flex h-8 w-8 items-center justify-center rounded-full border cursor-pointer ${
-                  forceShowDeck
-                    ? 'border-[#38bdf8] bg-[#0284c7]/40 text-[#bae6fd]'
-                    : 'border-white/15 bg-[#0b101b]/75 text-[#cbd5e1] hover:bg-white/15'
-                }`}
-              >
-                <Gamepad2 size={13} />
-              </button>
-            )}
             {fullscreenSupported && (
               <button
                 type="button"

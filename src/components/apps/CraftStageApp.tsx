@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Bug,
-  Gamepad2,
   Grid2x2,
   Paintbrush,
   Pause,
@@ -214,10 +213,25 @@ export function CraftStageApp({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [dragAssetActive, setDragAssetActive] = useState(false);
   const [stageEmpty, setStageEmpty] = useState(true);
-  const [showTouchControls, setShowTouchControls] = useState<boolean>(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-    return window.matchMedia('(pointer: coarse)').matches;
+  const [isTouchDevice, setIsTouchDevice] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const coarse =
+      typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    return coarse || window.innerWidth <= 1024;
   });
+  useEffect(() => {
+    const updateTouch = () => {
+      const coarse =
+        typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+      setIsTouchDevice(coarse || window.innerWidth <= 1024);
+    };
+    window.addEventListener('resize', updateTouch);
+    window.addEventListener('orientationchange', updateTouch);
+    return () => {
+      window.removeEventListener('resize', updateTouch);
+      window.removeEventListener('orientationchange', updateTouch);
+    };
+  }, []);
   const [showDebugger, setShowDebugger] = useState(false);
   const showDebuggerRef = useRef(false);
   showDebuggerRef.current = showDebugger;
@@ -4316,24 +4330,9 @@ export function CraftStageApp({
           </div>
         )}
 
-        {(showDevChrome || (isPlaying && !stageEmpty)) && (
+        {showDevChrome && (
           <div className="pointer-events-auto absolute top-2 right-2 z-20 flex flex-col items-end gap-1">
             <div className="flex items-center gap-1">
-              {!stageEmpty && !hideBuiltinTouchControls && (
-                <button
-                  type="button"
-                  onClick={() => setShowTouchControls((v) => !v)}
-                  title={showTouchControls ? 'Hide Touch Controls' : 'Show Touch Controls'}
-                  aria-label="Toggle Touch Controls"
-                  className={`flex h-6 w-6 items-center justify-center rounded-[4px] border shadow cursor-pointer ${
-                    showTouchControls
-                      ? 'border-cyan-400 bg-cyan-700/90 text-white'
-                      : 'border-white/25 bg-[#090D16]/75 text-white/80 hover:border-cyan-400/70'
-                  }`}
-                >
-                  <Gamepad2 size={11} />
-                </button>
-              )}
               {showDevChrome && (
                 <button
                   type="button"
@@ -4449,7 +4448,7 @@ export function CraftStageApp({
           </div>
         )}
 
-        <TouchControlsOverlay visible={!hideBuiltinTouchControls && showTouchControls && isPlaying && !stageEmpty} />
+        <TouchControlsOverlay visible={!hideBuiltinTouchControls && isTouchDevice && isPlaying && !stageEmpty} />
 
         {stageEmpty && !dragAssetActive && (
           <div className="absolute inset-0 z-10 flex items-center justify-center p-4">
