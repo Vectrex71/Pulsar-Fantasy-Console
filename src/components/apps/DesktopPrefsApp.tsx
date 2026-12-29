@@ -701,7 +701,7 @@ export function DesktopPrefsApp({
               onChange={onToggleGridSnap}
               className="h-4 w-4 accent-[var(--craft-accent)]"
             />
-            <span>Snap desktop shortcuts to 16px grid</span>
+            <span>Snap desktop shortcuts to tile grid</span>
           </label>
           <label className="flex items-start gap-2 font-mono-tech text-[11px] text-[var(--craft-text)] cursor-pointer">
             <input

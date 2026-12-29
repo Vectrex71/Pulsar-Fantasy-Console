@@ -3,11 +3,14 @@ import { LIBRARY_ASSET_DRAG_MIME, parseLibraryAssetDragData } from '../../lib/pr
 import type { AssetDraft } from '../../lib/libraryImport';
 import { isModMusicAsset } from '../../lib/tracker/modAssetUtils';
 import { soundEngine } from '../../lib/soundEngine';
-import type { ProjectAsset } from '../../types/craft';
+import type { DesktopFolder, LibraryAsset, ProjectAsset } from '../../types/craft';
 import { ProTrackerPanel } from './sound/ProTrackerPanel';
 
 interface CraftSoundAppProps {
   assetRequest?: { asset: ProjectAsset; nonce: number } | null;
+  projectAssets?: ProjectAsset[];
+  libraryAssets?: LibraryAsset[];
+  folders?: DesktopFolder[];
   onSaveToAssets?: (
     input: Omit<ProjectAsset, 'id' | 'updatedAtMs'> & { id?: string }
   ) => void;
@@ -17,6 +20,9 @@ interface CraftSoundAppProps {
 
 export const CraftSoundApp = memo(function CraftSoundApp({
   assetRequest,
+  projectAssets,
+  libraryAssets,
+  folders,
   onSaveToAssets,
   onNotify,
 }: CraftSoundAppProps) {
@@ -57,6 +63,9 @@ export const CraftSoundApp = memo(function CraftSoundApp({
     >
       <ProTrackerPanel
         assetRequest={effectiveRequest}
+        projectAssets={projectAssets}
+        libraryAssets={libraryAssets}
+        folders={folders}
         onSaveToAssets={onSaveToAssets}
         onNotify={onNotify}
       />

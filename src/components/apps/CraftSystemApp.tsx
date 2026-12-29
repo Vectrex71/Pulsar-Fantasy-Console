@@ -34,7 +34,7 @@ import {
   serializeLibraryAssetDragData,
 } from '../../lib/projectAssets';
 import { activateExplorerEntry } from '../../lib/explorerActivation';
-import { isWallpaperLibraryAsset } from '../../lib/systemAssets';
+import { isSystemAssetFolderId, isWallpaperLibraryAsset } from '../../lib/systemAssets';
 import {
   CARTRIDGE_COLOR_OPTIONS,
   CORE_SHORTCUTS,
@@ -455,8 +455,8 @@ export function CraftSystemApp({
     return !isProtectedSystemApp(entry.appId);
   };
 
-  const canDeleteUserFolder = (_folder: DesktopFolder): boolean => {
-    return true;
+  const canDeleteUserFolder = (folder: DesktopFolder): boolean => {
+    return !isSystemAssetFolderId(folder.id);
   };
 
   const foldersByParent = useMemo(() => {
@@ -1160,16 +1160,21 @@ export function CraftSystemApp({
             onRequestNewFolder(fPath, e.clientX, e.clientY);
           },
         },
-        {
-          id: `rename-fld-${folder.id}`,
-          label: 'Rename',
-          icon: <Pencil size={13} />,
-          onSelect: () => startRename(folder),
-        },
-        ...(onCutItem || onCopyItem || (clipboard && onPasteToPath)
+        ...(!isSystemAssetFolderId(folder.id)
+          ? [
+              {
+                id: `rename-fld-${folder.id}`,
+                label: 'Rename',
+                icon: <Pencil size={13} />,
+                onSelect: () => startRename(folder),
+              },
+            ]
+          : []),
+        ...((!isSystemAssetFolderId(folder.id) && (onCutItem || onCopyItem)) ||
+        (clipboard && onPasteToPath && clipboard.id !== folder.id)
           ? [
               { id: `div-clip-fld-${folder.id}`, divider: true },
-              ...(onCutItem
+              ...(!isSystemAssetFolderId(folder.id) && onCutItem
                 ? [
                     {
                       id: `cut-fld-${folder.id}`,
@@ -1184,7 +1189,7 @@ export function CraftSystemApp({
                     },
                   ]
                 : []),
-              ...(onCopyItem
+              ...(!isSystemAssetFolderId(folder.id) && onCopyItem
                 ? [
                     {
                       id: `copy-fld-${folder.id}`,
@@ -2550,7 +2555,7 @@ export function CraftSystemApp({
                     }`}
                   >
                     {/* Quick Hover Rename & Delete Buttons on User Folders / User Projects / Library Assets */}
-                    {((folder && !isRenamingThis) ||
+                    {((folder && !isSystemAssetFolderId(folder.id) && !isRenamingThis) ||
                       (libAsset && !isRenamingThis) ||
                       (isProjectEntry && (onRenameProject || onRenameCartridge) && !isRenamingThis)) && (
                       <div className="absolute right-1 top-1 z-10 flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
@@ -3057,7 +3062,7 @@ export function CraftSystemApp({
                           <Trash2 size={10} />
                         </button>
                       )}
-                      {folder && (
+                      {folder && !isSystemAssetFolderId(folder.id) && (
                         <>
                           <button
                             type="button"

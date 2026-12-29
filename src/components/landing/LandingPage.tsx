@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Coffee, Copy, Disc3, Gamepad2, Heart, MessageSquare, Play } from 'lucide-react';
 import { EHB_PALETTE, getHalfbriteIndex } from '../../lib/ehbPalette';
+import { BUNDLED_WALLPAPERS } from '../../lib/systemAssets';
 import type { CraftTheme } from '../../types/craft';
+import { CraftToolIcon } from '../os/CraftToolIcon';
 import { PulsarLogo } from '../os/PulsarLogo';
 import { OfflineIndicator, PWAInstallButton } from '../os/PWAInstallButton';
 
@@ -22,9 +24,28 @@ interface ChassisThemeOption {
   border: string;
 }
 
+const INTEGRATED_TOOLS: Array<{ appId: string; name: string; role: string }> = [
+  { appId: 'craft-project', name: 'Project', role: 'Scenes, config & metadata' },
+  { appId: 'craft-stage', name: 'Stage', role: 'Live 60 FPS preview & play' },
+  { appId: 'craft-map', name: 'Map Editor', role: 'Tilemaps & collision zones' },
+  { appId: 'craft-paint', name: 'Paint', role: 'Sprites, tiles & backdrops' },
+  { appId: 'craft-hitbox', name: 'Hitbox Editor', role: 'Collision boxes & anchors' },
+  { appId: 'craft-assets', name: 'Assets', role: 'Shared disk media library' },
+  { appId: 'craft-blocks', name: 'Blocks', role: 'Visual game logic editor' },
+  { appId: 'craft-sound', name: 'Music', role: '4-channel tracker synth' },
+  { appId: 'craft-sfx', name: 'SFX Generator', role: 'Retro sound effects synth' },
+  { appId: 'craft-wave', name: 'Wave Editor', role: 'Custom waveform sculpting' },
+  { appId: 'craft-fonts', name: 'Bitmap Fonts', role: 'Pixel font designer' },
+  { appId: 'craft-text', name: 'Notes', role: 'Docs, credits & devlog' },
+  { appId: 'craft-monitor', name: 'Monitor', role: 'Live FPS & state profiler' },
+  { appId: 'craft-store', name: 'Store', role: 'Community disks & assets' },
+  { appId: 'craft-publish', name: 'Publish', role: 'Ship to Store & Arcade' },
+  { appId: 'craft-bbs', name: 'PULSAR BBS', role: 'Community message board' },
+];
+
 const HERO_SCREENSHOT_SRC = '/assets/aistudio/Screenshot_2026-12-21_12.47.31_f2674113.png';
 const FULL_SCREENSHOT_SRC = '/assets/aistudio/Screenshot_2026-12-21_12.47.21_e4225c9b.png';
-const LANDING_BG_WALLPAPER_SRC = '/assets/aistudio/Pulsar_Robot_Wallpaper_01_d6408839.jpg';
+const LANDING_BG_WALLPAPER_SRC = BUNDLED_WALLPAPERS[0].url;
 
 const CHASSIS_THEMES: ChassisThemeOption[] = [
   {
@@ -80,6 +101,33 @@ const CHASSIS_THEMES: ChassisThemeOption[] = [
     surface: '#b2becd',
     accent: '#0b60a4',
     border: '#19212e',
+  },
+  {
+    id: 'graphite-dark',
+    label: 'Graphite Steel',
+    note: 'Mid-dark slate & sky blue',
+    bg: '#1e242e',
+    surface: '#28313e',
+    accent: '#0284c7',
+    border: '#0c1017',
+  },
+  {
+    id: 'windows-bright',
+    label: 'Classic Bright',
+    note: 'Light window & cobalt blue',
+    bg: '#e5e7eb',
+    surface: '#ffffff',
+    accent: '#0067c0',
+    border: '#6b7280',
+  },
+  {
+    id: 'nord-frost',
+    label: 'Arctic Frost',
+    note: 'Twilight slate & frost cyan',
+    bg: '#2e3440',
+    surface: '#3b4252',
+    accent: '#88c0d0',
+    border: '#1b2029',
   },
 ];
 
@@ -213,9 +261,24 @@ export function LandingPage({
         </div>
       )}
 
+      {/* Top-right diagonal Free & Open Source corner ribbon */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed top-0 right-0 z-[60] h-[160px] w-[160px] overflow-hidden select-none"
+      >
+        <div className="absolute top-[30px] -right-[48px] flex w-[220px] rotate-45 flex-col items-center justify-center bg-gradient-to-b from-[#16a34a] to-[#0f8a3d] py-1.5 text-center shadow-[0_6px_18px_rgba(0,0,0,0.42)]">
+          <span className="font-mono-tech text-[10px] font-bold tracking-[0.14em] text-white leading-tight">
+            FREE &amp; OPEN SOURCE
+          </span>
+          <span className="font-mono-tech text-[7.5px] font-semibold tracking-[0.16em] text-emerald-50/90 leading-tight">
+            NO SUBSCRIPTION
+          </span>
+        </div>
+      </div>
+
       {/* Strict 3-Zone Top Bar */}
       <header className="sticky top-0 z-50 h-16 w-full border-b border-white/10 bg-[#0f1218]/92 backdrop-blur-md">
-        <div className="mx-auto flex h-full max-w-[1200px] items-center justify-end gap-4 px-5 md:justify-between lg:gap-8 lg:px-8">
+        <div className="mx-auto flex h-full max-w-[1200px] items-center justify-end gap-4 pl-5 pr-28 sm:pr-32 md:justify-between lg:gap-8 lg:pl-8 xl:pr-28 2xl:pr-8">
 
           <nav
             aria-label="Primary"
@@ -355,39 +418,49 @@ export function LandingPage({
           </div>
 
           {/* 4-Column Hardware Spec Strip */}
-          <dl className="mt-14 grid grid-cols-2 gap-x-8 gap-y-8 border-t border-white/12 pt-8 md:grid-cols-4 lg:mt-16">
-            <div>
-              <dt className="text-xs font-medium text-[#94a0b2]">Stage output</dt>
-              <dd className="landing-mono mt-1.5 text-2xl font-semibold text-[#f2f4f8]">
+          <dl className="mt-14 grid grid-cols-1 gap-6 rounded-xl border border-white/14 bg-[#0d121d]/80 px-6 py-6 shadow-[0_14px_34px_rgba(0,0,0,0.34)] backdrop-blur-md sm:grid-cols-2 lg:mt-16 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-white/10 lg:px-2">
+            <div className="lg:px-6">
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7dd3fc]/85">
+                Stage output
+              </dt>
+              <dd className="landing-mono mt-1.5 text-2xl font-semibold text-[#f8fafc]">
                 320×180
               </dd>
-              <p className="mt-1 text-xs leading-relaxed text-[#a0acb8]">
+              <p className="mt-1.5 text-xs leading-relaxed text-[#b4bfce]">
                 Default 16:9 · 240×180, 320×240 &amp; 480×270 Hi-Res
               </p>
             </div>
-            <div>
-              <dt className="text-xs font-medium text-[#94a0b2]">Color architecture</dt>
-              <dd className="landing-mono mt-1.5 text-2xl font-semibold text-[#f2f4f8]">
+            <div className="lg:px-6">
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7dd3fc]/85">
+                Color architecture
+              </dt>
+              <dd className="landing-mono mt-1.5 text-2xl font-semibold text-[#f8fafc]">
                 64 colors
               </dd>
-              <p className="mt-1 text-xs leading-relaxed text-[#a0acb8]">
-                32 master plus 32 halfbrite tones
+              <p className="mt-1.5 text-xs leading-relaxed text-[#b4bfce]">
+                32 master plus 32 halfbrite EHB tones
               </p>
             </div>
-            <div>
-              <dt className="text-xs font-medium text-[#94a0b2]">Audio & radio</dt>
-              <dd className="landing-mono mt-1.5 text-2xl font-semibold text-[#f2f4f8]">
+            <div className="lg:px-6">
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7dd3fc]/85">
+                Audio &amp; radio
+              </dt>
+              <dd className="landing-mono mt-1.5 text-2xl font-semibold text-[#f8fafc]">
                 4 channels
               </dd>
-              <p className="mt-1 text-xs leading-relaxed text-[#a0acb8]">
-                Tracker synth and live streams
+              <p className="mt-1.5 text-xs leading-relaxed text-[#b4bfce]">
+                Tracker synth, SFX &amp; live radio streams
               </p>
             </div>
-            <div>
-              <dt className="text-xs font-medium text-[#94a0b2]">Accounts required</dt>
-              <dd className="landing-mono mt-1.5 text-2xl font-semibold text-[#f2f4f8]">0</dd>
-              <p className="mt-1 text-xs leading-relaxed text-[#a0acb8]">
-                Instant IndexedDB and local DH0:
+            <div className="lg:px-6">
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7dd3fc]/85">
+                Accounts
+              </dt>
+              <dd className="landing-mono mt-1.5 text-2xl font-semibold text-[#f8fafc]">
+                Local-first
+              </dd>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#b4bfce]">
+                Build offline on DH0: · Sign in only for BBS &amp; Publish
               </p>
             </div>
           </dl>
@@ -403,9 +476,29 @@ export function LandingPage({
               <h2 className="landing-display text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.12] font-bold tracking-[-0.02em] text-[#f2f4f8]">
                 Every tool wired together on one virtual disk.
               </h2>
+              <p className="mt-3 text-sm leading-relaxed text-[#a0acb8]">
+                Sixteen integrated 16-bit tools sharing one cartridge, asset library, and live
+                preview window.
+              </p>
             </div>
 
-            <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-12">
+            {/* 16 Built-in Tools Grid using native CraftToolIcon pixel-art components */}
+            <div className="mt-9 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {INTEGRATED_TOOLS.map((tool) => (
+                <div
+                  key={tool.appId}
+                  className="group flex items-center gap-3 rounded-xl border border-white/10 bg-[#141a26]/85 p-3 transition-colors duration-150 hover:border-[#38bdf8]/40 hover:bg-[#192132]"
+                >
+                  <CraftToolIcon appId={tool.appId} size="sm" />
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-semibold text-[#f2f4f8]">{tool.name}</div>
+                    <div className="truncate text-[11.5px] text-[#98a6ba]">{tool.role}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-12">
               {/* 01. Wide Card */}
               <article className="flex flex-col overflow-hidden rounded-xl border border-white/12 bg-[#171c26] lg:col-span-7">
                 <div className="w-full overflow-hidden border-b border-white/10 bg-[#14121d]">
@@ -491,7 +584,7 @@ export function LandingPage({
               <article className="flex flex-col justify-between rounded-xl border border-white/12 bg-[#171c26] p-6 lg:col-span-7 lg:p-8">
                 <div>
                   <h3 className="landing-display text-xl font-semibold text-[#f2f4f8]">
-                    04. Six Hardware Chassis Themes and Wobbly Windows
+                    04. Nine Hardware Chassis Themes and Wobbly Windows
                   </h3>
                   <p className="mt-2.5 max-w-[58ch] text-sm leading-[1.65] text-[#a0acb8]">
                     Pick the desktop shell you want to boot into. Every theme combines authentic

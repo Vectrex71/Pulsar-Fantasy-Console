@@ -38,6 +38,8 @@ import {
 } from '../../lib/storageAdapter';
 import { soundEngine } from '../../lib/soundEngine';
 import {
+  SYSTEM_ASSET_FOLDER_SPECS,
+  isSystemAssetFolderId,
   seedBundledRunnerBlocksAsset,
   seedBundledSpaceDebrisMod,
   seedBundledWallpapers,
@@ -138,7 +140,8 @@ function arrangeLeftSidebarPositions(
   prev: DesktopProfileState,
   nextPinnedDesktopIds: string[],
   nextFolders: DesktopFolder[],
-  forcedDockId?: string
+  forcedDockId?: string,
+  extraItemIds: string[] = []
 ): Record<string, ShortcutPosition> {
   const { vh } = getDesktopViewportSize();
   const stepX = 112;
@@ -160,6 +163,7 @@ function arrangeLeftSidebarPositions(
     ).map((sc) => sc.id),
     ...desktopFolders.map((f) => f.id),
     ...prev.installedToolIds.filter((id) => pinnedSet.has(id) && !insideDesktopFolder.has(id)),
+    ...extraItemIds.filter((id) => pinnedSet.has(id) && !insideDesktopFolder.has(id)),
   ];
   const col0Count = allVisibleIds.filter((id) => {
     const pos = prev.shortcutPositions[id];
@@ -187,6 +191,10 @@ function arrangeLeftSidebarPositions(
   for (const toolId of prev.installedToolIds) {
     if (!pinnedSet.has(toolId) || insideDesktopFolder.has(toolId)) continue;
     if (isSidebarMember(toolId)) sidebarIds.push(toolId);
+  }
+  for (const extraId of extraItemIds) {
+    if (!pinnedSet.has(extraId) || insideDesktopFolder.has(extraId)) continue;
+    if (isSidebarMember(extraId)) sidebarIds.push(extraId);
   }
 
   // Keep unique IDs while ensuring canonical order
@@ -1176,6 +1184,18 @@ export function useCloudDesktop({
         if (kind === 'folder') {
           const folder = prev.folders.find((f) => f.id === id);
           if (!folder) return prev;
+          if (isSystemAssetFolderId(id)) {
+            const nextPinnedIds = Array.from(new Set([...prev.pinnedDesktopIds, id])).slice(0, 48);
+            feedback = `Pinned "${folder.name}" shortcut to Desktop.`;
+            return {
+              ...prev,
+              pinnedDesktopIds: nextPinnedIds,
+              shortcutPositions: {
+                ...prev.shortcutPositions,
+                [id]: clampedPos,
+              },
+            };
+          }
           feedback = `Placed "${folder.name}" on Desktop.`;
           return {
             ...prev,
@@ -1236,7 +1256,11 @@ export function useCloudDesktop({
           return prev;
         }
         const cleanItems = Array.from(
-          new Set(initialItemIds.filter((item) => !item.startsWith('folder-')))
+          new Set(
+            initialItemIds.filter(
+              (item) => !item.startsWith('folder-') && !isSystemAssetFolderId(item)
+            )
+          )
         ).slice(0, 24);
         const itemSet = new Set(cleanItems);
         const nextFolder: DesktopFolder = {
@@ -1297,7 +1321,11 @@ export function useCloudDesktop({
           return prev;
         }
         const cleanItems = Array.from(
-          new Set(initialItemIds.filter((item) => !item.startsWith('folder-')))
+          new Set(
+            initialItemIds.filter(
+              (item) => !item.startsWith('folder-') && !isSystemAssetFolderId(item)
+            )
+          )
         ).slice(0, 24);
         const itemSet = new Set(cleanItems);
         const rootFolder: DesktopFolder = {
@@ -1351,14 +1379,21 @@ export function useCloudDesktop({
     [showToast]
   );
 
-  const renameFolder = useCallback((folderId: string, nextName: string) => {
-    const cleanName = nextName.trim().slice(0, 32);
-    if (!cleanName) return;
-    setProfile((prev) => ({
-      ...prev,
-      folders: prev.folders.map((f) => (f.id === folderId ? { ...f, name: cleanName } : f)),
-    }));
-  }, []);
+  const renameFolder = useCallback(
+    (folderId: string, nextName: string) => {
+      if (isSystemAssetFolderId(folderId)) {
+        showToast('System folders cannot be renamed.');
+        return;
+      }
+      const cleanName = nextName.trim().slice(0, 32);
+      if (!cleanName) return;
+      setProfile((prev) => ({
+        ...prev,
+        folders: prev.folders.map((f) => (f.id === folderId ? { ...f, name: cleanName } : f)),
+      }));
+    },
+    [showToast]
+  );
 
   const recolorFolder = useCallback((folderId: string, color: FolderColor) => {
     setProfile((prev) => ({
@@ -1398,6 +1433,14 @@ export function useCloudDesktop({
     (folderId: string, targetPath: ExplorerPath) => {
       let movedName = '';
       let targetLabel: string = targetPath;
+
+      if (isSystemAssetFolderId(folderId)) {
+        const spec = SYSTEM_ASSET_FOLDER_SPECS.find((s) => s.id === folderId);
+        if (!spec || targetPath !== spec.parentPath) {
+          showToast('System folders stay inside SYSTEM.');
+          return;
+        }
+      }
 
       setProfile((prev) => {
         const folder = prev.folders.find((f) => f.id === folderId);
@@ -1461,6 +1504,10 @@ export function useCloudDesktop({
 
   const deleteFolder = useCallback(
     (folderId: string) => {
+      if (isSystemAssetFolderId(folderId)) {
+        showToast('System folders cannot be deleted.');
+        return;
+      }
       const currentTarget = profileRef.current.folders.find((f) => f.id === folderId);
       if (!currentTarget) return;
       const folderName = currentTarget.name;
@@ -1757,7 +1804,11 @@ export function useCloudDesktop({
       const validIds = Array.from(
         new Set(
           itemIds.filter(
-            (id) => id !== folderId && !id.startsWith('folder-') && id !== 'craft-system'
+            (id) =>
+              id !== folderId &&
+              !id.startsWith('folder-') &&
+              !isSystemAssetFolderId(id) &&
+              id !== 'craft-system'
           )
         )
       );
@@ -1869,6 +1920,20 @@ export function useCloudDesktop({
       return { ...prev, shortcutPositions: nextPositions };
     });
   }, []);
+
+  const arrangeSidebarPositions = useCallback(() => {
+    const projectIds = projects.map((p) => p.id);
+    setProfile((prev) => ({
+      ...prev,
+      shortcutPositions: arrangeLeftSidebarPositions(
+        prev,
+        prev.pinnedDesktopIds,
+        prev.folders,
+        undefined,
+        projectIds
+      ),
+    }));
+  }, [projects]);
 
   const upsertLibraryAsset = useCallback(
     (
@@ -2051,6 +2116,7 @@ export function useCloudDesktop({
     renameLibraryAsset,
     duplicateLibraryAsset,
     deleteLibraryAsset,
+    arrangeSidebarPositions,
     resetShortcutPositions,
     clearLocalProfile,
   };

@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useState } from 'react';
+import { Suspense, useCallback, useRef, useState } from 'react';
 import { lazyWithRetry } from './os/appRegistry';
 import type { CraftTheme } from './types/craft';
 import type { PulsarDesktopLaunchOptions } from './PulsarDesktopApp';
@@ -18,6 +18,7 @@ const LazyMobileArcadeView = lazyWithRetry(() =>
 );
 
 const PROFILE_STORAGE_KEY = 'pulsar_desktop_profile_v1';
+const WORKSTATION_LAUNCH_SOUND_SRC = '/assets/aistudio/Loading_c83eba78.ogg';
 const VALID_THEMES: ReadonlySet<CraftTheme> = new Set<CraftTheme>([
   'light-neumorph',
   'retro-beige',
@@ -80,19 +81,44 @@ export default function App() {
   const [launchOptions, setLaunchOptions] = useState<PulsarDesktopLaunchOptions | null>(null);
   const [arcadeAutoPlayId, setArcadeAutoPlayId] = useState<string | null>(null);
 
-  const handleLaunchOs = useCallback((options?: PulsarDesktopLaunchOptions) => {
-    if (options?.theme) {
-      setCurrentTheme(options.theme);
-    }
-    setArcadeAutoPlayId(null);
-    setLaunchOptions(options ?? null);
-    setViewMode('os');
+  const launchAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  const playLaunchSound = useCallback(() => {
     try {
-      window.history.replaceState(null, '', '#os');
+      let audio = launchAudioRef.current;
+      if (!audio) {
+        audio = new Audio(WORKSTATION_LAUNCH_SOUND_SRC);
+        audio.preload = 'auto';
+        launchAudioRef.current = audio;
+      }
+      audio.pause();
+      audio.currentTime = 0;
+      audio.volume = 0.85;
+      void audio.play().catch(() => {
+        // Ignore playback errors (e.g., unsupported codec or autoplay restriction).
+      });
     } catch {
-      // ignore history error
+      // Ignore audio initialization errors.
     }
   }, []);
+
+  const handleLaunchOs = useCallback(
+    (options?: PulsarDesktopLaunchOptions) => {
+      playLaunchSound();
+      if (options?.theme) {
+        setCurrentTheme(options.theme);
+      }
+      setArcadeAutoPlayId(null);
+      setLaunchOptions(options ?? null);
+      setViewMode('os');
+      try {
+        window.history.replaceState(null, '', '#os');
+      } catch {
+        // ignore history error
+      }
+    },
+    [playLaunchSound]
+  );
 
   const handleOpenArcade = useCallback((autoPlayId?: string) => {
     setLaunchOptions(null);

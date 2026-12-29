@@ -1,6 +1,10 @@
 import { pulsarIdbStore } from './indexedDbStore';
 import { sanitizeColorCycles } from './ehbColorCycle';
-import { DEFAULT_BUNDLED_WALLPAPER_URL, ensureSystemAssetFolders } from './systemAssets';
+import {
+  DEFAULT_BUNDLED_WALLPAPER_URL,
+  ensureSystemAssetFolders,
+  upgradeBundledWallpaperUrl,
+} from './systemAssets';
 import { clampUtf8Bytes } from './utf8Bytes';
 import {
   sanitizeBackdrop,
@@ -488,7 +492,9 @@ export function sanitizeProfile(raw: Partial<DesktopProfileState>): DesktopProfi
     }
   }
 
-  const customWallpaperUrl = sanitizeWallpaperImageUrl(raw.customWallpaperUrl);
+  const customWallpaperUrl = upgradeBundledWallpaperUrl(
+    sanitizeWallpaperImageUrl(raw.customWallpaperUrl)
+  );
   const customWallpaperFit =
     raw.customWallpaperFit === 'contain' || raw.customWallpaperFit === 'tile'
       ? raw.customWallpaperFit

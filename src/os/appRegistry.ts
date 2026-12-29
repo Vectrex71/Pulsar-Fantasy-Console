@@ -184,6 +184,10 @@ export const LazyCraftTrashApp = lazyWithRetry(() =>
   import('../components/apps/CraftTrashApp').then((m) => ({ default: m.CraftTrashApp }))
 );
 
+export const LazyCraftHelpApp = lazyWithRetry(() =>
+  import('../components/apps/CraftHelpApp').then((m) => ({ default: m.CraftHelpApp }))
+);
+
 // Individual lazy Store Tool plugins
 export const LazyPaletteMixerTool = lazyWithRetry(() => import('../modules/tools/PaletteMixerTool'));
 export const LazyFontForgeTool = lazyWithRetry(() => import('../modules/tools/FontForgeTool'));

@@ -24,7 +24,7 @@ import {
   serializeLibraryAssetDragData,
   type LibraryDragPayload,
 } from '../../lib/projectAssets';
-import { isWallpaperLibraryAsset } from '../../lib/systemAssets';
+import { isSystemAssetFolderId, isWallpaperLibraryAsset } from '../../lib/systemAssets';
 import {
   FOLDER_COLOR_OPTIONS,
   getFolderColorPalette,
@@ -701,7 +701,7 @@ export function FolderViewerPopover({
                                       accent: true,
                                       onSelect: () => onNavigateFolder?.(sub.id),
                                     },
-                                    ...(onCutItem
+                                    ...(!isSystemAssetFolderId(sub.id) && onCutItem
                                       ? [
                                           {
                                             id: `fsub-cut-${sub.id}`,
@@ -717,7 +717,7 @@ export function FolderViewerPopover({
                                           },
                                         ]
                                       : []),
-                                    ...(onCopyItem
+                                    ...(!isSystemAssetFolderId(sub.id) && onCopyItem
                                       ? [
                                           {
                                             id: `fsub-copy-${sub.id}`,
@@ -743,14 +743,18 @@ export function FolderViewerPopover({
                                           },
                                         ]
                                       : []),
-                                    { id: `fsub-div-del-${sub.id}`, divider: true },
-                                    {
-                                      id: `fsub-del-${sub.id}`,
-                                      label: 'Move to Trash',
-                                      icon: <Trash2 size={13} />,
-                                      danger: true,
-                                      onSelect: () => onDeleteFolder(sub.id),
-                                    },
+                                    ...(!isSystemAssetFolderId(sub.id)
+                                      ? [
+                                          { id: `fsub-div-del-${sub.id}`, divider: true },
+                                          {
+                                            id: `fsub-del-${sub.id}`,
+                                            label: 'Move to Trash',
+                                            icon: <Trash2 size={13} />,
+                                            danger: true,
+                                            onSelect: () => onDeleteFolder(sub.id),
+                                          },
+                                        ]
+                                      : []),
                                   ],
                                 });
                               }}

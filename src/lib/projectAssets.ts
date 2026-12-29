@@ -266,7 +266,7 @@ function sanitizeStageConfigOptional(raw: unknown): StageConfig | undefined {
 
 export const MAX_WALLPAPER_IMAGE_DATA_URL_LEN = 2_500_000;
 const WALLPAPER_IMAGE_DATA_URL_RE = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
-const BUNDLED_WALLPAPER_PATH_RE = /^\/Pulsar%20Robot%20Wallpaper%200[1-5]\.jpg$/i;
+const BUNDLED_WALLPAPER_PATH_RE = /^\/Pulsar%20Robot%20Wallpaper%200[1-5]\.jpg(?:\?v=\d+)?$/i;
 
 export function sanitizeWallpaperImageUrl(raw: unknown): string | undefined {
   if (typeof raw !== 'string') return undefined;

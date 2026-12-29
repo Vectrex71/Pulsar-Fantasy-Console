@@ -8,7 +8,6 @@ import {
   FolderOpen,
   FolderPlus,
   Grid2x2,
-  LayoutGrid,
   Maximize2,
   Minimize2,
   Minus,
@@ -34,6 +33,7 @@ import {
   type OsClipboardItem,
   type WindowState,
 } from '../../types/craft';
+import { isSystemAssetFolderId } from '../../lib/systemAssets';
 import { resolveCartridgeVariant } from './CraftCartridgeIcon';
 import type { ContextMenuState } from './ContextMenu';
 
@@ -48,7 +48,6 @@ export function buildDesktopContextMenu(params: {
     parentPath?: ExplorerPath
   ) => void;
   onAlignIcons: (mode: 'column' | 'row' | 'grid') => void;
-  onResetLayout: () => void;
   onOpenPrefs: () => void;
   clipboard?: OsClipboardItem | null;
   onPaste?: () => void;
@@ -59,14 +58,17 @@ export function buildDesktopContextMenu(params: {
     selectedIconIds,
     onRequestCreateFolder,
     onAlignIcons,
-    onResetLayout,
     onOpenPrefs,
     clipboard,
     onPaste,
   } = params;
   const hasMultiSelection = selectedIconIds.length > 1;
   const selectedApps = selectedIconIds.filter(
-    (id) => !id.startsWith('folder-') && id !== 'craft-system' && id !== 'craft-trash'
+    (id) =>
+      !id.startsWith('folder-') &&
+      !isSystemAssetFolderId(id) &&
+      id !== 'craft-system' &&
+      id !== 'craft-trash'
   );
 
   return {
@@ -128,12 +130,6 @@ export function buildDesktopContextMenu(params: {
         : []),
       { id: 'div-desk', divider: true },
       {
-        id: 'arrange',
-        label: 'Arrange Desktop',
-        icon: <LayoutGrid size={13} />,
-        onSelect: onResetLayout,
-      },
-      {
         id: 'prefs',
         label: 'Preferences',
         icon: <SlidersHorizontal size={13} />,
@@ -165,7 +161,6 @@ export function buildIconContextMenu(params: {
   onRemoveStoreTool: (id: string) => void;
   onTogglePinDesktop: (id: AppId) => void;
   isDockedInSidebar?: boolean;
-  onResetLayout: () => void;
   onCut?: () => void;
   onCopy?: () => void;
 }): ContextMenuState {
@@ -191,13 +186,16 @@ export function buildIconContextMenu(params: {
     onRemoveStoreTool,
     onTogglePinDesktop,
     isDockedInSidebar = true,
-    onResetLayout,
     onCut,
     onCopy,
   } = params;
 
   const appTargetIds = targetIds.filter(
-    (id) => !id.startsWith('folder-') && id !== 'craft-system' && id !== 'craft-trash'
+    (id) =>
+      !id.startsWith('folder-') &&
+      !isSystemAssetFolderId(id) &&
+      id !== 'craft-system' &&
+      id !== 'craft-trash'
   );
   const selectedFolderIds = targetIds.filter((id) => id.startsWith('folder-'));
 
@@ -396,13 +394,6 @@ export function buildIconContextMenu(params: {
             }),
           ]
         : []),
-      { id: 'div-icon', divider: true },
-      {
-        id: 'arrange-icons',
-        label: 'Arrange Desktop',
-        icon: <LayoutGrid size={13} />,
-        onSelect: onResetLayout,
-      },
     ],
   };
 }
@@ -411,10 +402,12 @@ export function buildFolderContextMenu(params: {
   x: number;
   y: number;
   folder: DesktopFolder;
+  isSystemFolder?: boolean;
   onOpenFolder: () => void;
   onRenameFolder: () => void;
   onRecolorFolder: (color: FolderColor) => void;
   onDeleteFolder: () => void;
+  onRemoveShortcut?: () => void;
   clipboard?: OsClipboardItem | null;
   onCutFolder?: () => void;
   onCopyFolder?: () => void;
@@ -424,10 +417,12 @@ export function buildFolderContextMenu(params: {
     x,
     y,
     folder,
+    isSystemFolder = false,
     onOpenFolder,
     onRenameFolder,
     onRecolorFolder,
     onDeleteFolder,
+    onRemoveShortcut,
     clipboard,
     onCutFolder,
     onCopyFolder,
@@ -445,16 +440,20 @@ export function buildFolderContextMenu(params: {
         accent: true,
         onSelect: onOpenFolder,
       },
-      {
-        id: 'rename-folder',
-        label: 'Rename',
-        icon: <Pencil size={13} />,
-        onSelect: onRenameFolder,
-      },
-      ...(onCutFolder || onCopyFolder || (clipboard && onPasteIntoFolder)
+      ...(!isSystemFolder
+        ? [
+            {
+              id: 'rename-folder',
+              label: 'Rename',
+              icon: <Pencil size={13} />,
+              onSelect: onRenameFolder,
+            },
+          ]
+        : []),
+      ...((!isSystemFolder && (onCutFolder || onCopyFolder)) || (clipboard && onPasteIntoFolder)
         ? [
             { id: 'div-folder-clip', divider: true },
-            ...(onCutFolder
+            ...(!isSystemFolder && onCutFolder
               ? [
                   {
                     id: 'cut-folder',
@@ -464,7 +463,7 @@ export function buildFolderContextMenu(params: {
                   },
                 ]
               : []),
-            ...(onCopyFolder
+            ...(!isSystemFolder && onCopyFolder
               ? [
                   {
                     id: 'copy-folder',
@@ -499,13 +498,26 @@ export function buildFolderContextMenu(params: {
         onSelect: () => onRecolorFolder(opt.id),
       })),
       { id: 'div-folder', divider: true },
-      {
-        id: 'delete-folder',
-        label: 'Move to Trash',
-        icon: <Trash2 size={13} />,
-        danger: true,
-        onSelect: onDeleteFolder,
-      },
+      ...(isSystemFolder
+        ? onRemoveShortcut
+          ? [
+              {
+                id: 'remove-folder-shortcut',
+                label: 'Remove Shortcut',
+                icon: <PinOff size={13} />,
+                onSelect: onRemoveShortcut,
+              },
+            ]
+          : []
+        : [
+            {
+              id: 'delete-folder',
+              label: 'Move to Trash',
+              icon: <Trash2 size={13} />,
+              danger: true,
+              onSelect: onDeleteFolder,
+            },
+          ]),
     ],
   };
 }

@@ -84,6 +84,8 @@ function getHybridPastelIdentity(
         return make('#93C5FD');
       case 'craft-bbs':
         return make('#CDD3DA', '#9AA4B2');
+      case 'craft-help':
+        return make('#99F6E4', '#14B8A6');
       case 'desktop-prefs':
         return make('#D4DECF');
       default:
@@ -128,6 +130,8 @@ function getHybridPastelIdentity(
       return make('#93C5FD');
     case 'craft-bbs':
       return make('#CDD3DA', '#9AA4B2');
+    case 'craft-help':
+      return make('#5EEAD4', '#0F766E');
     case 'desktop-prefs':
       return make(isCream ? '#E6DEC8' : '#D6CFC0');
     default:
@@ -326,6 +330,18 @@ export function getAppColorIdentity(appId: string, theme?: CraftTheme): AppColor
         titlebarBorder: 'rgba(62, 70, 82, 0.45)',
         isLightTitlebar: true,
         taskbarIndicator: '#9AA4B2',
+        hasCustomIdentity: true,
+      };
+
+    // Help Manual — Retro Reference Teal
+    case 'craft-help':
+      return {
+        strip: '#0F766E',
+        stripDivider: '#115E59',
+        titlebarGradient: 'linear-gradient(180deg, #14B8A6 0%, #0F766E 100%)',
+        titlebarBorder: 'rgba(17, 94, 89, 0.55)',
+        isLightTitlebar: false,
+        taskbarIndicator: '#14B8A6',
         hasCustomIdentity: true,
       };
 

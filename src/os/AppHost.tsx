@@ -40,6 +40,7 @@ import {
   LazyCraftAssetsApp,
   LazyCraftBbsApp,
   LazyCraftBlocksApp,
+  LazyCraftHelpApp,
   LazyCraftHitboxApp,
   LazyCraftMapApp,
   LazyCraftMonitorApp,
@@ -589,6 +590,8 @@ export function AppHost(props: AppHostProps) {
             onNotify={props.onNotify}
           />
         );
+      case 'craft-help':
+        return <LazyCraftHelpApp onOpenApp={props.onOpenApp} />;
       case 'craft-bbs':
         return (
           <LazyCraftBbsApp
@@ -679,6 +682,9 @@ export function AppHost(props: AppHostProps) {
         return (
           <LazyCraftSoundApp
             assetRequest={props.soundAssetRequest}
+            projectAssets={cartridge.assets ?? []}
+            libraryAssets={props.libraryAssets}
+            folders={profile.folders}
             onSaveToAssets={handleSoundSaveToAssets}
             onSaveToLibraryFolder={props.onSaveToLibraryFolder}
             onNotify={props.onNotify}
@@ -837,7 +843,8 @@ export function AppHost(props: AppHostProps) {
                 win.id === 'craft-trash' ||
                 win.id === 'craft-assets' ||
                 win.id === 'craft-blocks' ||
-                win.id === 'craft-text'
+                win.id === 'craft-text' ||
+                win.id === 'craft-help'
               }
               fluidHost={win.windowMode === 'editor' || win.id === 'craft-stage'}
               dodgeState={props.dodgeStates?.[win.id]}

@@ -21,35 +21,47 @@ export interface BundledWallpaperSpec {
   url: string;
 }
 
+export const BUNDLED_WALLPAPER_VERSION = '2';
+
 export const BUNDLED_WALLPAPERS: readonly BundledWallpaperSpec[] = [
   {
     id: 'lib-sys-wallpaper-01',
     name: 'PULSAR ROBOT WALLPAPER 01',
-    url: '/Pulsar%20Robot%20Wallpaper%2001.jpg',
+    url: `/Pulsar%20Robot%20Wallpaper%2001.jpg?v=${BUNDLED_WALLPAPER_VERSION}`,
   },
   {
     id: 'lib-sys-wallpaper-02',
     name: 'PULSAR ROBOT WALLPAPER 02',
-    url: '/Pulsar%20Robot%20Wallpaper%2002.jpg',
+    url: `/Pulsar%20Robot%20Wallpaper%2002.jpg?v=${BUNDLED_WALLPAPER_VERSION}`,
   },
   {
     id: 'lib-sys-wallpaper-03',
     name: 'PULSAR ROBOT WALLPAPER 03',
-    url: '/Pulsar%20Robot%20Wallpaper%2003.jpg',
+    url: `/Pulsar%20Robot%20Wallpaper%2003.jpg?v=${BUNDLED_WALLPAPER_VERSION}`,
   },
   {
     id: 'lib-sys-wallpaper-04',
     name: 'PULSAR ROBOT WALLPAPER 04',
-    url: '/Pulsar%20Robot%20Wallpaper%2004.jpg',
+    url: `/Pulsar%20Robot%20Wallpaper%2004.jpg?v=${BUNDLED_WALLPAPER_VERSION}`,
   },
   {
     id: 'lib-sys-wallpaper-05',
     name: 'PULSAR ROBOT WALLPAPER 05',
-    url: '/Pulsar%20Robot%20Wallpaper%2005.jpg',
+    url: `/Pulsar%20Robot%20Wallpaper%2005.jpg?v=${BUNDLED_WALLPAPER_VERSION}`,
   },
 ];
 
-export const DEFAULT_BUNDLED_WALLPAPER_URL = BUNDLED_WALLPAPERS[1].url;
+export const DEFAULT_BUNDLED_WALLPAPER_URL = BUNDLED_WALLPAPERS[2].url;
+
+const BUNDLED_WALLPAPER_BASE_URL_MAP = new Map<string, string>(
+  BUNDLED_WALLPAPERS.map((wp) => [wp.url.split('?')[0].toLowerCase(), wp.url])
+);
+
+export function upgradeBundledWallpaperUrl(url: string | undefined): string | undefined {
+  if (!url || !url.startsWith('/')) return url;
+  const basePath = url.split('?')[0].toLowerCase();
+  return BUNDLED_WALLPAPER_BASE_URL_MAP.get(basePath) ?? url;
+}
 
 interface SystemFolderSpec {
   id: string;
@@ -206,7 +218,7 @@ export async function seedBundledRunnerBlocksAsset(
  * without duplicating entries the user already imported with the same name.
  */
 export function seedBundledWallpapers(existingAssets: LibraryAsset[]): LibraryAsset[] {
-  const existingIds = new Set(existingAssets.map((a) => a.id));
+  const existingById = new Map(existingAssets.map((a) => [a.id, a]));
   const existingWallpaperNames = new Set(
     existingAssets
       .filter((a) => a.folderId === SYSTEM_ASSETS_WALLPAPER_ID)
@@ -217,7 +229,20 @@ export function seedBundledWallpapers(existingAssets: LibraryAsset[]): LibraryAs
   const seeded: LibraryAsset[] = [];
 
   BUNDLED_WALLPAPERS.forEach((spec, idx) => {
-    if (existingIds.has(spec.id) || existingWallpaperNames.has(spec.name.toLowerCase())) {
+    const existing = existingById.get(spec.id);
+    if (existing) {
+      if (existing.imageDataUrl !== spec.url) {
+        seeded.push({
+          ...existing,
+          name: spec.name,
+          folderId: SYSTEM_ASSETS_WALLPAPER_ID,
+          imageDataUrl: spec.url,
+          updatedAtMs: now - idx,
+        });
+      }
+      return;
+    }
+    if (existingWallpaperNames.has(spec.name.toLowerCase())) {
       return;
     }
     seeded.push({

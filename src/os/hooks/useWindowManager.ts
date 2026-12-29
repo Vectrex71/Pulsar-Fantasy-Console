@@ -32,6 +32,7 @@ const CORE_WINDOW_IDS = new Set<string>([
   'craft-fonts',
   'craft-text',
   'craft-monitor',
+  'craft-help',
   'craft-trash',
 ]);
 
@@ -150,6 +151,7 @@ export function buildDefaultWindows(
   const trashSize = getCraftAppWindowPreset('craft-trash', vw, vh);
   const bbsSize = getCraftAppWindowPreset('craft-bbs', vw, vh);
   const publishSize = getCraftAppWindowPreset('craft-publish', vw, vh);
+  const helpSize = getCraftAppWindowPreset('craft-help', vw, vh);
   const storeSize = storeWindowSizeForMode(false, vw, vh);
 
   const stageX = Math.max(12, Math.min(126, vw - consoleSize.width - 12));
@@ -323,6 +325,21 @@ export function buildDefaultWindows(
       isMinimized: false,
       isMaximized: false,
       zIndex: 22,
+    },
+    {
+      id: 'craft-help',
+      title: 'PULSAR Help',
+      windowMode: 'editor',
+      x: Math.max(OS_DESKTOP_EDGE_GAP, Math.round((vw - helpSize.width) / 2)),
+      y: Math.max(OS_DESKTOP_EDGE_GAP, Math.round((vh - helpSize.height) / 2)),
+      width: helpSize.width,
+      height: helpSize.height,
+      minWidth: helpSize.minWidth,
+      minHeight: helpSize.minHeight,
+      isOpen: false,
+      isMinimized: false,
+      isMaximized: false,
+      zIndex: 25,
     },
     {
       id: 'desktop-prefs',

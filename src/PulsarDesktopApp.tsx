@@ -38,6 +38,7 @@ import {
   type LibraryDragPayload,
 } from './lib/projectAssets';
 import {
+  isSystemAssetFolderId,
   isWallpaperLibraryAsset,
   SYSTEM_ASSETS_WALLPAPER_ID,
 } from './lib/systemAssets';
@@ -68,6 +69,7 @@ import { useRadioPlayer } from './os/hooks/useRadioPlayer';
 import {
   DESKTOP_ICON_BOX_H,
   DESKTOP_ICON_BOX_W,
+  snapPosToTileGrid,
   useDesktopDragDrop,
   type PendingFolderRequest,
 } from './os/hooks/useDesktopDragDrop';
@@ -289,7 +291,7 @@ export default function PulsarDesktopApp({
     } catch {
       // ignore storage failure
     }
-    return 'logo';
+    return 'starfield';
   });
   const [screensaverActive, setScreensaverActive] = useState<boolean>(false);
   const [stageMode, setStageMode] = useState<StageViewMode>('dev');
@@ -632,19 +634,24 @@ export default function PulsarDesktopApp({
 
   const selectedIconSet = useMemo(() => new Set<string>(selectedIconIds), [selectedIconIds]);
 
+  const pinnedDesktopSet = useMemo(
+    () => new Set<string>(desktop.profile.pinnedDesktopIds),
+    [desktop.profile.pinnedDesktopIds]
+  );
+
   const desktopFolders = useMemo(
-    () => desktop.profile.folders.filter((f) => (f.parentPath ?? '/desktop') === '/desktop'),
-    [desktop.profile.folders]
+    () =>
+      desktop.profile.folders.filter((f) =>
+        isSystemAssetFolderId(f.id)
+          ? pinnedDesktopSet.has(f.id)
+          : (f.parentPath ?? '/desktop') === '/desktop'
+      ),
+    [desktop.profile.folders, pinnedDesktopSet]
   );
 
   const itemsInsideDesktopFolders = useMemo(
     () => new Set<string>(desktopFolders.flatMap((f) => f.itemIds)),
     [desktopFolders]
-  );
-
-  const pinnedDesktopSet = useMemo(
-    () => new Set<string>(desktop.profile.pinnedDesktopIds),
-    [desktop.profile.pinnedDesktopIds]
   );
 
   const allDesktopShortcuts = useMemo<DesktopShortcut[]>(() => {
@@ -863,16 +870,24 @@ export default function PulsarDesktopApp({
     desktop.clearLocalProfile();
     cart.resetCartridge();
     wm.resetWindows();
-    setStarsEnabled(false);
-    setParallaxDirection('horizontal');
+    setStarsEnabled(true);
+    setParallaxDirection('warp');
     setAudioReactiveBg(true);
     setCrtEnabled(true);
+    setWobblyWindows(true);
+    setScreensaverEnabled(true);
+    setScreensaverTimeoutSec(180);
+    setScreensaverMode('starfield');
     setStageMode('dev');
     try {
       window.localStorage.removeItem(STARFIELD_ENABLED_KEY);
       window.localStorage.removeItem(PARALLAX_DIR_KEY);
       window.localStorage.removeItem(AUDIO_REACTIVE_BG_KEY);
       window.localStorage.removeItem(CRT_ENABLED_KEY);
+      window.localStorage.removeItem(WOBBLY_WINDOWS_KEY);
+      window.localStorage.removeItem(SCREENSAVER_ENABLED_KEY);
+      window.localStorage.removeItem(SCREENSAVER_TIMEOUT_KEY);
+      window.localStorage.removeItem(SCREENSAVER_MODE_KEY);
       window.localStorage.removeItem(STAGE_MODE_KEY);
     } catch {
       // Ignore storage quota errors
@@ -938,19 +953,30 @@ export default function PulsarDesktopApp({
     moveItemsToFolder: desktop.moveItemsToFolder,
     moveFolderToPath: desktop.moveFolderToPath,
     isDockedInSidebar: (id) => dockedIdSet.has(id),
+    onArrangeSidebar: desktop.arrangeSidebarPositions,
     libraryAssetIdSet,
     onMoveLibraryAssetToFolder: desktop.moveLibraryAsset,
     onDeleteLibraryAsset: desktop.deleteLibraryAsset,
     onDropItemsOnExplorerPath: (targetPath, itemIds, sourceById) => {
       const folderIds = itemIds.filter((id) => id.startsWith('folder-'));
+      const systemFolderIds = itemIds.filter((id) => isSystemAssetFolderId(id));
       const libIds = itemIds.filter((id) => libraryAssetIdSet.has(id));
       const nonFolderIds = itemIds.filter(
         (id) =>
           !id.startsWith('folder-') &&
+          !isSystemAssetFolderId(id) &&
           !libraryAssetIdSet.has(id) &&
           id !== 'craft-system' &&
           id !== 'craft-trash'
       );
+
+      if (targetPath !== '/desktop') {
+        for (const sid of systemFolderIds) {
+          if (desktop.profile.pinnedDesktopIds.includes(sid)) {
+            desktop.togglePinDesktop(sid as AppId, 'desktop');
+          }
+        }
+      }
 
       if (targetPath.startsWith('/folders/')) {
         const targetFolderId = targetPath.slice('/folders/'.length);
@@ -995,6 +1021,12 @@ export default function PulsarDesktopApp({
     deleteFolder: desktop.deleteFolder,
     moveCartridgeToTrash: handleMoveCartridgeToTrash,
     isProtectedApp: isProtectedSystemApp,
+    isSystemFolder: isSystemAssetFolderId,
+    onUnpinFolderShortcut: (folderId) => {
+      if (desktop.profile.pinnedDesktopIds.includes(folderId)) {
+        desktop.togglePinDesktop(folderId as AppId, 'desktop');
+      }
+    },
     showToast,
   });
 
@@ -1434,24 +1466,31 @@ export default function PulsarDesktopApp({
       const rect = desktopRef.current?.getBoundingClientRect();
       const rawX = rect ? clientX - rect.left - DESKTOP_ICON_BOX_W / 2 : 128;
       const rawY = rect ? clientY - rect.top - DESKTOP_ICON_BOX_H / 2 : 16;
-      const maxX = Math.max(16, (rect ? rect.width : window.innerWidth) - DESKTOP_ICON_BOX_W - 16);
-      const maxY = Math.max(
-        16,
-        (rect ? rect.height : window.innerHeight - 80) - DESKTOP_ICON_BOX_H - 16
-      );
+      const desktopW = rect ? rect.width : window.innerWidth;
+      const desktopH = rect ? rect.height : window.innerHeight - 80;
+      const maxX = Math.max(16, desktopW - DESKTOP_ICON_BOX_W - 16);
+      const maxY = Math.max(16, desktopH - DESKTOP_ICON_BOX_H - 16);
+      const clampedPos = {
+        x: Math.max(16, Math.min(maxX, rawX)),
+        y: Math.max(16, Math.min(maxY, rawY)),
+      };
       setPendingFolder({
-        pos: {
-          x: Math.max(16, Math.min(maxX, rawX)),
-          y: Math.max(16, Math.min(maxY, rawY)),
-        },
+        pos:
+          parentPath === '/desktop' && desktop.profile.gridSnap
+            ? snapPosToTileGrid(clampedPos, desktopW, desktopH)
+            : clampedPos,
         initialItemIds: initialItemIds.filter(
-          (id) => !id.startsWith('folder-') && id !== 'craft-system' && id !== 'craft-trash'
+          (id) =>
+            !id.startsWith('folder-') &&
+            !isSystemAssetFolderId(id) &&
+            id !== 'craft-system' &&
+            id !== 'craft-trash'
         ),
         parentPath,
         locationLabel: resolveFolderLocationLabel(parentPath),
       });
     },
-    [resolveFolderLocationLabel]
+    [resolveFolderLocationLabel, desktop.profile.gridSnap]
   );
 
   const handleConfirmCreateFolder = useCallback(
@@ -1849,7 +1888,6 @@ export default function PulsarDesktopApp({
           selectedIconIds,
           onRequestCreateFolder: requestCreateFolderAt,
           onAlignIcons: dnd.alignSelectedIcons,
-          onResetLayout: handleResetLayout,
           onOpenPrefs: () => wm.openApp('desktop-prefs'),
           clipboard,
           onPaste: clipboard ? () => handlePasteToPath('/desktop', dropPos) : undefined,
@@ -1860,7 +1898,6 @@ export default function PulsarDesktopApp({
       selectedIconIds,
       requestCreateFolderAt,
       dnd.alignSelectedIcons,
-      handleResetLayout,
       wm,
       clipboard,
       handlePasteToPath,
@@ -1910,7 +1947,6 @@ export default function PulsarDesktopApp({
             setSelectedIconIds((prev) => prev.filter((item) => item !== id));
           },
           isDockedInSidebar: dockedIdSet.has(shortcut.id),
-          onResetLayout: handleResetLayout,
           onCut:
             shortcut.id !== 'craft-system'
               ? () =>
@@ -1948,7 +1984,6 @@ export default function PulsarDesktopApp({
       handleMoveCartridgeToTrash,
       handleRemoveStoreTool,
       handleTogglePinDesktop,
-      handleResetLayout,
       handleCutItem,
       handleCopyItem,
     ]
@@ -2132,12 +2167,20 @@ export default function PulsarDesktopApp({
           x: e.clientX,
           y: e.clientY,
           folder,
+          isSystemFolder: isSystemAssetFolderId(folder.id),
           onOpenFolder: () => openFolderWindow(folder.id),
           onRenameFolder: () => setRenamingFolderId(folder.id),
           onRecolorFolder: (color) => desktop.recolorFolder(folder.id, color),
           onDeleteFolder: () => {
             closeFolderWindow(folder.id);
             desktop.deleteFolder(folder.id);
+            setSelectedIconIds([]);
+          },
+          onRemoveShortcut: () => {
+            closeFolderWindow(folder.id);
+            if (desktop.profile.pinnedDesktopIds.includes(folder.id)) {
+              desktop.togglePinDesktop(folder.id as AppId, 'desktop');
+            }
             setSelectedIconIds([]);
           },
           clipboard,
@@ -2549,9 +2592,13 @@ export default function PulsarDesktopApp({
             itemCount={folderItemCounts[folder.id]}
             onPointerDownFolder={(e) => dnd.handleDesktopItemPointerDown(folder.id, e)}
             onOpen={() => openFolderWindow(folder.id)}
-            onStartRename={() => setRenamingFolderId(folder.id)}
+            onStartRename={() => {
+              if (!isSystemAssetFolderId(folder.id)) setRenamingFolderId(folder.id);
+            }}
             onCommitRename={(nextName) => {
-              desktop.renameFolder(folder.id, nextName);
+              if (!isSystemAssetFolderId(folder.id)) {
+                desktop.renameFolder(folder.id, nextName);
+              }
               setRenamingFolderId(null);
             }}
             onCancelRename={() => setRenamingFolderId(null)}

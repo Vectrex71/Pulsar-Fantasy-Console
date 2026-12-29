@@ -10,6 +10,86 @@ import type {
 
 export const DESKTOP_ICON_BOX_W = 96;
 export const DESKTOP_ICON_BOX_H = 84;
+export const DESKTOP_TILE_ORIGIN_X = 16;
+export const DESKTOP_TILE_ORIGIN_Y = 16;
+export const DESKTOP_TILE_STEP_X = 112;
+export const DESKTOP_TILE_STEP_Y = 88;
+
+export function snapPosToTileGrid(
+  pos: ShortcutPosition,
+  desktopW: number,
+  desktopH: number
+): ShortcutPosition {
+  const maxCol = Math.max(
+    0,
+    Math.floor((desktopW - DESKTOP_TILE_ORIGIN_X - DESKTOP_ICON_BOX_W - 16) / DESKTOP_TILE_STEP_X)
+  );
+  const maxRow = Math.max(
+    0,
+    Math.floor((desktopH - DESKTOP_TILE_ORIGIN_Y - DESKTOP_ICON_BOX_H - 16) / DESKTOP_TILE_STEP_Y)
+  );
+  const col = Math.max(
+    0,
+    Math.min(maxCol, Math.round((pos.x - DESKTOP_TILE_ORIGIN_X) / DESKTOP_TILE_STEP_X))
+  );
+  const row = Math.max(
+    0,
+    Math.min(maxRow, Math.round((pos.y - DESKTOP_TILE_ORIGIN_Y) / DESKTOP_TILE_STEP_Y))
+  );
+  return {
+    x: DESKTOP_TILE_ORIGIN_X + col * DESKTOP_TILE_STEP_X,
+    y: DESKTOP_TILE_ORIGIN_Y + row * DESKTOP_TILE_STEP_Y,
+  };
+}
+
+function findNearestFreeTileCell(
+  targetCol: number,
+  targetRow: number,
+  maxCol: number,
+  maxRow: number,
+  occupiedKeys: Set<string>,
+  minCol = 1
+): { col: number; row: number; x: number; y: number } {
+  const safeMinCol = Math.min(minCol, maxCol);
+  const clampedCol = Math.max(safeMinCol, Math.min(maxCol, targetCol));
+  const clampedRow = Math.max(0, Math.min(maxRow, targetRow));
+  const startKey = `${clampedCol},${clampedRow}`;
+  if (!occupiedKeys.has(startKey)) {
+    return {
+      col: clampedCol,
+      row: clampedRow,
+      x: DESKTOP_TILE_ORIGIN_X + clampedCol * DESKTOP_TILE_STEP_X,
+      y: DESKTOP_TILE_ORIGIN_Y + clampedRow * DESKTOP_TILE_STEP_Y,
+    };
+  }
+
+  let bestCol = clampedCol;
+  let bestRow = clampedRow;
+  let bestDist = Infinity;
+  for (let c = safeMinCol; c <= maxCol; c += 1) {
+    for (let r = 0; r <= maxRow; r += 1) {
+      if (occupiedKeys.has(`${c},${r}`)) continue;
+      const dc = c - clampedCol;
+      const dr = r - clampedRow;
+      const dist = dc * dc + dr * dr;
+      if (
+        dist < bestDist ||
+        (dist === bestDist && (r < bestRow || (r === bestRow && c < bestCol)))
+      ) {
+        bestDist = dist;
+        bestCol = c;
+        bestRow = r;
+      }
+    }
+  }
+
+  return {
+    col: bestCol,
+    row: bestRow,
+    x: DESKTOP_TILE_ORIGIN_X + bestCol * DESKTOP_TILE_STEP_X,
+    y: DESKTOP_TILE_ORIGIN_Y + bestRow * DESKTOP_TILE_STEP_Y,
+  };
+}
 
 export interface MarqueeRect {
   x: number;
@@ -48,12 +128,15 @@ interface UseDesktopDragDropParams {
     sourceById: Record<string, 'sidebar' | 'desktop'>
   ) => void;
   isDockedInSidebar?: (id: string) => boolean;
+  onArrangeSidebar?: () => void;
   libraryAssetIdSet?: Set<string>;
   onMoveLibraryAssetToFolder?: (assetId: string, targetFolderId?: string) => void;
   onDeleteLibraryAsset?: (assetId: string) => void;
   deleteFolder: (folderId: string) => void;
   moveCartridgeToTrash: (cartridgeId: string) => void;
   isProtectedApp: (id: string) => boolean;
+  isSystemFolder?: (id: string) => boolean;
+  onUnpinFolderShortcut?: (folderId: string) => void;
   showToast: (msg: string) => void;
 }
 
@@ -76,12 +159,15 @@ export function useDesktopDragDrop({
   moveFolderToPath,
   onDropItemsOnExplorerPath,
   isDockedInSidebar,
+  onArrangeSidebar,
   libraryAssetIdSet,
   onMoveLibraryAssetToFolder,
   onDeleteLibraryAsset,
   deleteFolder,
   moveCartridgeToTrash,
   isProtectedApp,
+  isSystemFolder,
+  onUnpinFolderShortcut,
   showToast,
 }: UseDesktopDragDropParams) {
   const [marquee, setMarquee] = useState<MarqueeRect | null>(null);
@@ -245,9 +331,11 @@ export function useDesktopDragDrop({
       });
 
       const dragLibraryAssetIds = dragIds.filter((id) => Boolean(libraryAssetIdSet?.has(id)));
+      const systemFolderIds = dragIds.filter((id) => Boolean(isSystemFolder?.(id)));
       const dragAppIds = dragIds.filter(
         (id) =>
           !id.startsWith('folder-') &&
+          !isSystemFolder?.(id) &&
           !libraryAssetIdSet?.has(id) &&
           id !== 'craft-system' &&
           id !== 'craft-trash'
@@ -255,11 +343,16 @@ export function useDesktopDragDrop({
       const draggingTrashItself = dragIds.includes('craft-trash');
       const trashableFolderIds = dragIds.filter((id) => id.startsWith('folder-'));
       const trashableCartridgeIds = dragIds.filter(
-        (id) => !id.startsWith('folder-') && !libraryAssetIdSet?.has(id) && !isProtectedApp(id)
+        (id) =>
+          !id.startsWith('folder-') &&
+          !isSystemFolder?.(id) &&
+          !libraryAssetIdSet?.has(id) &&
+          !isProtectedApp(id)
       );
       const hasProtectedDragItem = dragIds.some(
         (id) =>
           !id.startsWith('folder-') &&
+          !isSystemFolder?.(id) &&
           !libraryAssetIdSet?.has(id) &&
           isProtectedApp(id) &&
           id !== 'craft-trash'
@@ -269,6 +362,7 @@ export function useDesktopDragDrop({
         !hasProtectedDragItem &&
         (trashableFolderIds.length > 0 ||
           trashableCartridgeIds.length > 0 ||
+          (systemFolderIds.length > 0 && Boolean(onUnpinFolderShortcut)) ||
           (dragLibraryAssetIds.length > 0 && Boolean(onDeleteLibraryAsset)));
 
       const candidateFolders =
@@ -307,6 +401,7 @@ export function useDesktopDragDrop({
       const startX = e.clientX;
       const startY = e.clientY;
       let moved = false;
+      let lastUpdates: Record<string, ShortcutPosition> = {};
       let hoveredFolderId: string | null = null;
       let hoveredTrash = false;
       let hoveredExplorerEl: HTMLElement | null = null;
@@ -404,15 +499,12 @@ export function useDesktopDragDrop({
         for (const id of dragIds) {
           const orig = origPositions[id];
           if (!orig) continue;
-          let nextX = orig.x + clampedDx;
-          let nextY = orig.y + clampedDy;
-          if (gridSnap) {
-            nextX = Math.round(nextX / 16) * 16;
-            nextY = Math.round(nextY / 16) * 16;
-          }
+          const nextX = Math.round(orig.x + clampedDx);
+          const nextY = Math.round(orig.y + clampedDy);
           updates[id] = { x: nextX, y: nextY };
         }
 
+        lastUpdates = updates;
         moveShortcuts(updates);
       };
 
@@ -436,6 +528,12 @@ export function useDesktopDragDrop({
               if (onDeleteLibraryAsset) {
                 for (const aid of dragLibraryAssetIds) {
                   onDeleteLibraryAsset(aid);
+                }
+              }
+              if (onUnpinFolderShortcut) {
+                for (const sid of systemFolderIds) {
+                  if (openFolderId === sid) setOpenFolderId(null);
+                  onUnpinFolderShortcut(sid);
                 }
               }
               setSelectedIconIds([]);
@@ -469,11 +567,21 @@ export function useDesktopDragDrop({
               }
             }
             setSelectedIconIds([]);
-          } else if (moveFolderToPath) {
-            for (const fid of trashableFolderIds) {
-              moveFolderToPath(fid, dropExpPath);
+          } else if (moveFolderToPath || onUnpinFolderShortcut) {
+            if (moveFolderToPath) {
+              for (const fid of trashableFolderIds) {
+                moveFolderToPath(fid, dropExpPath);
+              }
+            }
+            if (onUnpinFolderShortcut) {
+              for (const sid of systemFolderIds) {
+                onUnpinFolderShortcut(sid);
+              }
             }
             setSelectedIconIds([]);
+          }
+          if (dragIds.some((id) => sourceById[id] === 'sidebar') && onArrangeSidebar) {
+            onArrangeSidebar();
           }
         } else if (moved && hoveredTrash && !draggingTrashItself) {
           moveShortcuts(origPositions);
@@ -490,9 +598,18 @@ export function useDesktopDragDrop({
                 onDeleteLibraryAsset(aid);
               }
             }
+            if (onUnpinFolderShortcut) {
+              for (const sid of systemFolderIds) {
+                if (openFolderId === sid) setOpenFolderId(null);
+                onUnpinFolderShortcut(sid);
+              }
+            }
             setSelectedIconIds([]);
           } else if (hasProtectedDragItem) {
             showToast('System tools cannot be moved to Trash.');
+          }
+          if (dragIds.some((id) => sourceById[id] === 'sidebar') && onArrangeSidebar) {
+            onArrangeSidebar();
           }
         } else if (
           moved &&
@@ -518,6 +635,87 @@ export function useDesktopDragDrop({
             }
           }
           setSelectedIconIds([hoveredFolderId]);
+          if (dragIds.some((id) => sourceById[id] === 'sidebar') && onArrangeSidebar) {
+            onArrangeSidebar();
+          }
+        } else if (moved) {
+          const finalUpdates: Record<string, ShortcutPosition> = {};
+          let touchesSidebar = dragIds.some((id) => sourceById[id] === 'sidebar');
+          const maxCol = Math.max(
+            0,
+            Math.floor(
+              (desktopW - DESKTOP_TILE_ORIGIN_X - DESKTOP_ICON_BOX_W - 16) / DESKTOP_TILE_STEP_X
+            )
+          );
+          const maxRow = Math.max(
+            0,
+            Math.floor(
+              (desktopH - DESKTOP_TILE_ORIGIN_Y - DESKTOP_ICON_BOX_H - 16) / DESKTOP_TILE_STEP_Y
+            )
+          );
+          const occupiedKeys = new Set<string>();
+          if (gridSnap) {
+            visibleDesktopItemIds.forEach((id, idx) => {
+              if (dragIds.includes(id)) return;
+              const isSidebarItem = isDockedInSidebar
+                ? isDockedInSidebar(id)
+                : getDesktopItemPosition(id, idx).x <= 64;
+              if (isSidebarItem) return;
+              const pos = getDesktopItemPosition(id, idx);
+              const c = Math.max(
+                0,
+                Math.min(maxCol, Math.round((pos.x - DESKTOP_TILE_ORIGIN_X) / DESKTOP_TILE_STEP_X))
+              );
+              const r = Math.max(
+                0,
+                Math.min(maxRow, Math.round((pos.y - DESKTOP_TILE_ORIGIN_Y) / DESKTOP_TILE_STEP_Y))
+              );
+              occupiedKeys.add(`${c},${r}`);
+            });
+          }
+
+          const orderedDragIds = [...dragIds].sort((a, b) => {
+            const pa = lastUpdates[a] ?? origPositions[a];
+            const pb = lastUpdates[b] ?? origPositions[b];
+            return (pa?.y ?? 0) - (pb?.y ?? 0) || (pa?.x ?? 0) - (pb?.x ?? 0);
+          });
+
+          for (const id of orderedDragIds) {
+            const rawPos = lastUpdates[id] ?? origPositions[id];
+            if (!rawPos) continue;
+            if (rawPos.x <= 64) {
+              touchesSidebar = true;
+              finalUpdates[id] = { x: DESKTOP_TILE_ORIGIN_X, y: Math.max(16, rawPos.y) };
+              continue;
+            }
+            if (gridSnap) {
+              const targetCol = Math.round(
+                (rawPos.x - DESKTOP_TILE_ORIGIN_X) / DESKTOP_TILE_STEP_X
+              );
+              const targetRow = Math.round(
+                (rawPos.y - DESKTOP_TILE_ORIGIN_Y) / DESKTOP_TILE_STEP_Y
+              );
+              const cell = findNearestFreeTileCell(
+                targetCol,
+                targetRow,
+                maxCol,
+                maxRow,
+                occupiedKeys,
+                1
+              );
+              occupiedKeys.add(`${cell.col},${cell.row}`);
+              finalUpdates[id] = { x: cell.x, y: cell.y };
+            } else {
+              finalUpdates[id] = rawPos;
+            }
+          }
+
+          if (Object.keys(finalUpdates).length > 0) {
+            moveShortcuts(finalUpdates);
+          }
+          if (touchesSidebar && onArrangeSidebar) {
+            onArrangeSidebar();
+          }
         } else if (!moved && alreadyInMulti) {
           setSelectedIconIds([itemId]);
         }
@@ -539,6 +737,8 @@ export function useDesktopDragDrop({
       desktopFolders,
       getDesktopItemPosition,
       isProtectedApp,
+      isSystemFolder,
+      onUnpinFolderShortcut,
       gridSnap,
       moveShortcuts,
       openFolderId,
@@ -550,6 +750,7 @@ export function useDesktopDragDrop({
       moveFolderToPath,
       onDropItemsOnExplorerPath,
       isDockedInSidebar,
+      onArrangeSidebar,
       libraryAssetIdSet,
       onMoveLibraryAssetToFolder,
       onDeleteLibraryAsset,
@@ -574,15 +775,31 @@ export function useDesktopDragDrop({
         mode === 'row' ? a.pos.x - b.pos.x || a.pos.y - b.pos.y : a.pos.y - b.pos.y || a.pos.x - b.pos.x
       );
 
-      const snap = (v: number) => (gridSnap ? Math.round(v / 16) * 16 : Math.round(v));
-      const snapFloor = (v: number) => (gridSnap ? Math.floor(v / 16) * 16 : Math.floor(v));
-      const maxX = Math.max(16, snapFloor(desktopW - DESKTOP_ICON_BOX_W - 16));
-      const maxY = Math.max(16, snapFloor(desktopH - DESKTOP_ICON_BOX_H - 16));
-      const anchorX = Math.max(16, Math.min(maxX, snap(Math.min(...sorted.map((e) => e.pos.x)))));
-      const anchorY = Math.max(16, Math.min(maxY, snap(Math.min(...sorted.map((e) => e.pos.y)))));
+      const maxCol = Math.max(
+        0,
+        Math.floor(
+          (desktopW - DESKTOP_TILE_ORIGIN_X - DESKTOP_ICON_BOX_W - 16) / DESKTOP_TILE_STEP_X
+        )
+      );
+      const maxRow = Math.max(
+        0,
+        Math.floor(
+          (desktopH - DESKTOP_TILE_ORIGIN_Y - DESKTOP_ICON_BOX_H - 16) / DESKTOP_TILE_STEP_Y
+        )
+      );
+      const maxX = DESKTOP_TILE_ORIGIN_X + maxCol * DESKTOP_TILE_STEP_X;
+      const maxY = DESKTOP_TILE_ORIGIN_Y + maxRow * DESKTOP_TILE_STEP_Y;
+      const stepX = DESKTOP_TILE_STEP_X;
+      const stepY = DESKTOP_TILE_STEP_Y;
+      const minAnchorX = Math.min(...sorted.map((e) => e.pos.x));
+      const minAnchorY = Math.min(...sorted.map((e) => e.pos.y));
+      const anchorX = gridSnap
+        ? snapPosToTileGrid({ x: minAnchorX, y: minAnchorY }, desktopW, desktopH).x
+        : Math.max(16, Math.min(maxX, Math.round(minAnchorX)));
+      const anchorY = gridSnap
+        ? snapPosToTileGrid({ x: minAnchorX, y: minAnchorY }, desktopW, desktopH).y
+        : Math.max(16, Math.min(maxY, Math.round(minAnchorY)));
 
-      const stepX = 112;
-      const stepY = 96;
       const maxCols = Math.max(1, Math.floor((desktopW - anchorX - 16) / stepX));
       const maxRows = Math.max(1, Math.floor((desktopH - anchorY - 16) / stepY));
       const gridCols = Math.min(maxCols, Math.max(2, Math.ceil(Math.sqrt(sorted.length))));

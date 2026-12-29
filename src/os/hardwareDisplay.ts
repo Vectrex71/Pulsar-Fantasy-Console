@@ -92,6 +92,7 @@ const CRAFT_OS_APP_PRESETS: Record<string, OsWindowPreset> = {
   'craft-trash': { width: 520, height: 380, minWidth: 420, minHeight: 300, maxMaximizeWidth: 920, maxMaximizeHeight: 620 },
   'craft-bbs': { width: 920, height: 650, minWidth: 560, minHeight: 420, maxMaximizeWidth: 1280, maxMaximizeHeight: 860 },
   'craft-publish': { width: 700, height: 700, minWidth: 560, minHeight: 500, maxMaximizeWidth: 960, maxMaximizeHeight: 860 },
+  'craft-help': { width: 920, height: 640, minWidth: 560, minHeight: 420, maxMaximizeWidth: 1280, maxMaximizeHeight: 860 },
 };
 
 export function getCraftAppWindowPreset(

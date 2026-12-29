@@ -315,15 +315,23 @@ export function OsTopBar({
                       </>
                     )}
                     {key === 'help' && (
-                      <div className="space-y-1.5 px-2.5 py-1.5 font-mono-tech text-[11px] leading-relaxed text-[var(--craft-text-muted)]">
-                        <p className="font-pixel text-[10px] font-bold text-[var(--craft-text)]">
-                          PULSAR Workstation
-                        </p>
-                        <p>Virtual Home Computer &amp; Game OS in 320×180 retro widescreen.</p>
-                        <p className="text-[10px]">
-                          Stage: Arrows/WASD move · Space jump · Paint updates Stage live.
-                        </p>
-                      </div>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => runAction(() => onOpenApp('craft-help'))}
+                          className={`${menuItemCls} font-bold text-[var(--craft-accent)]`}
+                        >
+                          <span>PULSAR Help Manual…</span>
+                          <span className="shrink-0 text-[10px]">Docs</span>
+                        </button>
+                        <div className="my-1 h-px bg-[var(--craft-divider)]" />
+                        <div className="space-y-1 px-2.5 py-1.5 font-mono-tech text-[10.5px] leading-relaxed text-[var(--craft-text-muted)]">
+                          <p className="font-pixel text-[10px] font-bold text-[var(--craft-text)]">
+                            PULSAR Workstation
+                          </p>
+                          <p>320×180 retro game OS · Tutorial, specs &amp; A–Z index inside.</p>
+                        </div>
+                      </>
                     )}
                   </motion.div>
                 )}

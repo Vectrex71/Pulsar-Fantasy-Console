@@ -177,6 +177,20 @@ export function CraftAppIcon({ iconKey, size = 16, className = '' }: CraftIconPr
             <rect x="5" y="12" width="1" height="1" fill="#064E3B" />
           </g>
         );
+      case 'help':
+        return (
+          <g>
+            {/* Retro Reference Manual Book */}
+            <rect x="2" y="1" width="12" height="14" fill="#0F172A" />
+            <rect x="3" y="2" width="10" height="12" fill="#0F766E" />
+            <rect x="4" y="2" width="1" height="12" fill="#064E3B" />
+            <rect x="7" y="4" width="4" height="1" fill="#F0FDFA" />
+            <rect x="10" y="5" width="1" height="2" fill="#F0FDFA" />
+            <rect x="8" y="7" width="2" height="1" fill="#F0FDFA" />
+            <rect x="8" y="8" width="1" height="2" fill="#F0FDFA" />
+            <rect x="8" y="11" width="1" height="1" fill="#FDE68A" />
+          </g>
+        );
       case 'prefs':
         return (
           <g>

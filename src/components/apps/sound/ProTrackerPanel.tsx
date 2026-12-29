@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   ArrowDown,
@@ -18,6 +18,7 @@ import {
   SlidersHorizontal,
   Square,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import {
   DEFAULT_CHANNEL_PANNING,
@@ -44,7 +45,8 @@ import {
   modDataUrlToArrayBuffer,
 } from '../../../lib/tracker/modAssetUtils';
 import { MAX_MOD_DATA_URL_LEN } from '../../../lib/sfxSynth';
-import type { ProjectAsset } from '../../../types/craft';
+import { SYSTEM_ASSETS_MUSIC_ID } from '../../../lib/systemAssets';
+import type { DesktopFolder, LibraryAsset, ProjectAsset } from '../../../types/craft';
 import { proTrackerEngine, type PlaybackPositionSnapshot } from '../../../lib/tracker/proTrackerEngine';
 import { SampleInspector } from './SampleInspector';
 import { StDiskBrowser } from './StDiskBrowser';
@@ -60,7 +62,7 @@ const KEY_TO_SEMITONE: Record<string, number> = {
   q: 12, '2': 13, w: 14, '3': 15, e: 16, r: 17, '5': 18, t: 19, '6': 20, y: 21, '7': 22, u: 23, i: 24,
 };
 
-type DeckView = 'main' | 'diskop' | 'posed' | 'stdisks' | 'sampler';
+type DeckView = 'main' | 'diskop' | 'modbrowser' | 'posed' | 'stdisks' | 'sampler';
 
 const PT_BEVEL_PANEL = {
   backgroundColor: 'var(--craft-surface)',
@@ -318,6 +320,9 @@ const ProTrackerRow = memo(function ProTrackerRow({
 
 interface ProTrackerPanelProps {
   assetRequest?: { asset: ProjectAsset; nonce: number } | null;
+  projectAssets?: ProjectAsset[];
+  libraryAssets?: LibraryAsset[];
+  folders?: DesktopFolder[];
   onSaveToAssets?: (
     input: Omit<ProjectAsset, 'id' | 'updatedAtMs'> & { id?: string }
   ) => void;
@@ -326,6 +331,9 @@ interface ProTrackerPanelProps {
 
 export const ProTrackerPanel = memo(function ProTrackerPanel({
   assetRequest,
+  projectAssets,
+  libraryAssets,
+  folders,
   onSaveToAssets,
   onNotify,
 }: ProTrackerPanelProps) {
@@ -618,32 +626,93 @@ export const ProTrackerPanel = memo(function ProTrackerPanel({
 
   const loadedModAssetIdRef = useRef<string | null>(null);
   const lastAssetReqNonceRef = useRef<number | null>(null);
+
+  const loadModFromAsset = useCallback(
+    (asset: ProjectAsset | LibraryAsset, sourceLabel = 'asset') => {
+      if (!isModMusicAsset(asset) || !asset.audioDataUrl) return;
+      const buf = modDataUrlToArrayBuffer(asset.audioDataUrl);
+      if (!buf) {
+        pushStatus(`Could not decode MOD ${sourceLabel} "${asset.name}".`);
+        return;
+      }
+      try {
+        proTrackerEngine.stop();
+        const ctx = proTrackerEngine.ensureContext();
+        const parsed = parseMODFile(ctx, buf);
+        loadedModAssetIdRef.current = sourceLabel === 'project' ? asset.id : null;
+        setSong(parsed);
+        setActiveOrderIdx(0);
+        setActiveRow(0);
+        setActiveSlot(1);
+        setClockText('00:00');
+        setDeckView('main');
+        window.dispatchEvent(new CustomEvent('pulsar:fdd-activity'));
+        pushStatus(`Loaded "${asset.name}" (.MOD)`);
+      } catch (err) {
+        pushStatus(err instanceof Error ? err.message : 'Failed to load .MOD asset.');
+      }
+    },
+    [pushStatus]
+  );
+
+  const internalModEntries = useMemo(() => {
+    const folderNameById = new Map<string, string>();
+    for (const f of folders ?? []) {
+      folderNameById.set(f.id, f.name);
+    }
+
+    const entries: Array<{
+      key: string;
+      asset: ProjectAsset | LibraryAsset;
+      source: 'project' | 'library';
+      locationLabel: string;
+      sizeKb: number;
+      priority: number;
+    }> = [];
+
+    for (const asset of libraryAssets ?? []) {
+      if (!isModMusicAsset(asset) || !asset.audioDataUrl) continue;
+      const isMusicFolder = asset.folderId === SYSTEM_ASSETS_MUSIC_ID;
+      const folderName = asset.folderId ? folderNameById.get(asset.folderId) : undefined;
+      const b64Idx = asset.audioDataUrl.indexOf(',');
+      const approxBytes = b64Idx >= 0 ? Math.floor(((asset.audioDataUrl.length - b64Idx - 1) * 3) / 4) : 0;
+      entries.push({
+        key: `lib-${asset.id}`,
+        asset,
+        source: 'library',
+        locationLabel: folderName ?? 'LIBRARY',
+        sizeKb: Math.max(1, Math.round(approxBytes / 1024)),
+        priority: isMusicFolder ? 0 : 1,
+      });
+    }
+
+    for (const asset of projectAssets ?? []) {
+      if (!isModMusicAsset(asset) || !asset.audioDataUrl) continue;
+      const b64Idx = asset.audioDataUrl.indexOf(',');
+      const approxBytes = b64Idx >= 0 ? Math.floor(((asset.audioDataUrl.length - b64Idx - 1) * 3) / 4) : 0;
+      entries.push({
+        key: `proj-${asset.id}`,
+        asset,
+        source: 'project',
+        locationLabel: 'PROJECT',
+        sizeKb: Math.max(1, Math.round(approxBytes / 1024)),
+        priority: 2,
+      });
+    }
+
+    entries.sort(
+      (a, b) =>
+        a.priority - b.priority ||
+        a.asset.name.localeCompare(b.asset.name, undefined, { sensitivity: 'base' })
+    );
+    return entries;
+  }, [libraryAssets, projectAssets, folders]);
+
   useEffect(() => {
     if (!assetRequest || assetRequest.nonce === lastAssetReqNonceRef.current) return;
     lastAssetReqNonceRef.current = assetRequest.nonce;
-    const asset = assetRequest.asset;
-    if (!isModMusicAsset(asset) || !asset.audioDataUrl) return;
-    const buf = modDataUrlToArrayBuffer(asset.audioDataUrl);
-    if (!buf) {
-      pushStatus(`Could not decode MOD asset "${asset.name}".`);
-      return;
-    }
-    try {
-      proTrackerEngine.stop();
-      const ctx = proTrackerEngine.ensureContext();
-      const parsed = parseMODFile(ctx, buf);
-      loadedModAssetIdRef.current = asset.id;
-      setSong(parsed);
-      setActiveOrderIdx(0);
-      setActiveRow(0);
-      setActiveSlot(1);
-      setClockText('00:00');
-      setDeckView('main');
-      pushStatus(`Loaded asset "${asset.name}" (.MOD)`);
-    } catch (err) {
-      pushStatus(err instanceof Error ? err.message : 'Failed to load .MOD asset.');
-    }
-  }, [assetRequest, pushStatus]);
+    loadModFromAsset(assetRequest.asset, 'project');
+  }, [assetRequest, loadModFromAsset]);
 
   const handleLoadStSample = useCallback(
     (diskId: string, fileName: string, decoded: DecodedSampleResult) => {
@@ -1083,19 +1152,30 @@ export const ProTrackerPanel = memo(function ProTrackerPanel({
                   BACK
                 </button>
               </div>
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+              <div className="flex flex-wrap gap-1.5">
                 <button
                   type="button"
-                  onClick={() => modInputRef.current?.click()}
-                  className={`${PT_BEVEL_BTN_ACTIVE} h-8 gap-1`}
+                  onClick={() => setDeckView('modbrowser')}
+                  className={`${PT_BEVEL_BTN_ACTIVE} h-8 min-w-[92px] flex-1 gap-1 px-2`}
+                  title="Browse and load .MOD modules saved inside PULSAR (ASSETS / MUSIC & Project)"
                 >
                   <FolderOpen size={11} />
                   <span>LOAD .MOD</span>
                 </button>
                 <button
                   type="button"
+                  onClick={() => modInputRef.current?.click()}
+                  className={`${PT_BEVEL_BTN} h-8 min-w-[98px] flex-1 gap-1 px-2`}
+                  title="Import a .MOD file from your computer's hard drive"
+                >
+                  <Upload size={11} />
+                  <span>IMPORT .MOD</span>
+                </button>
+                <button
+                  type="button"
                   onClick={handleExportMod}
-                  className={`${PT_BEVEL_BTN} h-8 gap-1`}
+                  className={`${PT_BEVEL_BTN} h-8 min-w-[88px] flex-1 gap-1 px-2`}
+                  title="Download the current song as an Amiga .MOD file"
                 >
                   <Download size={11} />
                   <span>SAVE .MOD</span>
@@ -1104,7 +1184,7 @@ export const ProTrackerPanel = memo(function ProTrackerPanel({
                   type="button"
                   onClick={handleSaveModToAssets}
                   disabled={!onSaveToAssets}
-                  className={`${PT_BEVEL_BTN_ACTIVE} h-8 gap-1 disabled:opacity-45`}
+                  className={`${PT_BEVEL_BTN_ACTIVE} h-8 min-w-[90px] flex-1 gap-1 px-2 disabled:opacity-45`}
                   title="Save this 4-channel ProTracker .MOD directly into Project Assets for Stage & Export"
                 >
                   <Plus size={11} />
@@ -1113,7 +1193,7 @@ export const ProTrackerPanel = memo(function ProTrackerPanel({
                 <button
                   type="button"
                   onClick={handleNewSong}
-                  className={`${PT_BEVEL_BTN} h-8 gap-1`}
+                  className={`${PT_BEVEL_BTN} h-8 min-w-[88px] flex-1 gap-1 px-2`}
                 >
                   <FilePlus2 size={11} />
                   <span>NEW SONG</span>
@@ -1154,6 +1234,90 @@ export const ProTrackerPanel = memo(function ProTrackerPanel({
                   </button>
                 </div>
               </div>
+            </div>
+          )}
+
+          {deckView === 'modbrowser' && (
+            <div
+              style={{
+                borderColor: 'var(--craft-ink-border)',
+                backgroundColor: 'var(--craft-bay-screen-bg)',
+                color: 'var(--craft-bay-screen-text)',
+                boxShadow: 'inset 2px 2px 0 rgba(0,0,0,0.75)',
+              }}
+              className="flex min-h-0 flex-1 flex-col gap-2 border-2 p-2.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <span className="font-pixel text-[9.5px] text-[var(--craft-bay-screen-trace)]">
+                  LOAD .MOD · PULSAR ({internalModEntries.length})
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => modInputRef.current?.click()}
+                    className={`${PT_BEVEL_BTN} h-5 gap-1 px-2`}
+                    title="Import a .MOD file from your computer's hard drive"
+                  >
+                    <Upload size={10} />
+                    <span>IMPORT .MOD</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeckView('diskop')}
+                    className={`${PT_BEVEL_BTN} h-5 px-2`}
+                  >
+                    BACK
+                  </button>
+                </div>
+              </div>
+              {internalModEntries.length === 0 ? (
+                <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
+                  <span
+                    style={{ color: 'color-mix(in srgb, var(--craft-bay-screen-text) 72%, transparent)' }}
+                    className="font-mono-tech text-[11px]"
+                  >
+                    No .MOD files found in PULSAR yet.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => modInputRef.current?.click()}
+                    className={`${PT_BEVEL_BTN_ACTIVE} h-7 gap-1 px-3`}
+                  >
+                    <Upload size={11} />
+                    <span>IMPORT FROM COMPUTER</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-0.5">
+                  {internalModEntries.map((entry) => (
+                    <button
+                      key={entry.key}
+                      type="button"
+                      onClick={() => loadModFromAsset(entry.asset, entry.source)}
+                      style={{
+                        borderColor: 'color-mix(in srgb, var(--craft-bay-screen-text) 20%, transparent)',
+                        backgroundColor: 'color-mix(in srgb, var(--craft-bay-screen-text) 6%, transparent)',
+                        color: 'var(--craft-bay-screen-text)',
+                      }}
+                      className="flex w-full items-center justify-between gap-2 border px-2 py-1.5 text-left transition-colors hover:border-[var(--craft-bay-screen-trace)] hover:bg-[var(--craft-accent)]/35 cursor-pointer"
+                    >
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <Disc3 size={12} className="shrink-0 text-[var(--craft-bay-screen-trace)]" />
+                        <span className="truncate font-mono-tech text-[11px] font-semibold">
+                          {entry.asset.name}
+                        </span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-2 font-tracker-mono text-[10px] opacity-85">
+                        <span className="border border-current/35 px-1 py-0.5 text-[9px] uppercase leading-none">
+                          {entry.locationLabel}
+                        </span>
+                        {entry.asset.bpm ? <span>{entry.asset.bpm} BPM</span> : null}
+                        <span>{entry.sizeKb} KB</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

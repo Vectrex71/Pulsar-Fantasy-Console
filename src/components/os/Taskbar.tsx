@@ -372,7 +372,7 @@ export function Taskbar({
                       {
                         label: 'System',
                         items: shortcuts.filter((sc) =>
-                          ['craft-system', 'craft-monitor', 'desktop-prefs'].includes(sc.id)
+                          ['craft-system', 'craft-monitor', 'craft-help', 'desktop-prefs'].includes(sc.id)
                         ),
                       },
                       {

@@ -54,6 +54,7 @@ export type CoreAppId =
   | 'craft-fonts'
   | 'craft-text'
   | 'craft-monitor'
+  | 'craft-help'
   | 'desktop-prefs'
   | 'craft-trash';
 
@@ -561,6 +562,7 @@ export const CORE_PROTECTED_APP_IDS: ReadonlySet<string> = new Set<string>([
   'craft-fonts',
   'craft-text',
   'craft-monitor',
+  'craft-help',
   'desktop-prefs',
   'craft-trash',
 ]);
@@ -586,6 +588,7 @@ export const STANDARD_TOOL_IDS: CoreAppId[] = [
   'craft-store',
   'craft-publish',
   'craft-bbs',
+  'craft-help',
 ];
 
 export const DEFAULT_PINNED_DESKTOP_IDS: string[] = [
@@ -678,6 +681,7 @@ export const CORE_SHORTCUTS: DesktopShortcut[] = [
   { id: 'craft-store', label: 'Store', subtitle: 'Disk Hub', iconKey: 'store' },
   { id: 'craft-publish', label: 'Publish', subtitle: 'Share to Store', iconKey: 'publish' },
   { id: 'craft-bbs', label: 'BBS', subtitle: 'Forum & Chat', iconKey: 'bbs' },
+  { id: 'craft-help', label: 'Help', subtitle: 'Manual & Index', iconKey: 'help' },
   { id: 'desktop-prefs', label: 'Preferences', subtitle: 'OS Settings', iconKey: 'prefs' },
 ];
 
