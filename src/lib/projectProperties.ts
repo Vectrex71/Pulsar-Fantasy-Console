@@ -49,7 +49,16 @@ export function sanitizeParallaxLayers(raw: unknown): SceneParallaxLayer[] | und
       typeof entry.parallaxY === 'number' && Number.isFinite(entry.parallaxY)
         ? Math.max(0, Math.min(200, Math.trunc(entry.parallaxY)))
         : 0;
-    out.push({ assetId, parallaxX: px, parallaxY: py });
+    const driftX =
+      typeof entry.driftX === 'number' && Number.isFinite(entry.driftX) && entry.driftX !== 0
+        ? Math.max(-120, Math.min(120, Math.round(entry.driftX * 10) / 10))
+        : undefined;
+    out.push({
+      assetId,
+      parallaxX: px,
+      parallaxY: py,
+      ...(driftX !== undefined ? { driftX } : {}),
+    });
   }
   return out.length > 0 ? out : undefined;
 }

@@ -398,7 +398,7 @@ const TILE_BRICK = [
   'nnnnnnnnnnnnnnnn',
 ];
 
-// Tile #2: Shimmering Water / Plasma Pool (3-frame animated wave cycle)
+// Tile #2: Shimmering Water Surface (3-frame animated wave cycle, seamless bottom edge)
 const TILE_WATER = [
   'cccccccccccccccc',
   'ciicciicciicciic',
@@ -413,9 +413,9 @@ const TILE_WATER = [
   'bbbbbbbbbbbbbbbb',
   'bbbcbbbbbbbcbbbb',
   'bbbbbbbbbbbbbbbb',
-  'bkkbbkkbbkkbbkkb',
+  'bbubbubbubbubbuh'.replace(/h/g, 'b'),
   'bbbbbbbbbbbbbbbb',
-  'bbbbbbbbbbbbbbbb',
+  'bbbbubbbbbbbubbb',
 ];
 
 const TILE_WATER_FRAME_2 = [
@@ -432,9 +432,9 @@ const TILE_WATER_FRAME_2 = [
   'bbbbbbbbbbbbbbbb',
   'bbbbbcbbbbbbbcbb',
   'bbbbbbbbbbbbbbbb',
-  'bbkkbbkkbbkkbbkk',
+  'bubbubbubbubbubb',
   'bbbbbbbbbbbbbbbb',
-  'bbbbbbbbbbbbbbbb',
+  'bbbbbubbbbbbbubb',
 ];
 
 const TILE_WATER_FRAME_3 = [
@@ -451,7 +451,85 @@ const TILE_WATER_FRAME_3 = [
   'bbbbbbbbbbbbbbbb',
   'cbbbbbbbcbbbbbbb',
   'bbbbbbbbbbbbbbbb',
-  'kbbkkbbkkbbkkbbk',
+  'ubbubbubbubbubbu',
+  'bbbbbbbbbbbbbbbb',
+  'bubbbbbbbubbbbbb',
+];
+
+// Tile #4: Deep Sub-Surface Ground (NO grass — seamlessly extends Tile #0 downward)
+const TILE_DIRT_DEEP = [
+  'nddmddddddmddddn',
+  'ndddddmddddddddn',
+  'nmdmdmddddmdmddn',
+  'ndddddddddmddddn',
+  'nddmddddmdmddddn',
+  'nddddddddddddddn',
+  'nmdmddmddmdmdddn',
+  'ndddmddddddddmdn',
+  'ndmdmddmdddddddn',
+  'ndddddddddmddmdn',
+  'ndddmddddddddddn',
+  'nmdmddddmddmdmdn',
+  'ndddddmddddddddn',
+  'nddmdddddddmdddn',
+  'ndddddmdmddddddn',
+  'nnnnnnnnnnnnnnnn',
+];
+
+// Tile #5: Deep Water Body (NO surface foam or black seam — 3-frame subtle caustic shimmer)
+const TILE_WATER_DEEP = [
+  'bbbbbbbbbbbbbbbb',
+  'bubbbubbbubbbubb',
+  'bbbbbbbbbbbbbbbb',
+  'bbbbbbucbbbbbbbb',
+  'bbbbbbbbbbbbubbb',
+  'bbubbbbbbbbbbbbb',
+  'bbbbbbbbbbbucbbb',
+  'bbbbbbbbbbbbbbbb',
+  'bbbbuubbbbbbbbbb',
+  'bbbbbbbbbbbbbbbb',
+  'bbbbbbbbbbuubbbb',
+  'bbbbbbbbbbbbbbbb',
+  'bubbbbbbbbbbbbbb',
+  'bbbbbbbbubbbbbbb',
+  'bbbbbbbbbbbbbbbb',
+  'bbbbbbbbbbbbbbbb',
+];
+
+const TILE_WATER_DEEP_FRAME_2 = [
+  'bbbbbbbbbbbbbbbb',
+  'bbubbbubbbubbbub',
+  'bbbbbbbbbbbbbbbb',
+  'bbbbbbbucbbbbbbb',
+  'bbbbbbbbbbbbbubb',
+  'bbbubbbbbbbbbbbb',
+  'bbbbbbbbbbbbucbb',
+  'bbbbbbbbbbbbbbbb',
+  'bbbbbuubbbbbbbbb',
+  'bbbbbbbbbbbbbbbb',
+  'bbbbbbbbbbbuubbb',
+  'bbbbbbbbbbbbbbbb',
+  'bbubbbbbbbbbbbbb',
+  'bbbbbbbbbubbbbbb',
+  'bbbbbbbbbbbbbbbb',
+  'bbbbbbbbbbbbbbbb',
+];
+
+const TILE_WATER_DEEP_FRAME_3 = [
+  'bbbbbbbbbbbbbbbb',
+  'bbbubbbubbbubbbu',
+  'bbbbbbbbbbbbbbbb',
+  'bbbbbucbbbbbbbbb',
+  'bbbbbbbbbbbubbbb',
+  'bubbbbbbbbbbbbbb',
+  'bbbbbbbbbbucbbbb',
+  'bbbbbbbbbbbbbbbb',
+  'bbbuubbbbbbbbbbb',
+  'bbbbbbbbbbbbbbbb',
+  'bbbbbbbbbuubbbbb',
+  'bbbbbbbbbbbbbbbb',
+  'ubbbbbbbbbbbbbbb',
+  'bbbbbbbubbbbbbbb',
   'bbbbbbbbbbbbbbbb',
   'bbbbbbbbbbbbbbbb',
 ];
@@ -481,10 +559,17 @@ const TILE_PLATFORM = [
  * using EHB-64 indices (0..63), Bayer 2x2 ordered dithering, stars, crescent moon,
  * wrapping clouds, distant mountain peaks, and foreground pine hills.
  */
-function buildRetroParallaxBackdrop(): CartridgeBackdrop {
+function buildRetroParallaxBackdropLayers(): {
+  composed: CartridgeBackdrop;
+  sky: CartridgeBackdrop;
+  clouds: CartridgeBackdrop;
+  mountains: CartridgeBackdrop;
+} {
   const width = 320;
   const height = 180;
-  const px = new Int8Array(width * height);
+  const skyPx = new Int8Array(width * height);
+  const cloudsPx = new Int8Array(width * height).fill(-1);
+  const mountainsPx = new Int8Array(width * height).fill(-1);
 
   const bayer = [
     [0, 2],
@@ -519,14 +604,14 @@ function buildRetroParallaxBackdrop(): CartridgeBackdrop {
         const thresh = (bayer[y & 1][x & 1] + 0.5) / 4;
         if (progress >= thresh) c = band.colorB;
       }
-      px[y * width + x] = c;
+      skyPx[y * width + x] = c;
     }
   }
 
-  const putWrap = (x: number, y: number, color: number) => {
+  const putWrap = (target: Int8Array, x: number, y: number, color: number) => {
     if (y < 0 || y >= height) return;
     const wx = ((x % width) + width) % width;
-    px[y * width + wx] = color;
+    target[y * width + wx] = color;
   };
 
   // Twinkling ice-blue & white starfield
@@ -547,12 +632,12 @@ function buildRetroParallaxBackdrop(): CartridgeBackdrop {
     [203, 41, 2, false],
   ];
   for (const [sx, sy, col, twinkle] of stars) {
-    putWrap(sx, sy, col);
+    putWrap(skyPx, sx, sy, col);
     if (twinkle) {
-      putWrap(sx - 1, sy, 26);
-      putWrap(sx + 1, sy, 26);
-      putWrap(sx, sy - 1, 26);
-      putWrap(sx, sy + 1, 26);
+      putWrap(skyPx, sx - 1, sy, 26);
+      putWrap(skyPx, sx + 1, sy, 26);
+      putWrap(skyPx, sx, sy - 1, 26);
+      putWrap(skyPx, sx, sy + 1, 26);
     }
   }
 
@@ -564,12 +649,12 @@ function buildRetroParallaxBackdrop(): CartridgeBackdrop {
       const distMain = dx * dx + dy * dy;
       const distCut = (dx - 4) * (dx - 4) + (dy + 2) * (dy + 2);
       if (distMain <= 72 && distCut >= 48) {
-        putWrap(moonX + dx, moonY + dy, distMain > 52 ? 26 : 2);
+        putWrap(skyPx, moonX + dx, moonY + dy, distMain > 52 ? 26 : 2);
       }
     }
   }
 
-  // Seamless pixel clouds
+  // Seamless pixel clouds on their own transparent layer so they drift smoothly across the sky
   const drawCloud = (cx: number, cy: number, scale: number) => {
     const blobs = [
       { ox: 0, oy: 0, rx: 14 * scale, ry: 5 * scale },
@@ -590,16 +675,17 @@ function buildRetroParallaxBackdrop(): CartridgeBackdrop {
         }
         if (inside) {
           const col = dy < -2 * scale ? 26 : dy < 2 * scale ? 27 : 48;
-          putWrap(cx + dx, cy + dy, col);
+          putWrap(cloudsPx, cx + dx, cy + dy, col);
         }
       }
     }
   };
   drawCloud(42, 42, 1.0);
-  drawCloud(158, 30, 0.85);
-  drawCloud(296, 52, 0.9);
+  drawCloud(126, 26, 0.7);
+  drawCloud(210, 48, 0.9);
+  drawCloud(296, 36, 0.85);
 
-  // Seamless periodic distant mountain ridges (period = 320px)
+  // Seamless periodic distant mountain ridges (period = 320px) on transparent layer
   const twoPi = Math.PI * 2;
   for (let x = 0; x < width; x++) {
     const t = (x / width) * twoPi;
@@ -619,14 +705,14 @@ function buildRetroParallaxBackdrop(): CartridgeBackdrop {
 
     for (let y = peakY; y < height; y++) {
       if (y - peakY < 5 && peakY < 96) {
-        px[y * width + x] = sunwardSlope ? 26 : 16;
+        mountainsPx[y * width + x] = sunwardSlope ? 26 : 16;
       } else {
-        px[y * width + x] = sunwardSlope ? 50 : 43;
+        mountainsPx[y * width + x] = sunwardSlope ? 50 : 43;
       }
     }
   }
 
-  // Seamless distant industrial skyline silhouettes on top of rolling hills
+  // Seamless distant rolling pine hills layered over mountain bases
   for (let x = 0; x < width; x++) {
     const t = (x / width) * twoPi;
     const hillH =
@@ -638,24 +724,38 @@ function buildRetroParallaxBackdrop(): CartridgeBackdrop {
       );
     for (let y = hillH; y < height; y++) {
       if (y === hillH || y === hillH + 1) {
-        px[y * width + x] = 24;
+        mountainsPx[y * width + x] = 24;
       } else {
-        px[y * width + x] = y > 152 ? 51 : 56;
+        mountainsPx[y * width + x] = y > 152 ? 51 : 56;
       }
     }
   }
 
-  return {
+  // Compose single-layer fallback backdrop for thumbnails & Arcade banners
+  const composedPx = new Int8Array(skyPx);
+  for (let i = 0; i < composedPx.length; i++) {
+    if (cloudsPx[i] >= 0) composedPx[i] = cloudsPx[i];
+    if (mountainsPx[i] >= 0) composedPx[i] = mountainsPx[i];
+  }
+
+  const wrapBackdrop = (name: string, data: Int8Array): CartridgeBackdrop => ({
     width,
     height,
     layers: [
       {
         id: 'l1',
-        name: 'Twilight Mountains',
+        name,
         visible: true,
-        pixelsRle: encodeInt8PixelsRle(px),
+        pixelsRle: encodeInt8PixelsRle(data),
       },
     ],
+  });
+
+  return {
+    composed: wrapBackdrop('Twilight Mountains', composedPx),
+    sky: wrapBackdrop('Twilight Sky', skyPx),
+    clouds: wrapBackdrop('Drifting Clouds', cloudsPx),
+    mountains: wrapBackdrop('Mountain Ridges', mountainsPx),
   };
 }
 
@@ -928,7 +1028,11 @@ export const STARTER_CONTROLS_JSON = JSON.stringify({
                   )
                 )
               ),
-              { type: 'craft_is_grounded', fields: { ACTOR: 'player' } }
+              logicOp(
+                'AND',
+                { type: 'craft_is_grounded', fields: { ACTOR: 'player' } },
+                cmp('GTE', { block: prop('player', 'vy') }, num(-0.25))
+              )
             ),
             [
               {
@@ -1320,19 +1424,21 @@ export const STARTER_BLOCKLY_JSON = JSON.stringify({
 
 export function createStarterPlatformerSnapshot(): StoreCartridgeSnapshot {
   const now = Date.now();
-  const sheetW = 64;
+  const sheetW = 96;
   const sheetH = 16;
-  const buildTileSheetFrame = (waterGrid: string[]) => {
+  const buildTileSheetFrame = (waterGrid: string[], deepWaterGrid: string[]) => {
     const px = new Array<number>(sheetW * sheetH).fill(-1);
     paintTileIntoSheet(px, sheetW, 0, TILE_GRASS_DIRT);
     paintTileIntoSheet(px, sheetW, 1, TILE_BRICK);
     paintTileIntoSheet(px, sheetW, 2, waterGrid);
     paintTileIntoSheet(px, sheetW, 3, TILE_PLATFORM);
+    paintTileIntoSheet(px, sheetW, 4, TILE_DIRT_DEEP);
+    paintTileIntoSheet(px, sheetW, 5, deepWaterGrid);
     return px;
   };
-  const tileSheetPixels = buildTileSheetFrame(TILE_WATER);
-  const tileSheetPixels2 = buildTileSheetFrame(TILE_WATER_FRAME_2);
-  const tileSheetPixels3 = buildTileSheetFrame(TILE_WATER_FRAME_3);
+  const tileSheetPixels = buildTileSheetFrame(TILE_WATER, TILE_WATER_DEEP);
+  const tileSheetPixels2 = buildTileSheetFrame(TILE_WATER_FRAME_2, TILE_WATER_DEEP_FRAME_2);
+  const tileSheetPixels3 = buildTileSheetFrame(TILE_WATER_FRAME_3, TILE_WATER_DEEP_FRAME_3);
 
   const heroAsset: ProjectAsset = {
     id: 'ast-demo-hero',
@@ -1537,10 +1643,12 @@ export function createStarterPlatformerSnapshot(): StoreCartridgeSnapshot {
   const tiles = new Array<number>(cols * rows).fill(0);
   const solid = new Array<number>(cols * rows).fill(0);
   const palette = [
-    'ast-demo-tiles__t0', // 1 = Industrial Ground
+    'ast-demo-tiles__t0', // 1 = Industrial Ground (with grass top)
     'ast-demo-tiles__t1', // 2 = Riveted Bunker Wall
-    'ast-demo-tiles__t2', // 3 = Animated Plasma Water
+    'ast-demo-tiles__t2', // 3 = Animated Plasma Water Surface
     'ast-demo-tiles__t3', // 4 = One-Way Girder Platform
+    'ast-demo-tiles__t4', // 5 = Deep Sub-Surface Ground (no grass)
+    'ast-demo-tiles__t5', // 6 = Animated Deep Water Body (no surface foam/seam)
   ];
 
   const setCell = (c: number, r: number, tileVal: number, zoneCode: number) => {
@@ -1550,14 +1658,14 @@ export function createStarterPlatformerSnapshot(): StoreCartridgeSnapshot {
     solid[idx] = zoneCode;
   };
 
-  // Ground rows 10 & 11 with two plasma water trenches
+  // Ground row 10 (grass top) & row 11 (deep stone/dirt), with seamless two-row water trenches
   for (let c = 0; c < cols; c++) {
     if ((c >= 12 && c <= 16) || (c >= 30 && c <= 36)) {
-      setCell(c, 10, 3, 2); // Water
-      setCell(c, 11, 3, 2); // Water
+      setCell(c, 10, 3, 2); // Water surface
+      setCell(c, 11, 6, 2); // Deep water body
     } else {
-      setCell(c, 10, 1, 1); // Solid ground
-      setCell(c, 11, 1, 1); // Solid ground
+      setCell(c, 10, 1, 1); // Top ground with grass
+      setCell(c, 11, 5, 1); // Deep ground (no grass)
     }
   }
 
@@ -1641,7 +1749,8 @@ export function createStarterPlatformerSnapshot(): StoreCartridgeSnapshot {
     undefined,
     sceneTriggers
   );
-  const backdrop = buildRetroParallaxBackdrop();
+  const backdropLayers = buildRetroParallaxBackdropLayers();
+  const backdrop = backdropLayers.composed;
 
   const backdropAsset: ProjectAsset = {
     id: 'ast-demo-backdrop',
@@ -1650,6 +1759,36 @@ export function createStarterPlatformerSnapshot(): StoreCartridgeSnapshot {
     width: backdrop.width,
     height: backdrop.height,
     layers: backdrop.layers,
+    updatedAtMs: now,
+  };
+
+  const skyAsset: ProjectAsset = {
+    id: 'ast-demo-sky',
+    kind: 'backdrop',
+    name: 'Twilight Sky',
+    width: backdropLayers.sky.width,
+    height: backdropLayers.sky.height,
+    layers: backdropLayers.sky.layers,
+    updatedAtMs: now,
+  };
+
+  const cloudsAsset: ProjectAsset = {
+    id: 'ast-demo-clouds',
+    kind: 'backdrop',
+    name: 'Drifting Clouds',
+    width: backdropLayers.clouds.width,
+    height: backdropLayers.clouds.height,
+    layers: backdropLayers.clouds.layers,
+    updatedAtMs: now,
+  };
+
+  const mountainsAsset: ProjectAsset = {
+    id: 'ast-demo-mountains',
+    kind: 'backdrop',
+    name: 'Mountain Ridges',
+    width: backdropLayers.mountains.width,
+    height: backdropLayers.mountains.height,
+    layers: backdropLayers.mountains.layers,
     updatedAtMs: now,
   };
 
@@ -1697,6 +1836,9 @@ export function createStarterPlatformerSnapshot(): StoreCartridgeSnapshot {
       goalAsset,
       tileSheetAsset,
       backdropAsset,
+      skyAsset,
+      cloudsAsset,
+      mountainsAsset,
       ...sfxAssets,
       codeAsset,
     ],
@@ -1717,6 +1859,11 @@ export function createStarterPlatformerSnapshot(): StoreCartridgeSnapshot {
           bgColorIndex: 0,
           backdropAssetId: 'ast-demo-backdrop',
           parallaxX: 35,
+          parallaxLayers: [
+            { assetId: 'ast-demo-sky', parallaxX: 5, parallaxY: 0 },
+            { assetId: 'ast-demo-clouds', parallaxX: 16, parallaxY: 0, driftX: 8 },
+            { assetId: 'ast-demo-mountains', parallaxX: 35, parallaxY: 0 },
+          ],
         },
       ],
       activeSceneId: 'scene_1',

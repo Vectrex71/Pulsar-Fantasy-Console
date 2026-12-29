@@ -733,7 +733,7 @@ export function hasActorGroundUnderFeet(
       if (z !== 1 && z !== 4) continue;
       const box = getTileWorldBox(tm, c, r, tileSize);
       if (cx + halfW - 0.5 <= box.left || cx - halfW + 0.5 >= box.right) continue;
-      if (z === 1 && probeY >= box.top && feetY <= box.bottom) return true;
+      if (z === 1 && probeY >= box.top && feetY <= box.top + 3) return true;
       if (z === 4 && Math.abs(feetY - box.top) <= 2) return true;
     }
   }
@@ -876,14 +876,16 @@ export function resolveActorTileCollision(
   }
 
   // 1. Resolve horizontal axis at true previous Y (or lifted slope Y) so floor seams don't snag
+  const motionDx = a.prevX !== undefined ? a.x - a.prevX : a.vx;
   const hitX = findSolidRect(a.x + ox, prevY);
-  if (hitX.hit && a.vx !== 0) {
-    if (a.vx > 0) {
+  if (hitX.hit && (a.vx !== 0 || motionDx !== 0)) {
+    const dirX = a.vx !== 0 ? a.vx : motionDx;
+    if (dirX > 0) {
       a.x = hitX.minBoxLeft - halfW - ox;
     } else {
       a.x = hitX.maxBoxRight + halfW - ox;
     }
-    a.vx = bounce > 0 ? -a.vx * bounce : 0;
+    a.vx = bounce > 0 && a.vx !== 0 ? -a.vx * bounce : 0;
     collided = true;
   }
 

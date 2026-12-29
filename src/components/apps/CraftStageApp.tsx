@@ -3468,16 +3468,18 @@ export function CraftStageApp({
       const drawParallaxLayer = (
         canvas: HTMLCanvasElement,
         pxPct: number,
-        pyPct: number
+        pyPct: number,
+        driftX = 0
       ) => {
         ctx.imageSmoothingEnabled = false;
         const px = Math.max(0, Math.min(2, pxPct / 100));
         const py = Math.max(0, Math.min(2, pyPct / 100));
-        if (px === 0 && py === 0) {
+        const driftOffset = driftX !== 0 ? timerRef.current * driftX : 0;
+        if (px === 0 && py === 0 && driftOffset === 0) {
           ctx.drawImage(canvas, 0, 0, stageW, stageH);
           return;
         }
-        const rawOx = (viewCam.x * px) % stageW;
+        const rawOx = (viewCam.x * px + driftOffset) % stageW;
         const rawOy = (viewCam.y * py) % stageH;
         const ox = -((rawOx + stageW) % stageW);
         const oy = -((rawOy + stageH) % stageH);
@@ -3516,7 +3518,7 @@ export function CraftStageApp({
             : parallaxOverrideRef.current
               ? parallaxOverrideRef.current.y
               : layer.parallaxY;
-          drawParallaxLayer(layerCanvas, pxPct, pyPct);
+          drawParallaxLayer(layerCanvas, pxPct, pyPct, layer.driftX ?? 0);
         }
       } else {
         let backdropCanvas: HTMLCanvasElement | null = null;

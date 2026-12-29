@@ -280,6 +280,8 @@ export interface SceneParallaxLayer {
   parallaxX: number;
   /** Vertical parallax scroll factor in percent (0 = fixed, 50 = half speed, 100 = world speed) */
   parallaxY: number;
+  /** Optional continuous horizontal auto-drift speed in pixels per second (e.g. drifting clouds) */
+  driftX?: number;
 }
 
 export interface CartridgeSceneEntry {
