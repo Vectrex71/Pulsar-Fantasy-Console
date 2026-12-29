@@ -24,6 +24,7 @@ import {
   sanitizeProjectConfig,
   sanitizeSceneTilemap,
 } from '../../lib/tilemapCodec';
+import { sanitizeColorCycles } from '../../lib/ehbColorCycle';
 import { craftBlockRuntime } from '../../lib/blockRuntime';
 import { soundEngine } from '../../lib/soundEngine';
 import { parseCartridgeImport } from '../cartridgeFormat';
@@ -33,6 +34,7 @@ import {
   type CartridgeBackdrop,
   type CartridgeProjectConfig,
   type CartridgeShellColor,
+  type ColorCycleRange,
   type CraftCartridge,
   type ProjectAsset,
   type SavedPaintLayer,
@@ -578,6 +580,25 @@ export function useCartridge(onNotify?: (msg: string) => void) {
           next.backdrop = backdrop;
         } else {
           delete next.backdrop;
+        }
+        return next;
+      });
+    },
+    [setCartridge]
+  );
+
+  const updateColorCycles = useCallback(
+    (cycles: ColorCycleRange[]) => {
+      const clean = sanitizeColorCycles(cycles) ?? [];
+      setCartridge((prev) => {
+        const next: CraftCartridge = {
+          ...prev,
+          updatedAtMs: Date.now(),
+        };
+        if (clean.length > 0) {
+          next.colorCycles = clean;
+        } else {
+          delete next.colorCycles;
         }
         return next;
       });
@@ -1138,6 +1159,7 @@ export function useCartridge(onNotify?: (msg: string) => void) {
     updateStageConfig,
     updatePixels,
     updateBackdrop,
+    updateColorCycles,
     updateTitle,
     updateProjectConfig,
     updateBlocklyWorkspaces,

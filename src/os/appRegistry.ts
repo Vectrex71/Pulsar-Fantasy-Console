@@ -140,6 +140,10 @@ export const LazyCraftStoreApp = lazyWithRetry(() =>
   import('../components/apps/CraftStoreApp').then((m) => ({ default: m.CraftStoreApp }))
 );
 
+export const LazyCraftPublishApp = lazyWithRetry(() =>
+  import('../components/apps/CraftPublishApp').then((m) => ({ default: m.CraftPublishApp }))
+);
+
 export const LazyCraftBbsApp = lazyWithRetry(() =>
   import('../components/apps/CraftBbsApp').then((m) => ({ default: m.CraftBbsApp }))
 );

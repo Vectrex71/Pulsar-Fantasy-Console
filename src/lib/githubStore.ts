@@ -477,15 +477,6 @@ export async function hydrateStoreItemSnapshot(
   if (item.itemKind !== 'asset' && item.cartridgeSnapshot) return item;
   if (!item.diskUrl) return item;
 
-  if (item.diskUrl.startsWith('firestore:')) {
-    try {
-      const { fetchFirestoreStorePayload } = await import('./firestoreStore');
-      return await fetchFirestoreStorePayload(item);
-    } catch {
-      return item;
-    }
-  }
-
   const candidateUrls = [item.diskUrl];
   if (item.diskUrl.startsWith('https://raw.githubusercontent.com/')) {
     const rel = item.diskUrl.replace(
@@ -562,7 +553,11 @@ export function buildStoreSubmissionPackage(
   const diskCoverUrl =
     input.submissionMode !== 'asset' && sourceCartridge
       ? sanitizeCoverDataUrl(
-          resolveProjectDiskCoverUrl(sourceCartridge, sourceCartridge.projectConfig?.iconDataUrl)
+          resolveProjectDiskCoverUrl(
+            sourceCartridge,
+            sourceCartridge.projectConfig?.iconDataUrl,
+            sourceCartridge.projectConfig?.iconSpriteAssetId
+          )
         )
       : undefined;
 

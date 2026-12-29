@@ -1,5 +1,17 @@
-import type { ChangeEvent, RefObject } from 'react';
-import { Camera, Eye, ImagePlus, Layers, Loader2, Play, Upload, X } from 'lucide-react';
+import { useState, type ChangeEvent, type RefObject } from 'react';
+import {
+  Camera,
+  Check,
+  Copy,
+  Download,
+  ExternalLink,
+  Eye,
+  FolderOpen,
+  Layers,
+  Loader2,
+  Play,
+  X,
+} from 'lucide-react';
 import {
   GAME_GENRE_OPTIONS,
   MAX_GAME_GENRES,
@@ -25,6 +37,13 @@ import {
 } from './storePublishHelpers';
 
 export type SubmitModalTab = 'details' | 'preview';
+
+export interface CoverAssetChoice {
+  id: string;
+  label: string;
+  source: 'Project' | 'Shot' | 'Library';
+  previewUrl: string;
+}
 
 export interface StorePublishModalProps {
   submissionPackage: StoreSubmissionPackage;
@@ -62,6 +81,8 @@ export interface StorePublishModalProps {
   activePresetTags: readonly string[];
   onToggleTag: (tag: string) => void;
   subCoverDataUrl?: string;
+  coverAssetChoices?: CoverAssetChoice[];
+  onSelectCoverChoice?: (choice: CoverAssetChoice) => void;
   onClearCover: () => void;
   onCaptureStageCover: () => void;
   onUploadCoverFile: (e: ChangeEvent<HTMLInputElement>) => void;
@@ -71,7 +92,13 @@ export interface StorePublishModalProps {
   isMissingRequiredGameGenre: boolean;
   onTestLocally: () => void;
   onPublish: () => void;
-  onClose: () => void;
+  onDownloadJson?: () => void;
+  onCopyJson?: () => void;
+  onClose?: () => void;
+  onDropExplorerPayload?: (rawJson: string) => void;
+  diskCoverUrl?: string;
+  isSourceActiveDisk?: boolean;
+  embedded?: boolean;
 }
 
 export function StorePublishModal({
@@ -110,6 +137,8 @@ export function StorePublishModal({
   activePresetTags,
   onToggleTag,
   subCoverDataUrl,
+  coverAssetChoices = [],
+  onSelectCoverChoice,
   onClearCover,
   onCaptureStageCover,
   onUploadCoverFile,
@@ -119,9 +148,18 @@ export function StorePublishModal({
   isMissingRequiredGameGenre,
   onTestLocally,
   onPublish,
+  onDownloadJson,
+  onCopyJson,
   onClose,
+  onDropExplorerPayload,
+  diskCoverUrl,
+  isSourceActiveDisk = false,
+  embedded = false,
 }: StorePublishModalProps) {
-  const selectCartridgeCategory = (nextCategory: 'game' | 'tool' | 'shader') => {
+  const [coverPickerOpen, setCoverPickerOpen] = useState(false);
+  const [isDiskDragOver, setIsDiskDragOver] = useState(false);
+  const [copiedJson, setCopiedJson] = useState(false);
+  const selectCartridgeCategory = (nextCategory: 'game' | 'tool') => {
     onChangeMode('cartridge');
     onChangeCategory(nextCategory);
     if (nextCategory !== 'game') onClearGenres();
@@ -132,19 +170,17 @@ export function StorePublishModal({
     });
   };
 
-  return (
+  const innerContent = (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Submit a Disk"
-      onClick={onClose}
-      className="fixed inset-0 z-[990] flex items-center justify-center bg-slate-950/60 p-3 sm:p-5"
+      onClick={(e) => e.stopPropagation()}
+      className={
+        embedded
+          ? 'flex h-full w-full flex-col overflow-hidden bg-[var(--craft-elevated)]'
+          : 'neu-window flex max-h-[90vh] w-full max-w-[660px] flex-col overflow-hidden rounded-2xl border border-[var(--craft-ink-border)] bg-[var(--craft-elevated)] shadow-2xl'
+      }
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="neu-window flex max-h-[90vh] w-full max-w-[660px] flex-col overflow-hidden rounded-2xl border border-[var(--craft-ink-border)] bg-[var(--craft-elevated)] shadow-2xl"
-      >
-        {/* Modal Header */}
+      {/* Modal Header (omitted when embedded inside standalone OS window) */}
+      {!embedded && (
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--craft-divider)] bg-[var(--craft-surface)] px-5 py-4">
           <h2 className="text-base font-bold tracking-tight text-[var(--craft-text)]">
             Submit a Disk
@@ -158,50 +194,118 @@ export function StorePublishModal({
             <X size={13} />
           </button>
         </div>
+      )}
 
-        {/* 2-Tab Switcher */}
-        <div className="flex shrink-0 items-center gap-1.5 border-b border-[var(--craft-divider)] bg-[var(--craft-surface)]/55 px-5 py-2.5">
-          {(
-            [
-              { id: 'details', label: '1. Disk Details', icon: null },
-              { id: 'preview', label: '2. Live Preview', icon: Eye },
-            ] as const
-          ).map((t) => {
-            const Icon = t.icon;
-            const active = submitTab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => onChangeTab(t.id)}
-                className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-[var(--craft-accent)]/14 text-[var(--craft-accent)] ring-1 ring-[var(--craft-accent)]/40'
-                    : 'text-[var(--craft-text-muted)] hover:bg-[var(--craft-elevated)] hover:text-[var(--craft-text)]'
-                }`}
-              >
-                {Icon && <Icon size={12} />}
-                <span>{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
+      {/* 2-Tab Switcher */}
+      <div className="flex shrink-0 items-center gap-1.5 border-b border-[var(--craft-divider)] bg-[var(--craft-surface)]/55 px-5 py-2.5">
+        {(
+          [
+            { id: 'details', label: '1. Disk Details', icon: null },
+            { id: 'preview', label: '2. Live Preview', icon: Eye },
+          ] as const
+        ).map((t) => {
+          const Icon = t.icon;
+          const active = submitTab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => onChangeTab(t.id)}
+              className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                active
+                  ? 'bg-[var(--craft-accent)]/14 text-[var(--craft-accent)] ring-1 ring-[var(--craft-accent)]/40'
+                  : 'text-[var(--craft-text-muted)] hover:bg-[var(--craft-elevated)] hover:text-[var(--craft-text)]'
+              }`}
+            >
+              {Icon && <Icon size={12} />}
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
         {/* Modal Body */}
         <div className="craft-scroll min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {submitTab === 'details' && (
             <div className="space-y-3.5">
-              {/* Step 1: GAME vs TOOL vs SHADER vs Single Asset */}
+              {/* Drag & Drop Disk Zone from Explorer */}
+              <div
+                onDragOver={(e) => {
+                  const hasExplorer = e.dataTransfer.types.includes('application/x-craft-explorer');
+                  if (!hasExplorer) return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = e.dataTransfer.effectAllowed === 'move' ? 'move' : 'copy';
+                  if (!isDiskDragOver) setIsDiskDragOver(true);
+                }}
+                onDragLeave={(e) => {
+                  if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+                  setIsDiskDragOver(false);
+                }}
+                onDrop={(e) => {
+                  const raw = e.dataTransfer.getData('application/x-craft-explorer');
+                  setIsDiskDragOver(false);
+                  if (!raw) return;
+                  e.preventDefault();
+                  onDropExplorerPayload?.(raw);
+                }}
+                className={`flex items-center gap-3 rounded-xl border-2 border-dashed px-3.5 py-2.5 transition-all ${
+                  isDiskDragOver
+                    ? 'border-[var(--craft-accent)] bg-[var(--craft-accent)]/15 ring-2 ring-[var(--craft-accent)]/35'
+                    : 'border-[var(--craft-divider)] bg-[var(--craft-surface)]/55 hover:border-[var(--craft-accent)]/50'
+                }`}
+              >
+                <div className={selectedSourceCartridge ? 'shrink-0' : 'shrink-0 opacity-45 grayscale'}>
+                  <CraftCartridgeIcon
+                    iconKey={submissionPackage.metadataItem.iconKey}
+                    variant={resolveCartridgeVariant(
+                      selectedSourceCartridge?.id ?? submissionPackage.id,
+                      false,
+                      subCategory,
+                      subColor
+                    )}
+                    size="sm"
+                    coverDataUrl={diskCoverUrl ?? submissionPackage.metadataItem.diskCoverUrl}
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[11px] font-bold text-[var(--craft-text)]">
+                    {isDiskDragOver
+                      ? 'Release to load Disk for publishing!'
+                      : selectedSourceCartridge
+                        ? isSourceActiveDisk
+                          ? 'Active disk loaded — drag another from Explorer to switch'
+                          : 'Disk loaded — drag another from Explorer to switch'
+                        : 'Drag a Disk from Explorer here'}
+                  </p>
+                  <p className="truncate font-tracker-mono text-[9.5px] text-[var(--craft-text-muted)]">
+                    {selectedSourceCartridge
+                      ? `${selectedSourceCartridge.title} · ${selectedSourceCartridge.spriteSize}×${selectedSourceCartridge.spriteSize} · ${selectedSourceAssets.length} Assets`
+                      : 'No disk loaded'}
+                  </p>
+                </div>
+                <span
+                  className={`shrink-0 rounded-md border px-2 py-0.5 font-tracker-mono text-[9px] font-bold uppercase ${
+                    isDiskDragOver
+                      ? 'border-[var(--craft-accent)] bg-[var(--craft-accent)] text-white'
+                      : selectedSourceCartridge
+                        ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-400'
+                        : 'border-[var(--craft-divider)] bg-[var(--craft-elevated)] text-[var(--craft-text-muted)]'
+                  }`}
+                >
+                  {isDiskDragOver ? 'Drop' : selectedSourceCartridge ? 'Loaded' : 'Empty'}
+                </span>
+              </div>
+
+              {/* Step 1: GAME vs TOOL vs Single Asset */}
               <div className="space-y-1.5">
                 <span className="block text-[11px] font-bold text-[var(--craft-text)]">
                   What are you publishing? *
                 </span>
-                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                <div className="grid grid-cols-3 gap-1.5">
                   {(
                     [
                       { id: 'game', label: 'GAME' },
                       { id: 'tool', label: 'TOOL' },
-                      { id: 'shader', label: 'SHADER' },
                     ] as const
                   ).map((opt) => (
                     <button
@@ -382,7 +486,7 @@ export function StorePublishModal({
                   maxLength={280}
                   value={subDescription}
                   onChange={(e) => onChangeDescription(e.target.value)}
-                  placeholder="Concise overview of gameplay, features, and EHB-64 effects..."
+                  placeholder="Concise overview of gameplay, controls, and features..."
                   className="neu-inset-sm w-full resize-none px-3 py-2 text-xs text-[var(--craft-text)] outline-none"
                 />
               </label>
@@ -460,11 +564,15 @@ export function StorePublishModal({
                     </button>
                     <button
                       type="button"
-                      onClick={() => coverFileInputRef.current?.click()}
-                      className="neu-btn inline-flex items-center gap-1 px-2.5 py-1.5 text-[10.5px] font-semibold cursor-pointer whitespace-nowrap"
+                      onClick={() => setCoverPickerOpen((v) => !v)}
+                      className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-[10.5px] font-semibold cursor-pointer whitespace-nowrap transition-colors ${
+                        coverPickerOpen
+                          ? 'border-[var(--craft-accent)] bg-[var(--craft-accent)] text-white'
+                          : 'neu-btn text-[var(--craft-text)]'
+                      }`}
                     >
-                      <ImagePlus size={11} />
-                      <span>Upload Image</span>
+                      <FolderOpen size={11} />
+                      <span>From Assets</span>
                     </button>
                     {subCoverDataUrl && (
                       <button
@@ -480,7 +588,10 @@ export function StorePublishModal({
                       ref={coverFileInputRef}
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
-                      onChange={onUploadCoverFile}
+                      onChange={(e) => {
+                        onUploadCoverFile(e);
+                        setCoverPickerOpen(false);
+                      }}
                       className="hidden"
                     />
                   </div>
@@ -495,6 +606,78 @@ export function StorePublishModal({
                   )}
                 </div>
               </div>
+
+              {coverPickerOpen && (
+                <div className="space-y-2 rounded-xl border border-[var(--craft-accent)]/40 bg-[var(--craft-surface)]/70 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-[var(--craft-text)]">
+                      Pick Cover from PULSAR{' '}
+                      <span className="font-normal text-[var(--craft-text-muted)]">
+                        (Paint Assets, Screenshots &amp; Library)
+                      </span>
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => coverFileInputRef.current?.click()}
+                        className="text-[10px] font-medium text-[var(--craft-text-muted)] underline hover:text-[var(--craft-accent)] cursor-pointer"
+                      >
+                        Import host file…
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCoverPickerOpen(false)}
+                        aria-label="Close cover picker"
+                        className="neu-btn flex h-5 w-5 items-center justify-center text-[var(--craft-text)] cursor-pointer"
+                      >
+                        <X size={10} />
+                      </button>
+                    </div>
+                  </div>
+                  {coverAssetChoices.length === 0 ? (
+                    <p className="rounded-lg border border-dashed border-[var(--craft-divider)] px-3 py-4 text-center text-[10.5px] text-[var(--craft-text-muted)]">
+                      No visual assets yet — save a sprite or backdrop in Paint, or click Capture Stage.
+                    </p>
+                  ) : (
+                    <div className="craft-scroll grid max-h-[190px] grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-4">
+                      {coverAssetChoices.map((choice) => {
+                        const isSelected = subCoverDataUrl === choice.previewUrl;
+                        return (
+                          <button
+                            key={choice.id}
+                            type="button"
+                            onClick={() => {
+                              onSelectCoverChoice?.(choice);
+                              setCoverPickerOpen(false);
+                            }}
+                            className={`group overflow-hidden rounded-lg border text-left transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'border-[var(--craft-accent)] ring-1 ring-[var(--craft-accent)]'
+                                : 'border-[var(--craft-divider)] hover:border-[var(--craft-accent)]/70'
+                            }`}
+                          >
+                            <div className="aspect-[16/9] w-full overflow-hidden bg-[#090D16]">
+                              <img
+                                src={choice.previewUrl}
+                                alt={choice.label}
+                                className="pixelated h-full w-full object-cover transition-transform group-hover:scale-105"
+                              />
+                            </div>
+                            <div className="bg-[var(--craft-elevated)] px-1.5 py-1">
+                              <p className="truncate text-[9.5px] font-semibold text-[var(--craft-text)]">
+                                {choice.label}
+                              </p>
+                              <p className="font-tracker-mono text-[8.5px] text-[var(--craft-text-muted)]">
+                                {choice.source}
+                              </p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Fixed Context-Aware Tags & Features */}
               <div className="space-y-2">
@@ -522,7 +705,7 @@ export function StorePublishModal({
                 </div>
               </div>
 
-              {/* Instant Publish Info & Error Feedback */}
+              {/* GitHub Store Info & Error Feedback */}
               {publishError && (
                 <div className="rounded-lg border border-[var(--craft-danger)]/50 bg-[var(--craft-danger)]/10 px-3 py-2 text-[11px] font-semibold text-[var(--craft-danger)]">
                   {publishError}
@@ -530,9 +713,11 @@ export function StorePublishModal({
               )}
               <div className="neu-inset-sm flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[10.5px] text-[var(--craft-text-muted)]">
                 <span className="font-semibold text-[var(--craft-text)]">
-                  Instant publish — live in Store &amp; Arcade immediately
+                  {submissionPackage.embedsFullJsonInUrl
+                    ? 'GitHub Store — submits to Vectrex71/Pulsar-Store'
+                    : `GitHub Store — click Download .json, then attach ${submissionPackage.filename} in the GitHub Issue`}
                 </span>
-                <span className="font-mono-tech tabular-nums text-[10px]">
+                <span className="font-tracker-mono tabular-nums text-[10px]">
                   {(submissionPackage.compactJson.length / 1024).toFixed(1)} KB
                 </span>
               </div>
@@ -566,7 +751,7 @@ export function StorePublishModal({
                         subColor
                       )}
                       size="xl"
-                      coverDataUrl={submissionPackage.metadataItem.diskCoverUrl}
+                      coverDataUrl={diskCoverUrl ?? submissionPackage.metadataItem.diskCoverUrl}
                     />
                     <div className="min-w-0 flex-1 space-y-1">
                       <h3 className="truncate text-base font-bold text-[var(--craft-text)]">
@@ -624,41 +809,84 @@ export function StorePublishModal({
 
         {/* Modal Footer */}
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[var(--craft-divider)] bg-[var(--craft-surface)] px-5 py-3">
-          <button
-            type="button"
-            disabled={publishing}
-            onClick={onTestLocally}
-            className="neu-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-[var(--craft-accent)] cursor-pointer whitespace-nowrap disabled:opacity-50"
-          >
-            <Play size={12} />
-            <span>Test Locally</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={isMissingRequiredGameGenre || publishing}
-            onClick={onPublish}
-            className={`inline-flex items-center gap-1.5 rounded-lg bg-[var(--craft-accent)] px-4 py-1.5 text-[11px] font-bold text-white shadow-sm transition-all whitespace-nowrap cursor-pointer ${
-              isMissingRequiredGameGenre || publishing
-                ? 'opacity-50 cursor-not-allowed'
-                : 'hover:brightness-110'
-            }`}
-          >
-            {publishing ? (
-              <Loader2 size={13} className="animate-spin" />
-            ) : (
-              <Upload size={13} />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              disabled={publishing}
+              onClick={onTestLocally}
+              className="neu-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-[var(--craft-accent)] cursor-pointer whitespace-nowrap disabled:opacity-50"
+            >
+              <Play size={12} />
+              <span>Test Locally</span>
+            </button>
+            {onDownloadJson && (
+              <button
+                type="button"
+                disabled={publishing}
+                onClick={onDownloadJson}
+                className="neu-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-[var(--craft-text)] cursor-pointer whitespace-nowrap disabled:opacity-50"
+                title={`Download ${submissionPackage.filename}`}
+              >
+                <Download size={12} />
+                <span>Download .json</span>
+              </button>
             )}
-            <span>
-              {publishing
-                ? 'Publishing...'
-                : isMissingRequiredGameGenre
-                  ? 'Select Genre First'
-                  : 'Publish to Store'}
-            </span>
-          </button>
+            {onCopyJson && (
+              <button
+                type="button"
+                disabled={publishing}
+                onClick={() => {
+                  onCopyJson();
+                  setCopiedJson(true);
+                  setTimeout(() => setCopiedJson(false), 1800);
+                }}
+                className="neu-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-[var(--craft-text)] cursor-pointer whitespace-nowrap disabled:opacity-50"
+                title="Copy compact JSON payload"
+              >
+                {copiedJson ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                <span>{copiedJson ? 'Copied' : 'Copy JSON'}</span>
+              </button>
+            )}
+          </div>
+
+          {isMissingRequiredGameGenre || publishing ? (
+            <button
+              type="button"
+              disabled
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--craft-accent)] px-4 py-1.5 text-[11px] font-bold text-white shadow-sm opacity-50 cursor-not-allowed whitespace-nowrap"
+            >
+              {publishing ? <Loader2 size={13} className="animate-spin" /> : <ExternalLink size={13} />}
+              <span>{publishing ? 'Preparing...' : 'Select Genre First'}</span>
+            </button>
+          ) : (
+            <a
+              href={submissionPackage.issueUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onPublish}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--craft-accent)] px-4 py-1.5 text-[11px] font-bold text-white shadow-sm transition-all whitespace-nowrap cursor-pointer hover:brightness-110"
+            >
+              <ExternalLink size={13} />
+              <span>Submit to GitHub</span>
+            </a>
+          )}
         </div>
       </div>
+  );
+
+  if (embedded) {
+    return innerContent;
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Submit a Disk"
+      onClick={onClose}
+      className="fixed inset-0 z-[990] flex items-center justify-center bg-slate-950/60 p-3 sm:p-5"
+    >
+      {innerContent}
     </div>
   );
 }

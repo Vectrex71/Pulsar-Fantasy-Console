@@ -446,8 +446,8 @@ export function CraftProjectPropsApp({
             <span className="font-pixel text-[10px] font-bold tracking-wider">
               PULSAR HARDWARE CHIPSET &amp; PCB SCHEMATIC
             </span>
-            <span className="font-pixel text-[9px] text-[#D8E8FF]">
-              MAX {MAX_STAGE_W}×{MAX_STAGE_H} · EHB-64
+            <span className="font-tracker-mono text-[10px] font-bold text-[#D8E8FF]">
+              MAX {MAX_STAGE_W}×{MAX_STAGE_H} · 64 COLORS
             </span>
           </div>
           <CraftPcbSchematic
@@ -642,12 +642,12 @@ export function CraftProjectPropsApp({
                     Select an authentic PULSAR video mode or custom bounds (max {MAX_STAGE_W}×{MAX_STAGE_H} px).
                   </p>
                 </div>
-                <span className="rounded-md border border-[var(--craft-accent-border)] bg-[var(--craft-accent-soft)] px-2 py-0.5 font-mono-tech text-[10px] font-bold text-[var(--craft-accent)]">
+                <span className="rounded-md border border-[var(--craft-accent-border)] bg-[var(--craft-accent-soft)] px-2.5 py-0.5 font-tracker-mono text-[11px] font-bold text-[var(--craft-accent)] whitespace-nowrap">
                   MAX {MAX_STAGE_W}×{MAX_STAGE_H}
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 {STAGE_RESOLUTION_PRESETS.map((preset) => {
                   const active =
                     projectProps.stageWidth === preset.width &&
@@ -662,24 +662,24 @@ export function CraftProjectPropsApp({
                           stageHeight: preset.height,
                         })
                       }
-                      className={`flex flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-2 text-center transition-all cursor-pointer ${
+                      className={`flex flex-col items-center justify-center gap-1 rounded-lg px-2 py-2.5 text-center transition-all cursor-pointer ${
                         active
                           ? 'neu-btn-active font-bold'
                           : 'neu-btn text-[var(--craft-text)]'
                       }`}
                     >
                       {preset.modeCode && (
-                        <span className="font-pixel text-[8px] tracking-wider opacity-75">
+                        <span className="font-tracker-mono text-[10px] font-bold tracking-wider opacity-80">
                           {preset.modeCode}
                         </span>
                       )}
-                      <span className="font-mono-tech text-xs font-bold">
+                      <span className="font-tracker-mono text-[14px] font-bold tracking-tight">
                         {preset.label}
                       </span>
-                      <span className="text-[9.5px] text-[var(--craft-text-muted)]">
+                      <span className="font-tracker-mono text-[10.5px] text-[var(--craft-text-muted)]">
                         {preset.tier}
                       </span>
-                      <span className="font-mono-tech text-[9px] text-[var(--craft-text-muted)] opacity-85">
+                      <span className="font-tracker-mono text-[10px] text-[var(--craft-text-muted)] opacity-90">
                         {formatStageTileCount(
                           preset.width,
                           preset.height,
@@ -691,7 +691,7 @@ export function CraftProjectPropsApp({
                 })}
               </div>
 
-              <div className="flex items-center justify-between text-[10px] font-mono-tech text-[var(--craft-text-muted)]">
+              <div className="flex items-center justify-between font-tracker-mono text-[11px] text-[var(--craft-text-muted)]">
                 <span>
                   Active Format: {formatStageAspectRatio(projectProps.stageWidth, projectProps.stageHeight)}
                 </span>
@@ -707,7 +707,7 @@ export function CraftProjectPropsApp({
 
               <div className="flex flex-wrap items-end gap-2.5 pt-1">
                 <label className="space-y-1">
-                  <span className="block text-[10px] font-semibold text-[var(--craft-text-muted)]">
+                  <span className="block font-tracker-mono text-[11px] font-semibold text-[var(--craft-text-muted)]">
                     Width ({MIN_STAGE_W}–{MAX_STAGE_W})
                   </span>
                   <input
@@ -720,16 +720,16 @@ export function CraftProjectPropsApp({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') commitCustomResolution();
                     }}
-                    className="neu-inset-sm w-28 px-2.5 py-1.5 font-mono-tech text-xs text-[var(--craft-text)] outline-none"
+                    className="neu-inset-sm w-28 px-2.5 py-1.5 font-tracker-mono text-[13px] font-semibold text-[var(--craft-text)] outline-none"
                   />
                 </label>
 
-                <span className="pb-2 font-mono-tech text-xs font-bold text-[var(--craft-text-muted)]">
+                <span className="pb-2 font-tracker-mono text-[13px] font-bold text-[var(--craft-text-muted)]">
                   ×
                 </span>
 
                 <label className="space-y-1">
-                  <span className="block text-[10px] font-semibold text-[var(--craft-text-muted)]">
+                  <span className="block font-tracker-mono text-[11px] font-semibold text-[var(--craft-text-muted)]">
                     Height ({MIN_STAGE_H}–{MAX_STAGE_H})
                   </span>
                   <input
@@ -742,14 +742,14 @@ export function CraftProjectPropsApp({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') commitCustomResolution();
                     }}
-                    className="neu-inset-sm w-28 px-2.5 py-1.5 font-mono-tech text-xs text-[var(--craft-text)] outline-none"
+                    className="neu-inset-sm w-28 px-2.5 py-1.5 font-tracker-mono text-[13px] font-semibold text-[var(--craft-text)] outline-none"
                   />
                 </label>
 
                 <button
                   type="button"
                   onClick={commitCustomResolution}
-                  className="neu-btn px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                  className="neu-btn px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
                 >
                   Apply
                 </button>
@@ -762,8 +762,8 @@ export function CraftProjectPropsApp({
                 <span className="text-xs font-bold text-[var(--craft-text)]">
                   Default Background Color
                 </span>
-                <span className="font-mono-tech text-[10px] text-[var(--craft-text-muted)]">
-                  EHB #{cartridge.stageConfig.bgColorIndex} ·{' '}
+                <span className="font-tracker-mono text-[11px] text-[var(--craft-text-muted)]">
+                  #{cartridge.stageConfig.bgColorIndex} ·{' '}
                   {EHB_PALETTE[cartridge.stageConfig.bgColorIndex]?.name ?? 'Color'}
                 </span>
               </div>

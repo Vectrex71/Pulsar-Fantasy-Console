@@ -11,8 +11,21 @@ import {
 } from 'lucide-react';
 import { TouchControlsOverlay } from './stage/TouchControlsOverlay';
 import { getEhbColor } from '../../lib/ehbPalette';
+import {
+  buildCycledIndexMap,
+  fillCycledAbgrLut,
+  getCycleFrameSignature,
+  getCycledHexColor,
+  hasActiveColorCycle,
+  type ColorCycleRuntimeOverride,
+} from '../../lib/ehbColorCycle';
 import { spriteAnchorToWorldOffset } from '../../lib/hitboxUtils';
-import { compositeBackdropToCanvas } from '../../lib/layerCodec';
+import {
+  createIndexedBackdropSurface,
+  getBaseEhbAbgrLut,
+  refreshIndexedBackdropSurface,
+  type IndexedBackdropSurface,
+} from '../../lib/layerCodec';
 import { soundEngine } from '../../lib/soundEngine';
 import { isModMusicAsset, modDataUrlToArrayBuffer } from '../../lib/tracker/modAssetUtils';
 import { parseMODFile } from '../../lib/tracker/modCodec';
@@ -158,6 +171,7 @@ interface CraftStageAppProps {
   onRequestStageMode?: (mode: StageViewMode) => void;
   playFromSpawn?: { sceneId: string; x: number; y: number; nonce: number } | null;
   isFullscreen?: boolean;
+  hideBuiltinTouchControls?: boolean;
 }
 
 export function CraftStageApp({
@@ -194,6 +208,7 @@ export function CraftStageApp({
   onRequestStageMode,
   playFromSpawn = null,
   isFullscreen = false,
+  hideBuiltinTouchControls = false,
 }: CraftStageAppProps) {
   const { stageWidth, stageHeight } = clampStageResolution(rawStageWidth, rawStageHeight);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -351,6 +366,13 @@ export function CraftStageApp({
   const spriteCacheRef = useRef<Map<string, CachedSpriteFrames>>(new Map());
   const backdropCacheRef = useRef<Map<string, CachedBackdropCanvas>>(new Map());
   const cartridgeBackdropCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const cartridgeBackdropSurfaceRef = useRef<IndexedBackdropSurface | null>(null);
+  const cartridgeBackdropCycleSigRef = useRef<string>('off');
+  const cycleGlobalEnabledRef = useRef<boolean>(true);
+  const cycleOverridesRef = useRef<Map<string, ColorCycleRuntimeOverride>>(new Map());
+  const cycleIndexMapRef = useRef<Uint8Array>(new Uint8Array(64));
+  const cycleAbgrLutRef = useRef<Uint32Array>(new Uint32Array(getBaseEhbAbgrLut()));
+  const cycleStartMsRef = useRef<number>(performance.now());
 
   const cartridgeRef = useRef(cartridge);
   cartridgeRef.current = cartridge;
@@ -432,6 +454,9 @@ export function CraftStageApp({
   const showGridRef = useRef(showGrid);
   showGridRef.current = showGrid;
 
+  const stageModeRef = useRef(stageMode);
+  stageModeRef.current = stageMode;
+
   const runningRef = useRef(isPlaying);
   runningRef.current = isPlaying;
 
@@ -441,6 +466,13 @@ export function CraftStageApp({
     prevIsPlayingRef.current = isPlaying;
     if (wasPlaying && !isPlaying) {
       proTrackerEngine.pause();
+      // Keep the viewport anchored at the live camera position when pausing
+      const clamped = clampCameraPos(
+        Math.round(cameraRef.current.x),
+        Math.round(cameraRef.current.y)
+      );
+      editorCamRef.current = clamped;
+      setEditorCam(clamped);
     } else if (!wasPlaying && isPlaying) {
       proTrackerEngine.resume();
     }
@@ -527,7 +559,9 @@ export function CraftStageApp({
   };
 
   const getActiveViewCam = () =>
-    runningRef.current ? cameraRef.current : editorCamRef.current;
+    runningRef.current || stageModeRef.current === 'play'
+      ? cameraRef.current
+      : editorCamRef.current;
 
   const getWorldMouse = () => {
     const cam = getActiveViewCam();
@@ -689,7 +723,10 @@ export function CraftStageApp({
   }, [propActiveSceneId]);
 
   useEffect(() => {
-    cartridgeBackdropCanvasRef.current = compositeBackdropToCanvas(cartridge.backdrop);
+    const surface = createIndexedBackdropSurface(cartridge.backdrop);
+    cartridgeBackdropSurfaceRef.current = surface;
+    cartridgeBackdropCanvasRef.current = surface?.canvas ?? null;
+    cartridgeBackdropCycleSigRef.current = 'off';
     syncEmptyState();
   }, [cartridge.backdrop]);
 
@@ -774,24 +811,37 @@ export function CraftStageApp({
     return asset?.animFps ?? 6;
   };
 
-  const getBackdropCanvasForAsset = (assetId: string): HTMLCanvasElement | null => {
+  const getBackdropCanvasForAsset = (
+    assetId: string,
+    activeCycleSig?: string,
+    lut?: Uint32Array
+  ): HTMLCanvasElement | null => {
     if (!assetId) return null;
     const asset = (cartridgeRef.current.assets ?? []).find(
       (a) => a.id === assetId && a.kind === 'backdrop'
     );
     if (!asset || !asset.layers || asset.layers.length === 0) return null;
-    const cached = backdropCacheRef.current.get(asset.id);
-    if (cached && cached.stamp === asset.updatedAtMs) {
-      return cached.canvas;
+    let cached = backdropCacheRef.current.get(asset.id);
+    if (!cached || cached.stamp !== asset.updatedAtMs) {
+      const surface = createIndexedBackdropSurface({
+        width: asset.width ?? dimsRef.current.w,
+        height: asset.height ?? dimsRef.current.h,
+        layers: asset.layers,
+      });
+      if (!surface) return null;
+      cached = { stamp: asset.updatedAtMs, canvas: surface.canvas, surface, cycleSig: 'off' };
+      backdropCacheRef.current.set(asset.id, cached);
     }
-    const canvas = compositeBackdropToCanvas({
-      width: asset.width ?? dimsRef.current.w,
-      height: asset.height ?? dimsRef.current.h,
-      layers: asset.layers,
-    });
-    if (!canvas) return null;
-    backdropCacheRef.current.set(asset.id, { stamp: asset.updatedAtMs, canvas });
-    return canvas;
+    if (
+      cached.surface &&
+      activeCycleSig !== undefined &&
+      lut &&
+      cached.cycleSig !== activeCycleSig
+    ) {
+      refreshIndexedBackdropSurface(cached.surface, lut);
+      cached.cycleSig = activeCycleSig;
+    }
+    return cached.canvas;
   };
 
   const getActorByName = (rawName: string): StageActor | undefined => {
@@ -956,6 +1006,9 @@ export function CraftStageApp({
     backdropOverrideRef.current = null;
     parallaxOverrideRef.current = null;
     parallaxLayerOverridesRef.current.clear();
+    cycleGlobalEnabledRef.current = true;
+    cycleOverridesRef.current.clear();
+    cycleStartMsRef.current = performance.now();
     lastCheckpointRef.current = null;
     collisionContextRef.current = { a: '', b: '' };
     firedTriggersRef.current.clear();
@@ -2205,6 +2258,32 @@ export function CraftStageApp({
     setCrtEnabled: (enabled) => {
       setCrtRuntimeOverride(Boolean(enabled));
     },
+    setColorCycleEnabled: (nameOrId, enabled) => {
+      const q = String(nameOrId ?? '').trim().toLowerCase();
+      if (!q) return;
+      const list = cartridgeRef.current.colorCycles ?? [];
+      const match = list.find(
+        (c) => c.id.toLowerCase() === q || c.name.trim().toLowerCase() === q
+      );
+      if (!match) return;
+      const cur = cycleOverridesRef.current.get(match.id) ?? {};
+      cycleOverridesRef.current.set(match.id, { ...cur, enabled: Boolean(enabled) });
+    },
+    setColorCycleSpeed: (nameOrId, speed) => {
+      const q = String(nameOrId ?? '').trim().toLowerCase();
+      if (!q) return;
+      const list = cartridgeRef.current.colorCycles ?? [];
+      const match = list.find(
+        (c) => c.id.toLowerCase() === q || c.name.trim().toLowerCase() === q
+      );
+      if (!match) return;
+      const clamped = Math.max(1, Math.min(30, Number.isFinite(speed) ? Math.round(speed) : match.speed));
+      const cur = cycleOverridesRef.current.get(match.id) ?? {};
+      cycleOverridesRef.current.set(match.id, { ...cur, speed: clamped });
+    },
+    setAllColorCyclesEnabled: (enabled) => {
+      cycleGlobalEnabledRef.current = Boolean(enabled);
+    },
     spawnParticles: (x, y, count, colorIdx, style = 'sparks') => {
       pushParticles(x, y, count, colorIdx, style);
     },
@@ -3343,6 +3422,36 @@ export function CraftStageApp({
         ctx.translate(ox, oy);
       }
 
+      // Update EHB-64 Color Cycling LUT once per discrete step change (zero overhead when idle)
+      const colorCycles = cart.colorCycles;
+      const cycleElapsed = (performance.now() - cycleStartMsRef.current) / 1000;
+      const cycleActive = hasActiveColorCycle(
+        colorCycles,
+        cycleOverridesRef.current,
+        cycleGlobalEnabledRef.current
+      );
+      const activeCycleSig = cycleActive
+        ? getCycleFrameSignature(
+            colorCycles,
+            cycleElapsed,
+            cycleOverridesRef.current,
+            cycleGlobalEnabledRef.current
+          )
+        : 'off';
+      if (cycleActive) {
+        buildCycledIndexMap(
+          colorCycles,
+          cycleElapsed,
+          cycleIndexMapRef.current,
+          cycleOverridesRef.current,
+          cycleGlobalEnabledRef.current
+        );
+        fillCycledAbgrLut(getBaseEhbAbgrLut(), cycleIndexMapRef.current, cycleAbgrLutRef.current);
+      } else {
+        cycleAbgrLutRef.current.set(getBaseEhbAbgrLut());
+      }
+      const activeLut = cycleActive ? cycleAbgrLutRef.current : getBaseEhbAbgrLut();
+
       // 1. Clean Background Color (runtime override -> scene bgColor -> cartridge default)
       const bgIdx =
         bgColorOverrideRef.current !== null
@@ -3350,8 +3459,9 @@ export function CraftStageApp({
           : scenesRef.current.length > 1
             ? activeScene.bgColorIndex
             : cart.stageConfig.bgColorIndex;
-      const bg = getEhbColor(bgIdx);
-      ctx.fillStyle = bg.hex;
+      ctx.fillStyle = cycleActive
+        ? getCycledHexColor(bgIdx, cycleIndexMapRef.current)
+        : getEhbColor(bgIdx).hex;
       ctx.fillRect(-32, -32, stageW + 64, stageH + 64);
 
       // 2. Multi-Layer Parallax Backdrops (up to 4 layers back-to-front, backward-compatible with single backdrop)
@@ -3393,7 +3503,7 @@ export function CraftStageApp({
       if (backdropOverrideRef.current === null && Array.isArray(multiLayers) && multiLayers.length > 0) {
         for (let li = 0; li < multiLayers.length; li += 1) {
           const layer = multiLayers[li];
-          const layerCanvas = getBackdropCanvasForAsset(layer.assetId);
+          const layerCanvas = getBackdropCanvasForAsset(layer.assetId, activeCycleSig, activeLut);
           if (!layerCanvas) continue;
           const layerOv = parallaxLayerOverridesRef.current.get(li);
           const pxPct = layerOv
@@ -3411,10 +3521,25 @@ export function CraftStageApp({
       } else {
         let backdropCanvas: HTMLCanvasElement | null = null;
         if (backdropOverrideRef.current !== null) {
-          backdropCanvas = getBackdropCanvasForAsset(backdropOverrideRef.current);
+          backdropCanvas = getBackdropCanvasForAsset(
+            backdropOverrideRef.current,
+            activeCycleSig,
+            activeLut
+          );
         } else if (activeScene.backdropAssetId) {
-          backdropCanvas = getBackdropCanvasForAsset(activeScene.backdropAssetId);
+          backdropCanvas = getBackdropCanvasForAsset(
+            activeScene.backdropAssetId,
+            activeCycleSig,
+            activeLut
+          );
         } else {
+          if (
+            cartridgeBackdropSurfaceRef.current &&
+            cartridgeBackdropCycleSigRef.current !== activeCycleSig
+          ) {
+            refreshIndexedBackdropSurface(cartridgeBackdropSurfaceRef.current, activeLut);
+            cartridgeBackdropCycleSigRef.current = activeCycleSig;
+          }
           backdropCanvas = cartridgeBackdropCanvasRef.current;
         }
         if (backdropCanvas) {
@@ -4192,7 +4317,7 @@ export function CraftStageApp({
         {(showDevChrome || (isPlaying && !stageEmpty)) && (
           <div className="pointer-events-auto absolute top-2 right-2 z-20 flex flex-col items-end gap-1">
             <div className="flex items-center gap-1">
-              {!stageEmpty && (
+              {!stageEmpty && !hideBuiltinTouchControls && (
                 <button
                   type="button"
                   onClick={() => setShowTouchControls((v) => !v)}
@@ -4322,7 +4447,7 @@ export function CraftStageApp({
           </div>
         )}
 
-        <TouchControlsOverlay visible={showTouchControls && isPlaying && !stageEmpty} />
+        <TouchControlsOverlay visible={!hideBuiltinTouchControls && showTouchControls && isPlaying && !stageEmpty} />
 
         {stageEmpty && !dragAssetActive && (
           <div className="absolute inset-0 z-10 flex items-center justify-center p-4">
@@ -4389,7 +4514,7 @@ export function CraftStageApp({
             key={cartridgeBootKey}
             mode="cartridge"
             title={cartridge.title}
-            subtitle={`${stageWidth}×${stageHeight} · 60HZ · EHB-64`}
+            subtitle={`${stageWidth}×${stageHeight} · 60HZ · 64 COLORS`}
             onDone={() => setCartridgeBootKey(null)}
           />
         )}

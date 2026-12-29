@@ -11,6 +11,12 @@ import {
   type ScreensaverTimeoutSec,
 } from '../os/RetroScreensaver';
 import {
+  DEFAULT_WALLPAPER_PIXEL_WIDTH,
+  MAX_WALLPAPER_PIXEL_WIDTH,
+  MIN_WALLPAPER_PIXEL_WIDTH,
+  usePixelatedWallpaperUrl,
+} from '../os/usePixelatedWallpaper';
+import {
   THEME_OPTIONS,
   WALLPAPER_OPTIONS,
   type CraftTheme,
@@ -31,6 +37,7 @@ interface DesktopPrefsAppProps {
     url?: string | null;
     fit?: 'cover' | 'contain' | 'tile';
     pixelated?: boolean;
+    pixelWidth?: number;
     activate?: boolean;
   }) => void;
   libraryAssets?: LibraryAsset[];
@@ -107,6 +114,12 @@ export function DesktopPrefsApp({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const customFit = profile.customWallpaperFit ?? 'cover';
   const customPixelated = Boolean(profile.customWallpaperPixelated);
+  const customPixelWidth = profile.customWallpaperPixelWidth ?? DEFAULT_WALLPAPER_PIXEL_WIDTH;
+  const previewWallpaperUrl = usePixelatedWallpaperUrl(
+    profile.customWallpaperUrl,
+    customPixelated,
+    customPixelWidth
+  );
 
   const wallpaperFolderAssets = useMemo(() => {
     if (!libraryAssets) return [];
@@ -396,7 +409,7 @@ export function DesktopPrefsApp({
                     {wp.id === 'custom-image' && (
                       profile.customWallpaperUrl ? (
                         <img
-                          src={profile.customWallpaperUrl}
+                          src={previewWallpaperUrl ?? profile.customWallpaperUrl}
                           alt=""
                           className="h-full w-full object-cover"
                           style={{ imageRendering: customPixelated ? 'pixelated' : 'auto' }}
@@ -477,6 +490,38 @@ export function DesktopPrefsApp({
                   {customPixelated ? 'Pixelated' : 'Smooth'}
                 </button>
               </div>
+
+              {customPixelated && (
+                <div className="space-y-1 pt-0.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="wallpaper-pixel-width"
+                      className="font-mono-tech text-[9.5px] font-bold text-[var(--craft-text)]"
+                    >
+                      Pixel Width
+                    </label>
+                    <span className="font-tracker-mono text-[9.5px] tabular-nums text-[var(--craft-accent-ink)]">
+                      {customPixelWidth} px
+                    </span>
+                  </div>
+                  <input
+                    id="wallpaper-pixel-width"
+                    type="range"
+                    min={MIN_WALLPAPER_PIXEL_WIDTH}
+                    max={MAX_WALLPAPER_PIXEL_WIDTH}
+                    step={40}
+                    value={customPixelWidth}
+                    onChange={(e) =>
+                      onUpdateCustomWallpaper?.({ pixelWidth: Number(e.target.value) })
+                    }
+                    className="h-1.5 w-full cursor-pointer accent-[var(--craft-accent)]"
+                  />
+                  <div className="flex items-center justify-between font-mono-tech text-[8.5px] text-[var(--craft-text-muted)]">
+                    <span>Blocky</span>
+                    <span>Crisp</span>
+                  </div>
+                </div>
+              )}
 
               <div className="space-y-1">
                 <p className="font-mono-tech text-[9px] text-[var(--craft-text-muted)]">
@@ -646,8 +691,8 @@ export function DesktopPrefsApp({
 
         <section className="neu-inset-sm space-y-2 p-3">
           <h3 className="font-pixel text-[11px] font-bold text-[var(--craft-text)]">Workspace &amp; Display</h3>
-          <p className="font-mono-tech text-[10px] text-[var(--craft-text-muted)]">
-            Hardware Cap: 640×360 · 60Hz VBlank · EHB-64 · 4 Video Modes
+          <p className="font-tracker-mono text-[10.5px] text-[var(--craft-text-muted)]">
+            Hardware Cap: 640×360 · 60Hz VBlank · 64 Colors · 4 Video Modes
           </p>
           <label className="flex items-center gap-2 font-mono-tech text-[11px] text-[var(--craft-text)] cursor-pointer">
             <input

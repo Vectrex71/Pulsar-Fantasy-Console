@@ -80,6 +80,8 @@ function getHybridPastelIdentity(
         return make('#C2CFC2');
       case 'craft-store':
         return make('#F4E49E');
+      case 'craft-publish':
+        return make('#93C5FD');
       case 'craft-bbs':
         return make('#CDD3DA', '#9AA4B2');
       case 'desktop-prefs':
@@ -122,6 +124,8 @@ function getHybridPastelIdentity(
       return make(isCream ? '#CBD5E1' : '#B8C4D4');
     case 'craft-store':
       return make('#FDE68A');
+    case 'craft-publish':
+      return make('#93C5FD');
     case 'craft-bbs':
       return make('#CDD3DA', '#9AA4B2');
     case 'desktop-prefs':
@@ -299,6 +303,17 @@ export function getAppColorIdentity(appId: string, theme?: CraftTheme): AppColor
         titlebarBorder: 'rgba(156, 124, 52, 0.45)',
         isLightTitlebar: true,
         taskbarIndicator: '#E6C45A',
+        hasCustomIdentity: true,
+      };
+
+    // Publish — Upload Sky Blue
+    case 'craft-publish':
+      return {
+        strip: '#0284C7',
+        titlebarGradient: 'linear-gradient(180deg, #0EA5E9 0%, #0369A1 100%)',
+        titlebarBorder: 'rgba(12, 74, 110, 0.55)',
+        isLightTitlebar: false,
+        taskbarIndicator: '#0EA5E9',
         hasCustomIdentity: true,
       };
 

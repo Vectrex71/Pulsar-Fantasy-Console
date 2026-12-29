@@ -3033,6 +3033,22 @@ footer .neu-btn-active {
   animation: pulsarBootBeamSweep 1.45s cubic-bezier(0.22, 1, 0.36, 1) 1 forwards;
 }
 
+@keyframes pulsarRotateToPortrait {
+  0%, 16% {
+    transform: rotate(-90deg);
+  }
+  48%, 78% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+
+.pulsar-rotate-hint {
+  animation: pulsarRotateToPortrait 2.3s cubic-bezier(0.35, 0, 0.2, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pulsar-core-idle,
   .pulsar-core-active,
@@ -3044,8 +3060,8 @@ footer .neu-btn-active {
   .pulsar-ring-active,
   .pulsar-logo-pulse-idle,
   .pulsar-logo-pulse-active,
-  .pulsar-boot-beam {
+  .pulsar-boot-beam,
+  .pulsar-rotate-hint {
     animation: none;
   }
 }
-

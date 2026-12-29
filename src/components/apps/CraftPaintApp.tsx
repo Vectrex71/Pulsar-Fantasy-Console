@@ -18,6 +18,14 @@ import {
   getHalfbriteIndex,
 } from '../../lib/ehbPalette';
 import {
+  buildCycledIndexMap,
+  fillCycledAbgrLut,
+  getActiveCycleColorSet,
+  getCycleFrameSignature,
+  getCycleIndices,
+  hasActiveColorCycle,
+} from '../../lib/ehbColorCycle';
+import {
   deserializePaintLayers,
   serializePaintLayers,
 } from '../../lib/layerCodec';
@@ -43,6 +51,7 @@ import {
   isValidSpriteSize,
   normalizeSpriteSize,
   type CartridgeBackdrop,
+  type ColorCycleRange,
   type CraftCartridge,
   type ProjectAsset,
   type SavedPaintLayer,
@@ -52,6 +61,7 @@ import {
 import {
   BUILTIN_BRUSHES,
   DEFAULT_TEXT_STYLE,
+  EHB_ABGR32,
   MAX_CANVAS_H,
   MAX_CANVAS_W,
   MIN_CANVAS_DIM,
@@ -100,6 +110,7 @@ import {
   type ResizeCanvasOptions,
 } from './paint/PaintNewCanvasModal';
 import { PaintTextPropertiesPanel } from './paint/PaintTextPropertiesPanel';
+import { PaintColorCyclePanel } from './paint/PaintColorCyclePanel';
 import { PaintToolboxSidebar } from './paint/PaintToolboxSidebar';
 
 interface CraftPaintAppProps {
@@ -108,6 +119,7 @@ interface CraftPaintAppProps {
   onSelectColor: (index: number) => void;
   onUpdatePixels: (pixels: number[], size?: SpriteSize, spriteLayers?: SavedPaintLayer[]) => void;
   onUpdateBackdrop: (backdrop: CartridgeBackdrop | undefined) => void;
+  onUpdateColorCycles?: (cycles: ColorCycleRange[]) => void;
   targetRequest?: { target: 'sprite' | 'tile' | 'backdrop'; nonce: number } | null;
   assetRequest?: { asset: ProjectAsset; nonce: number } | null;
   onSaveToAssets?: (
@@ -143,6 +155,7 @@ export function CraftPaintApp({
   onSelectColor,
   onUpdatePixels,
   onUpdateBackdrop,
+  onUpdateColorCycles,
   targetRequest,
   assetRequest,
   onSaveToAssets,
@@ -207,7 +220,37 @@ export function CraftPaintApp({
   const [showNewModal, setShowNewModal] = useState<boolean>(false);
   const [showResizeModal, setShowResizeModal] = useState<boolean>(false);
   const [newModalForcedRole, setNewModalForcedRole] = useState<PaintAssetRole | null>(null);
+  const [showColorCyclePanel, setShowColorCyclePanel] = useState<boolean>(false);
+  const [isColorCyclePlaying, setIsColorCyclePlaying] = useState<boolean>(true);
+  const [pickingCycleId, setPickingCycleId] = useState<string | null>(null);
   const importImageInputRef = useRef<HTMLInputElement | null>(null);
+
+  const colorCycles = useMemo<ColorCycleRange[]>(
+    () => cartridge.colorCycles ?? [],
+    [cartridge.colorCycles]
+  );
+  const cycledIndices = useMemo(
+    () => getActiveCycleColorSet(colorCycles),
+    [colorCycles]
+  );
+  const pickedCycleOrder = useMemo(() => {
+    if (!showColorCyclePanel || !pickingCycleId) return undefined;
+    const target = colorCycles.find((c) => c.id === pickingCycleId);
+    if (!target) return undefined;
+    const map = new Map<number, number>();
+    getCycleIndices(target).forEach((idx, k) => {
+      map.set(idx, k + 1);
+    });
+    return map;
+  }, [showColorCyclePanel, pickingCycleId, colorCycles]);
+  const activeCycleCount = useMemo(
+    () => colorCycles.filter((c) => c.enabled && getCycleIndices(c).length > 1).length,
+    [colorCycles]
+  );
+  const cycleLutRef = useRef<Uint32Array>(new Uint32Array(EHB_ABGR32));
+  const cycleMapRef = useRef<Uint8Array>(new Uint8Array(64));
+  const cycleActiveRef = useRef<boolean>(false);
+  cycleActiveRef.current = isColorCyclePlaying && hasActiveColorCycle(colorCycles);
 
   // Sprite Animation States & Frames (named Idle/Walk/Attack/Hit/Death clips with Onion Skin & live preview)
   const [animFrames, setAnimFrames] = useState<PaintLayer[][]>(() => [initialDoc.layers]);
@@ -1191,10 +1234,56 @@ export function CraftPaintApp({
 
     const flat = compositeLayersToBuffer(layers, canvasW, canvasH);
     compositeBufRef.current = flat;
-    blitBufferToImageData(flat, offImageDataRef.current);
+    blitBufferToImageData(
+      flat,
+      offImageDataRef.current,
+      cycleActiveRef.current ? cycleLutRef.current : EHB_ABGR32
+    );
     octx.putImageData(offImageDataRef.current, 0, 0);
     scheduleRender();
   }, [layers, canvasW, canvasH, scheduleRender]);
+
+  // Real-time zero-rerender Color Cycling preview loop on the offscreen ImageData buffer
+  useEffect(() => {
+    const active = isColorCyclePlaying && hasActiveColorCycle(colorCycles);
+    if (!active) {
+      cycleLutRef.current.set(EHB_ABGR32);
+      const off = offscreenCanvasRef.current;
+      const octx = off?.getContext('2d');
+      if (octx && offImageDataRef.current && compositeBufRef.current) {
+        blitBufferToImageData(compositeBufRef.current, offImageDataRef.current, EHB_ABGR32);
+        octx.putImageData(offImageDataRef.current, 0, 0);
+        scheduleRender();
+      }
+      return;
+    }
+
+    let rafId = 0;
+    let lastSig = '';
+    const startMs = performance.now();
+
+    const tick = (now: number) => {
+      rafId = window.requestAnimationFrame(tick);
+      const elapsedSec = (now - startMs) / 1000;
+      const sig = getCycleFrameSignature(colorCycles, elapsedSec);
+      if (sig === lastSig) return;
+      lastSig = sig;
+      buildCycledIndexMap(colorCycles, elapsedSec, cycleMapRef.current);
+      fillCycledAbgrLut(EHB_ABGR32, cycleMapRef.current, cycleLutRef.current);
+      const off = offscreenCanvasRef.current;
+      const octx = off?.getContext('2d');
+      if (octx && offImageDataRef.current && compositeBufRef.current) {
+        blitBufferToImageData(compositeBufRef.current, offImageDataRef.current, cycleLutRef.current);
+        octx.putImageData(offImageDataRef.current, 0, 0);
+        scheduleRender();
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [colorCycles, isColorCyclePlaying, scheduleRender]);
 
   // Repaint viewport whenever UI settings change
   useEffect(() => {
@@ -1475,7 +1564,7 @@ export function CraftPaintApp({
         setEditingAssetId(undefined);
         setEditingAssetName(baseName);
         onNotify?.(
-          `Loaded "${file.name}" (${quantized.width}×${quantized.height}, EHB-64) into Paint. Use File → Save to Project (Ctrl+S) to keep it.`
+          `Loaded "${file.name}" (${quantized.width}×${quantized.height}) into Paint. Use File → Save to Project (Ctrl+S) to keep it.`
         );
       } catch {
         onNotify?.(`Could not load "${file.name}". Please use a valid PNG, JPG, WebP or GIF image.`);
@@ -1991,7 +2080,8 @@ export function CraftPaintApp({
           bx0,
           by0,
           bx1,
-          by1
+          by1,
+          cycleActiveRef.current ? cycleLutRef.current : EHB_ABGR32
         );
         if (dirty) {
           octx.putImageData(imgData, 0, 0, dirty.rx, dirty.ry, dirty.rw, dirty.rh);
@@ -3863,6 +3953,28 @@ export function CraftPaintApp({
           onClear={handleClearLayer}
           fgColor={selectedColor}
           onSelectFg={(idx) => {
+            if (showColorCyclePanel && pickingCycleId) {
+              const target = colorCycles.find((c) => c.id === pickingCycleId);
+              if (target) {
+                const cur = getCycleIndices(target);
+                const nextSeq = cur.includes(idx)
+                  ? cur.filter((x) => x !== idx)
+                  : [...cur, idx];
+                onUpdateColorCycles?.(
+                  colorCycles.map((c) =>
+                    c.id === pickingCycleId
+                      ? {
+                          ...c,
+                          indices: nextSeq,
+                          start: nextSeq[0] ?? c.start,
+                          end: nextSeq[nextSeq.length - 1] ?? c.end,
+                        }
+                      : c
+                  )
+                );
+                return;
+              }
+            }
             onSelectColor(idx);
             if (drawMode === 'erase') setDrawMode('color');
           }}
@@ -3870,6 +3982,17 @@ export function CraftPaintApp({
             const cur = getEhbColor(selectedColor);
             onSelectColor(cur.isHalfbrite ? cur.masterIndex : getHalfbriteIndex(cur.index));
           }}
+          colorCycleOpen={showColorCyclePanel}
+          colorCyclePlaying={isColorCyclePlaying}
+          activeCycleCount={activeCycleCount}
+          cycledIndices={cycledIndices}
+          pickedCycleOrder={pickedCycleOrder}
+          onToggleColorCycle={() =>
+            setShowColorCyclePanel((v) => {
+              if (v) setPickingCycleId(null);
+              return !v;
+            })
+          }
         />
       </div>
 
@@ -3967,6 +4090,26 @@ export function CraftPaintApp({
         }}
         onCancelDraft={() => setTextDraft(null)}
         onClose={() => setShowTextPanel(false)}
+      />
+
+      {/* Draggable Floating Color Cycling Panel */}
+      <PaintColorCyclePanel
+        open={showColorCyclePanel}
+        anchorRef={paintRootRef}
+        cycles={colorCycles}
+        isPlaying={isColorCyclePlaying}
+        pickingCycleId={pickingCycleId}
+        onChangePickingCycleId={setPickingCycleId}
+        onTogglePlaying={() => setIsColorCyclePlaying((v) => !v)}
+        onChangeCycles={(next) => onUpdateColorCycles?.(next)}
+        onSelectColor={(idx) => {
+          onSelectColor(idx);
+          if (drawMode === 'erase') setDrawMode('color');
+        }}
+        onClose={() => {
+          setPickingCycleId(null);
+          setShowColorCyclePanel(false);
+        }}
       />
 
       {/* Bouncy In-Window New Canvas Dialog (2×2 to 640×360) */}

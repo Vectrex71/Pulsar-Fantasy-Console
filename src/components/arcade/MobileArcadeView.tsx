@@ -1,23 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft,
   Gamepad2,
   Loader2,
+  Menu,
   Monitor,
-  Pause,
   Play,
   RefreshCw,
-  RotateCcw,
   Search,
-  Tv,
+  Star,
   WifiOff,
+  X,
 } from 'lucide-react';
 import {
   fetchGitHubArcadeCatalog,
   hydrateStoreItemSnapshot,
   type GitHubStoreFetchStatus,
 } from '../../lib/githubStore';
-import { fetchFirestoreStoreCatalog } from '../../lib/firestoreStore';
 import {
   GAME_GENRE_OPTIONS,
   getGameGenreLabel,
@@ -25,13 +23,15 @@ import {
   type GameGenreId,
 } from '../../lib/gameGenres';
 import { createStarterPlatformerSnapshot } from '../../lib/starterDemo';
+import { getStarterDemoArtwork } from '../../lib/starterDemoArtwork';
 import { soundEngine } from '../../lib/soundEngine';
 import {
   CraftCartridgeIcon,
   resolveCartridgeVariant,
 } from '../os/CraftCartridgeIcon';
 import { PulsarLogo } from '../os/PulsarLogo';
-import { CraftStageApp } from '../apps/CraftStageApp';
+import { HandheldArcadePlayer } from './HandheldArcadePlayer';
+import { RotateToPortraitOverlay, usePortraitLock } from './RotateToPortraitOverlay';
 import { getDiskStickerUrl } from '../apps/store/storePublishHelpers';
 import { craftBlockRuntime, type CompiledBlockProgram } from '../../lib/blockRuntime';
 import type {
@@ -41,12 +41,51 @@ import type {
   StoreCatalogItem,
 } from '../../types/craft';
 
-const DEFAULT_COPPER_STOPS = [1, 10, 9, 27, 33];
 const BUILTIN_PIXEL_RUNNER_ID = 'builtin-pixel-runner';
+const ARCADE_BG_WALLPAPER_SRC = '/assets/aistudio/PulsarArcadeBackground3_d42ba66e.jpg';
+const RATINGS_STORAGE_KEY = 'pulsar_store_ratings_v1';
+
+function loadUserRatings(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(RATINGS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, number>;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveUserRatings(ratings: Record<string, number>): void {
+  try {
+    localStorage.setItem(RATINGS_STORAGE_KEY, JSON.stringify(ratings));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function getEffectiveRating(
+  item: StoreCatalogItem,
+  userRating?: number
+): { score: number; count: number } {
+  const baseScore = typeof item.rating === 'number' && Number.isFinite(item.rating) ? item.rating : 0;
+  const baseCount =
+    typeof item.ratingCount === 'number' && Number.isFinite(item.ratingCount) && item.ratingCount > 0
+      ? Math.trunc(item.ratingCount)
+      : 0;
+  if (!userRating) {
+    return { score: baseScore, count: baseCount };
+  }
+  const totalCount = baseCount + 1;
+  const weighted = (baseScore * baseCount + userRating) / totalCount;
+  return { score: Math.round(weighted * 10) / 10, count: totalCount };
+}
 
 interface MobileArcadeViewProps {
   onOpenLandingPage: () => void;
   onLaunchWorkstation: () => void;
+  autoPlayGameId?: string | null;
+  onAutoPlayHandled?: () => void;
 }
 
 function snapshotToCartridge(
@@ -72,6 +111,8 @@ function snapshotToCartridge(
 export function MobileArcadeView({
   onOpenLandingPage,
   onLaunchWorkstation,
+  autoPlayGameId,
+  onAutoPlayHandled,
 }: MobileArcadeViewProps) {
   const [communityGames, setCommunityGames] = useState<StoreCatalogItem[]>([]);
   const [catalogStatus, setCatalogStatus] = useState<GitHubStoreFetchStatus>('loading');
@@ -79,12 +120,23 @@ export function MobileArcadeView({
   const [genreFilter, setGenreFilter] = useState<'all' | GameGenreId>('all');
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState('');
+  const [bgFailed, setBgFailed] = useState(false);
+  const [mobileGenreMenuOpen, setMobileGenreMenuOpen] = useState(false);
+  const [userRatings, setUserRatings] = useState<Record<string, number>>(() => loadUserRatings());
+  const { isLandscapeLocked } = usePortraitLock({ unlockOnUnmount: true });
+
+  const handleRateGame = (itemId: string, stars: number) => {
+    setUserRatings((prev) => {
+      const next = { ...prev, [itemId]: stars };
+      saveUserRatings(next);
+      return next;
+    });
+  };
 
   // Active playing game state
   const [activeCartridge, setActiveCartridge] = useState<CraftCartridge | null>(null);
   const [activeSceneId, setActiveSceneId] = useState<string | undefined>(undefined);
   const [isPlaying, setIsPlaying] = useState(true);
-  const [crtEnabled, setCrtEnabled] = useState(false);
   const [resetNonce, setResetNonce] = useState(0);
   const [fps, setFps] = useState(60);
   const compiledProgramRef = useRef<CompiledBlockProgram | null>(null);
@@ -114,6 +166,7 @@ export function MobileArcadeView({
 
   const builtInRunnerItem = useMemo<StoreCatalogItem>(() => {
     const snap = createStarterPlatformerSnapshot();
+    const artwork = getStarterDemoArtwork(snap);
     return {
       id: BUILTIN_PIXEL_RUNNER_ID,
       title: snap.title,
@@ -130,6 +183,8 @@ export function MobileArcadeView({
       genres: ['platformer', 'action'],
       arcade: true,
       isCommunity: false,
+      ...(artwork.coverDataUrl ? { coverDataUrl: artwork.coverDataUrl } : {}),
+      ...(artwork.diskCoverUrl ? { diskCoverUrl: artwork.diskCoverUrl } : {}),
       cartridgeSnapshot: snap,
     };
   }, []);
@@ -137,19 +192,9 @@ export function MobileArcadeView({
   const loadArcadeCatalog = useCallback(async (forceRefresh = false) => {
     setCatalogStatus('loading');
     setLoadError('');
-    const [res, cloudItems] = await Promise.all([
-      fetchGitHubArcadeCatalog({ forceRefresh }),
-      fetchFirestoreStoreCatalog(),
-    ]);
-    const cloudArcadeGames = cloudItems.filter(
-      (item) => item.itemKind !== 'asset' && item.category === 'game' && item.arcade !== false
-    );
-    const mergedMap = new Map<string, StoreCatalogItem>();
-    for (const item of res.items) mergedMap.set(item.id, item);
-    for (const item of cloudArcadeGames) mergedMap.set(item.id, item);
-    const merged = Array.from(mergedMap.values());
-    setCommunityGames(merged);
-    setCatalogStatus(merged.length > 0 ? 'ready' : res.status);
+    const res = await fetchGitHubArcadeCatalog({ forceRefresh });
+    setCommunityGames(res.items);
+    setCatalogStatus(res.status);
   }, []);
 
   useEffect(() => {
@@ -160,7 +205,7 @@ export function MobileArcadeView({
     const isPixelRunnerEntry = (g: StoreCatalogItem) =>
       g.id === 'pixel-runner' || g.title.trim().toLowerCase() === 'pixel runner';
     const isCompleteRemoteEntry = (g: StoreCatalogItem) =>
-      g.source === 'cloud' || Boolean(g.coverDataUrl) || Boolean(g.cartridgeSnapshot);
+      Boolean(g.coverDataUrl) || Boolean(g.cartridgeSnapshot);
 
     const dedup = new Map<string, StoreCatalogItem>();
     for (const g of communityGames) {
@@ -204,7 +249,28 @@ export function MobileArcadeView({
     });
   }, [allGames, genreFilter, searchQuery]);
 
-  const handlePlayGame = async (item: StoreCatalogItem) => {
+  const handlePlayGame = async (item: StoreCatalogItem, requestMobileFullscreen = false) => {
+    if (
+      requestMobileFullscreen &&
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse)').matches
+    ) {
+      try {
+        const docEl = document.documentElement as HTMLElement & {
+          webkitRequestFullscreen?: () => Promise<void>;
+        };
+        if (!document.fullscreenElement) {
+          if (docEl.requestFullscreen) {
+            void docEl.requestFullscreen().catch(() => undefined);
+          } else if (docEl.webkitRequestFullscreen) {
+            void docEl.webkitRequestFullscreen().catch(() => undefined);
+          }
+        }
+      } catch {
+        // Ignore on iOS Safari / restricted sandboxes
+      }
+    }
     const gen = ++playLoadGenRef.current;
     setLoadError('');
     setLoadingId(item.id);
@@ -281,6 +347,22 @@ export function MobileArcadeView({
     }
   };
 
+  const autoPlayTriggeredRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!autoPlayGameId || autoPlayTriggeredRef.current === autoPlayGameId) return;
+    const match = allGames.find(
+      (g) =>
+        g.id === autoPlayGameId ||
+        (autoPlayGameId === BUILTIN_PIXEL_RUNNER_ID &&
+          (g.id === 'pixel-runner' || g.title.trim().toLowerCase() === 'pixel runner'))
+    );
+    if (!match) return;
+    autoPlayTriggeredRef.current = autoPlayGameId;
+    onAutoPlayHandled?.();
+    void handlePlayGame(match);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoPlayGameId, allGames, onAutoPlayHandled]);
+
   const handleExitGame = () => {
     playLoadGenRef.current += 1;
     releaseCompiledProgram();
@@ -296,107 +378,78 @@ export function MobileArcadeView({
     );
   }, []);
 
-  // --- Full-screen Console Player Mode ---
+  // --- Full-screen Handheld Console Player Mode ---
   if (activeCartridge) {
-    const stageWidth = activeCartridge.projectConfig?.stageWidth ?? 320;
-    const stageHeight = activeCartridge.projectConfig?.stageHeight ?? 180;
-    const scenes = activeCartridge.projectConfig?.scenes;
-    const startSceneId = activeCartridge.projectConfig?.startSceneId;
-
     return (
-      <div className="fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col bg-[#06090f] text-[#f2f4f8] overflow-hidden select-none">
-        {/* Minimal Console Top Bar */}
-        <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-white/15 bg-[#0c111b] px-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={handleExitGame}
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded border border-white/20 bg-white/5 px-2.5 font-pixel text-[8.5px] font-bold text-white hover:bg-white/15 cursor-pointer"
-            >
-              <ArrowLeft size={12} />
-              <span>BACK</span>
-            </button>
-            <div className="min-w-0">
-              <p className="truncate font-pixel text-[9.5px] font-bold tracking-wide text-[#f2f4f8]">
-                {activeCartridge.title}
-              </p>
-              <p className="font-mono-tech text-[9.5px] text-[#94a3b8]">
-                {stageWidth}×{stageHeight} · {fps} FPS
-              </p>
-            </div>
-          </div>
+      <HandheldArcadePlayer
+        cartridge={activeCartridge}
+        activeSceneId={activeSceneId}
+        isPlaying={isPlaying}
+        resetNonce={resetNonce}
+        fps={fps}
+        onExit={handleExitGame}
+        onTogglePlay={() => setIsPlaying((p) => !p)}
+        onPause={() => setIsPlaying(false)}
+        onRestart={() => {
+          setIsPlaying(true);
+          setResetNonce((n) => n + 1);
+        }}
+        onActiveSceneChange={setActiveSceneId}
+        onChangeStageConfig={handleChangeStageConfig}
+        onFpsUpdate={setFps}
+        unlockOrientationOnUnmount={false}
+      />
+    );
+  }
 
-          <div className="flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setIsPlaying((p) => !p)}
-              aria-label={isPlaying ? 'Pause' : 'Play'}
-              className="inline-flex h-8 w-8 items-center justify-center rounded border border-white/20 bg-white/5 text-white hover:bg-white/15 cursor-pointer"
-            >
-              {isPlaying ? <Pause size={13} /> : <Play size={13} />}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setIsPlaying(true);
-                setResetNonce((n) => n + 1);
-              }}
-              aria-label="Restart game"
-              className="inline-flex h-8 w-8 items-center justify-center rounded border border-white/20 bg-white/5 text-white hover:bg-white/15 cursor-pointer"
-            >
-              <RotateCcw size={13} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setCrtEnabled((v) => !v)}
-              aria-label="Toggle CRT filter"
-              className={`inline-flex h-8 w-8 items-center justify-center rounded border cursor-pointer ${
-                crtEnabled
-                  ? 'border-[#38bdf8] bg-[#0284c7]/40 text-[#7dd3fc]'
-                  : 'border-white/20 bg-white/5 text-white/80 hover:bg-white/15'
-              }`}
-            >
-              <Tv size={13} />
-            </button>
-          </div>
-        </header>
-
-        {/* Full-bleed Stage Runner */}
-        <main className="relative min-h-0 flex-1 bg-black">
-          <CraftStageApp
-            cartridge={activeCartridge}
-            copperStops={DEFAULT_COPPER_STOPS}
-            stageWidth={stageWidth}
-            stageHeight={stageHeight}
-            scenes={scenes}
-            activeSceneId={activeSceneId}
-            startSceneId={startSceneId}
-            onActiveSceneChange={setActiveSceneId}
-            isPlaying={isPlaying}
-            crtEnabled={crtEnabled}
-            resetNonce={resetNonce}
-            onChangeStageConfig={handleChangeStageConfig}
-            onFpsUpdate={setFps}
-            onPauseStage={() => setIsPlaying(false)}
-            onTogglePlayStage={() => setIsPlaying((p) => !p)}
-            onResetStage={() => {
-              setIsPlaying(true);
-              setResetNonce((n) => n + 1);
-            }}
-            stageMode="play"
-            isFullscreen={true}
+  if (autoPlayGameId && !activeCartridge && !loadError) {
+    return (
+      <div className="fixed inset-0 z-50 flex h-[100dvh] w-screen items-center justify-center bg-[#06090f] text-[#f2f4f8]">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 size={22} className="animate-spin text-[#38bdf8]" />
+          <p className="font-pixel text-[10px] tracking-[0.14em] text-[#cbd5e1]">
+            LOADING GAME...
+          </p>
+        </div>
+        {isLandscapeLocked && (
+          <RotateToPortraitOverlay
+            brandLabel="PULSAR ARCADE"
+            message="Portrait mode is required for the full PULSAR ARCADE experience."
+            onAction={onOpenLandingPage}
+            actionLabel="HOME"
+            actionAriaLabel="Back to overview"
           />
-        </main>
+        )}
       </div>
     );
   }
 
   // --- Mobile-First Arcade Browser ---
   return (
-    <div className="min-h-[100dvh] w-full bg-[#0b0f17] text-[#f2f4f8]">
+    <div
+      className={`relative min-h-[100dvh] w-full overflow-x-hidden bg-[#0a0f1c] text-[#f2f4f8] ${
+        isLandscapeLocked ? 'h-[100dvh] overflow-hidden' : ''
+      }`}
+    >
+      {/* Desktop/Tablet fixed non-zooming backdrop matching LandingPage brightness & scrim values */}
+      {!bgFailed && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0 hidden overflow-hidden bg-[#0a0f1c] select-none sm:block"
+        >
+          <img
+            src={ARCADE_BG_WALLPAPER_SRC}
+            alt=""
+            onError={() => setBgFailed(true)}
+            className="h-full w-full object-cover object-right-bottom opacity-[0.62] brightness-[0.95] saturate-[1.05]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0b0f18]/30 via-[#0d121d]/40 to-[#0b0f18]/58" />
+        </div>
+      )}
+
       {/* Sticky Arcade Header */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0b0f17]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0a101d]/82 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <button
             type="button"
             onClick={onOpenLandingPage}
@@ -414,14 +467,14 @@ export function MobileArcadeView({
             <button
               type="button"
               onClick={onOpenLandingPage}
-              className="hidden sm:inline-flex h-8 items-center rounded border border-white/15 bg-white/5 px-2.5 font-mono-tech text-[11px] text-[#cbd5e1] hover:bg-white/10 cursor-pointer"
+              className="hidden sm:inline-flex h-8 items-center rounded border border-white/15 bg-white/8 px-2.5 font-mono-tech text-[11px] font-medium text-[#e2e8f0] hover:bg-white/15 cursor-pointer"
             >
               Overview
             </button>
             <button
               type="button"
               onClick={onLaunchWorkstation}
-              className="inline-flex h-8 items-center gap-1.5 rounded bg-[#2563eb] px-2.5 font-mono-tech text-[11px] font-semibold text-white hover:bg-[#1d4ed8] cursor-pointer"
+              className="inline-flex h-8 items-center gap-1.5 rounded bg-[#2563eb] px-2.5 font-mono-tech text-[11px] font-semibold text-white shadow-[0_2px_12px_rgba(37,99,235,0.32)] hover:bg-[#1d4ed8] cursor-pointer"
               title="Open the full PULSAR desktop workstation (best on larger screens)"
             >
               <Monitor size={13} />
@@ -431,57 +484,192 @@ export function MobileArcadeView({
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-5 px-4 py-5 pb-12">
-        {/* Compact Header Row */}
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="inline-flex items-center gap-2 font-pixel text-[13px] font-bold text-[#f8fafc] sm:text-[15px]">
-            <Gamepad2 size={18} className="text-[#38bdf8]" />
-            <span>ARCADE</span>
-          </h1>
-          <button
-            type="button"
-            onClick={() => void loadArcadeCatalog(true)}
-            disabled={catalogStatus === 'loading'}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 font-mono-tech text-[11px] font-semibold text-[#e2e8f0] hover:bg-white/10 disabled:opacity-50 cursor-pointer"
+      <main className="relative z-10 mx-auto max-w-6xl space-y-4 px-4 pt-0 pb-12 sm:px-6 sm:py-5 lg:pr-[280px] xl:pr-[340px]">
+        {/* Mobile-only top hero band behind ARCADE, Refresh, and Search */}
+        <div className="relative -mx-4 space-y-4 overflow-hidden px-4 pt-5 pb-3.5 sm:mx-0 sm:overflow-visible sm:px-0 sm:pt-0 sm:pb-0">
+          {!bgFailed && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-0 bg-[#0a0f1c] select-none sm:hidden"
+            >
+              <img
+                src={ARCADE_BG_WALLPAPER_SRC}
+                alt=""
+                onError={() => setBgFailed(true)}
+                className="absolute right-0 bottom-0 h-full w-auto max-w-none opacity-[0.68] brightness-[0.95] saturate-[1.05]"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#0a0f1c] via-[#0a0f1c]/55 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-b from-[#0b0f18]/25 via-[#0d121d]/25 to-[#0a0f1c]" />
+            </div>
+          )}
+
+          {/* Compact Header Row */}
+          <div className="relative z-10 flex items-center justify-between gap-3">
+            <h1 className="inline-flex items-center gap-2 font-pixel text-[13px] font-bold text-[#f8fafc] sm:text-[15px]">
+              <Gamepad2 size={18} className="text-[#38bdf8]" />
+              <span>ARCADE</span>
+            </h1>
+            <button
+              type="button"
+              onClick={() => void loadArcadeCatalog(true)}
+              disabled={catalogStatus === 'loading'}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-[#10182a]/80 px-3 font-mono-tech text-[11px] font-semibold text-[#e2e8f0] backdrop-blur-sm hover:bg-[#16223a] disabled:opacity-50 cursor-pointer"
+            >
+              <RefreshCw
+                size={12}
+                className={catalogStatus === 'loading' ? 'animate-spin' : ''}
+              />
+              <span>Refresh</span>
+            </button>
+          </div>
+
+          {/* Search + Mobile Genre Hamburger Toggle */}
+          <div className="relative z-10 flex items-center gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-white/14 bg-[#10182a]/82 px-3 py-2 shadow-[0_6px_20px_rgba(0,0,0,0.28)] backdrop-blur-sm focus-within:border-[#38bdf8]/60">
+              <Search size={14} className="shrink-0 text-[#7dd3fc]/80" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search games, genres, or authors..."
+                className="w-full min-w-0 bg-transparent font-mono-tech text-[12px] text-[#f2f4f8] placeholder:text-[#7c8da5] outline-none"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setMobileGenreMenuOpen((open) => !open)}
+              aria-expanded={mobileGenreMenuOpen}
+              aria-controls="mobile-genre-menu"
+              aria-label={mobileGenreMenuOpen ? 'Close genre filter menu' : 'Open genre filter menu'}
+              className={`relative inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-lg border shadow-[0_6px_20px_rgba(0,0,0,0.28)] backdrop-blur-sm transition-colors cursor-pointer sm:hidden ${
+                mobileGenreMenuOpen || genreFilter !== 'all'
+                  ? 'border-[#38bdf8] bg-[#2563eb] text-white'
+                  : 'border-white/14 bg-[#10182a]/82 text-[#e2e8f0] hover:bg-[#16223a]'
+              }`}
+            >
+              {mobileGenreMenuOpen ? <X size={16} /> : <Menu size={16} />}
+              {genreFilter !== 'all' && !mobileGenreMenuOpen && (
+                <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full border border-[#0a0f1c] bg-[#7dd3fc]" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Active Filter Indicator (shown only when a genre filter is selected & menu is closed) */}
+        {!mobileGenreMenuOpen && genreFilter !== 'all' && (
+          <div className="flex items-center justify-between gap-2 sm:hidden">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-[#38bdf8]/45 bg-[#122644]/90 px-2.5 py-1 font-mono-tech text-[11px] font-semibold text-[#bae6fd]">
+              <span>Genre: {getGameGenreLabel(genreFilter)}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setGenreFilter('all')}
+              className="inline-flex h-7 items-center gap-1 rounded-md border border-white/14 bg-[#10182a]/80 px-2.5 font-mono-tech text-[11px] text-[#cbd5e1] hover:bg-[#16223a] cursor-pointer"
+            >
+              <X size={12} />
+              <span>Clear</span>
+            </button>
+          </div>
+        )}
+
+        {/* Mobile Collapsible Genre Hamburger Menu */}
+        {mobileGenreMenuOpen && (
+          <nav
+            id="mobile-genre-menu"
+            aria-label="Game genre filter"
+            className="rounded-xl border border-white/14 bg-[#0e1628]/95 p-3 shadow-[0_14px_30px_rgba(0,0,0,0.45)] backdrop-blur-md sm:hidden"
           >
-            <RefreshCw
-              size={12}
-              className={catalogStatus === 'loading' ? 'animate-spin' : ''}
-            />
-            <span>Refresh</span>
-          </button>
-        </div>
+            <div className="mb-2 flex items-center justify-between">
+              <span className="font-pixel text-[8.5px] font-bold tracking-[0.14em] text-[#94a3b8]">
+                FILTER BY GENRE
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileGenreMenuOpen(false)}
+                aria-label="Close genre filter menu"
+                className="inline-flex h-6 w-6 items-center justify-center rounded border border-white/10 text-[#94a3b8] hover:bg-white/10 hover:text-white cursor-pointer"
+              >
+                <X size={12} />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setGenreFilter('all');
+                  setMobileGenreMenuOpen(false);
+                }}
+                className={`inline-flex h-8 items-center justify-between gap-1.5 rounded-md border px-2.5 font-mono-tech text-[11px] font-semibold transition-colors cursor-pointer ${
+                  genreFilter === 'all'
+                    ? 'border-[#38bdf8] bg-[#2563eb] text-white shadow-xs'
+                    : 'border-white/14 bg-[#10182a]/78 text-[#cbd5e1] hover:border-white/28 hover:bg-[#16223a]'
+                }`}
+              >
+                <span className="truncate">All</span>
+                <span
+                  className={`rounded px-1 font-mono-tech text-[9.5px] ${
+                    genreFilter === 'all' ? 'bg-white/22 text-white' : 'bg-white/10 text-[#94a3b8]'
+                  }`}
+                >
+                  {allGames.length}
+                </span>
+              </button>
 
-        {/* Search */}
-        <div className="flex items-center gap-2 rounded-lg border border-white/15 bg-[#121826] px-3 py-2">
-          <Search size={14} className="text-[#64748b]" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search games, genres, or authors..."
-            className="w-full bg-transparent font-mono-tech text-[12px] text-[#f2f4f8] placeholder:text-[#64748b] outline-none"
-          />
-        </div>
+              {GAME_GENRE_OPTIONS.map((genre) => {
+                const count = genreCounts.get(genre.id) ?? 0;
+                const active = genreFilter === genre.id;
+                return (
+                  <button
+                    key={genre.id}
+                    type="button"
+                    onClick={() => {
+                      setGenreFilter(genre.id);
+                      setMobileGenreMenuOpen(false);
+                    }}
+                    className={`inline-flex h-8 items-center justify-between gap-1.5 rounded-md border px-2.5 font-mono-tech text-[11px] transition-colors cursor-pointer ${
+                      active
+                        ? 'border-[#38bdf8] bg-[#2563eb] font-semibold text-white shadow-xs'
+                        : count > 0
+                          ? 'border-white/18 bg-[#10182a]/82 font-semibold text-[#f1f5f9] hover:border-[#38bdf8]/55 hover:bg-[#16223a]'
+                          : 'border-white/10 bg-[#0d1424]/65 text-[#7e8fa6] hover:border-white/24 hover:bg-[#131e33]/80 hover:text-[#cbd5e1]'
+                    }`}
+                  >
+                    <span className="truncate">{genre.label}</span>
+                    {count > 0 && (
+                      <span
+                        className={`rounded px-1 font-mono-tech text-[9.5px] ${
+                          active ? 'bg-white/22 text-white' : 'bg-[#38bdf8]/15 text-[#7dd3fc]'
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+        )}
 
-        {/* Fixed Game Genre Filter Menu */}
+        {/* Desktop / Tablet Wrapped Game Genre Filter Menu */}
         <nav
           aria-label="Game genre filter"
-          className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+          className="hidden sm:flex sm:flex-wrap sm:items-center sm:gap-1.5"
         >
           <button
             type="button"
             onClick={() => setGenreFilter('all')}
-            className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 font-mono-tech text-[11px] font-semibold transition-colors cursor-pointer ${
+            className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2.5 font-mono-tech text-[11px] font-semibold transition-colors cursor-pointer ${
               genreFilter === 'all'
-                ? 'border-[#38bdf8] bg-[#2563eb] text-white'
-                : 'border-white/12 bg-[#121826] text-[#cbd5e1] hover:border-white/25 hover:bg-white/5'
+                ? 'border-[#38bdf8] bg-[#2563eb] text-white shadow-xs'
+                : 'border-white/14 bg-[#10182a]/78 text-[#cbd5e1] hover:border-white/28 hover:bg-[#16223a]'
             }`}
           >
             <span>All</span>
             <span
               className={`rounded px-1 font-mono-tech text-[9.5px] ${
-                genreFilter === 'all' ? 'bg-white/20 text-white' : 'bg-white/8 text-[#94a3b8]'
+                genreFilter === 'all' ? 'bg-white/22 text-white' : 'bg-white/10 text-[#94a3b8]'
               }`}
             >
               {allGames.length}
@@ -496,19 +684,19 @@ export function MobileArcadeView({
                 key={genre.id}
                 type="button"
                 onClick={() => setGenreFilter(genre.id)}
-                className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 font-mono-tech text-[11px] transition-colors cursor-pointer ${
+                className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2.5 font-mono-tech text-[11px] transition-colors cursor-pointer ${
                   active
-                    ? 'border-[#38bdf8] bg-[#2563eb] font-semibold text-white'
+                    ? 'border-[#38bdf8] bg-[#2563eb] font-semibold text-white shadow-xs'
                     : count > 0
-                      ? 'border-white/15 bg-[#121826] font-medium text-[#e2e8f0] hover:border-[#38bdf8]/50 hover:bg-white/5'
-                      : 'border-white/8 bg-[#0f1420] text-[#64748b] hover:border-white/20 hover:text-[#94a3b8]'
+                      ? 'border-white/18 bg-[#10182a]/82 font-semibold text-[#f1f5f9] hover:border-[#38bdf8]/55 hover:bg-[#16223a]'
+                      : 'border-white/10 bg-[#0d1424]/65 text-[#7e8fa6] hover:border-white/24 hover:bg-[#131e33]/80 hover:text-[#cbd5e1]'
                 }`}
               >
                 <span>{genre.label}</span>
                 {count > 0 && (
                   <span
                     className={`rounded px-1 font-mono-tech text-[9.5px] ${
-                      active ? 'bg-white/20 text-white' : 'bg-white/10 text-[#7dd3fc]'
+                      active ? 'bg-white/22 text-white' : 'bg-[#38bdf8]/15 text-[#7dd3fc]'
                     }`}
                   >
                     {count}
@@ -520,13 +708,13 @@ export function MobileArcadeView({
         </nav>
 
         {loadError && (
-          <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 font-mono-tech text-[11.5px] text-rose-200">
+          <div className="rounded-lg border border-rose-500/40 bg-rose-500/12 px-3 py-2 font-mono-tech text-[11.5px] text-rose-200">
             {loadError}
           </div>
         )}
 
         {catalogStatus === 'offline' && (
-          <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 font-mono-tech text-[11px] text-amber-200">
+          <div className="flex items-center gap-2 rounded-lg border border-amber-500/35 bg-amber-500/12 px-3 py-2 font-mono-tech text-[11px] text-amber-200">
             <WifiOff size={14} className="shrink-0" />
             <span>Store offline — showing built-in demo.</span>
           </div>
@@ -534,7 +722,7 @@ export function MobileArcadeView({
 
         {/* Games Grid */}
         {filteredGames.length > 0 ? (
-          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {filteredGames.map((game) => {
               const isBusy = loadingId === game.id;
               const isBuiltIn = game.id === BUILTIN_PIXEL_RUNNER_ID;
@@ -544,17 +732,21 @@ export function MobileArcadeView({
                 game.authorName.trim().toLowerCase().startsWith('pulsar');
               const gameGenres = resolveItemGameGenres(game);
               const diskStickerUrl = getDiskStickerUrl(game);
+              const ratingKey = isBuiltIn ? 'pixel-runner' : game.id;
+              const myRating = userRatings[ratingKey] ?? userRatings[game.id];
+              const { score, count } = getEffectiveRating(game, myRating);
+              const filledCount = Math.round(score);
               return (
                 <article
                   key={game.id}
-                  className="flex flex-col justify-between overflow-hidden rounded-xl border border-white/12 bg-[#121826] transition-colors hover:border-[#38bdf8]/50"
+                  className="flex flex-col justify-between overflow-hidden rounded-xl border border-white/14 bg-[#0e1628]/90 shadow-[0_12px_30px_rgba(0,0,0,0.38)] backdrop-blur-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-[#38bdf8]/60 hover:shadow-[0_14px_34px_rgba(37,99,235,0.22)]"
                 >
                   {/* 16:9 Cover Screenshot Banner */}
                   <button
                     type="button"
                     disabled={isBusy}
-                    onClick={() => void handlePlayGame(game)}
-                    className="group relative aspect-[16/9] w-full overflow-hidden border-b border-white/10 bg-[#0b101c] cursor-pointer text-left"
+                    onClick={() => void handlePlayGame(game, true)}
+                    className="group relative aspect-[16/9] w-full overflow-hidden border-b border-white/10 bg-[#090d16] cursor-pointer text-left"
                     aria-label={`Play ${game.title}`}
                   >
                     {game.coverDataUrl ? (
@@ -580,15 +772,15 @@ export function MobileArcadeView({
                       </div>
                     )}
                     {isDemo && (
-                      <span className="absolute top-2 right-2 rounded border border-amber-400/40 bg-amber-950/80 px-1.5 py-0.5 font-pixel text-[6.5px] font-bold text-amber-300 shadow-sm backdrop-blur-xs">
+                      <span className="absolute right-2 bottom-2 rounded border border-amber-400/50 bg-amber-950/90 px-1.5 py-0.5 font-pixel text-[6.5px] font-bold text-amber-300 shadow-sm">
                         DEMO
                       </span>
                     )}
                   </button>
 
-                  <div className="flex flex-1 flex-col justify-between gap-3 p-3.5">
-                    <div className="space-y-2">
-                      <div className="flex items-start gap-2.5">
+                  <div className="flex flex-1 flex-col justify-between gap-2.5 p-3">
+                    <div className="space-y-1.5">
+                      <div className="flex items-start gap-2">
                         {game.coverDataUrl && (
                           <div className="shrink-0 pt-0.5">
                             <CraftCartridgeIcon
@@ -604,14 +796,50 @@ export function MobileArcadeView({
                             />
                           </div>
                         )}
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <h2 className="truncate font-pixel text-[10.5px] font-bold text-[#f8fafc]">
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <h2 className="truncate font-pixel text-[10px] font-bold text-[#f8fafc]">
                             {game.title}
                           </h2>
-                          <p className="font-mono-tech text-[10.5px] text-[#7dd3fc]">
+                          <p className="font-mono-tech text-[10px] font-medium text-[#7dd3fc]">
                             by {game.authorName}
                             {game.version ? ` · v${game.version}` : ''}
                           </p>
+                          <div className="flex items-center gap-1.5 pt-0.5">
+                            <div
+                              className="flex items-center gap-0.5"
+                              role="group"
+                              aria-label={
+                                count > 0
+                                  ? `Rate ${game.title} (${score.toFixed(1)} out of 5 stars)`
+                                  : `Rate ${game.title}`
+                              }
+                            >
+                              {[1, 2, 3, 4, 5].map((star) => {
+                                const filled = count > 0 ? star <= filledCount : false;
+                                return (
+                                  <button
+                                    key={star}
+                                    type="button"
+                                    onClick={() => handleRateGame(ratingKey, star)}
+                                    aria-label={`Rate ${star} out of 5 stars`}
+                                    className="cursor-pointer transition-transform hover:scale-115"
+                                  >
+                                    <Star
+                                      size={11}
+                                      className={
+                                        filled
+                                          ? 'fill-amber-400 text-amber-400'
+                                          : 'text-white/28 hover:fill-amber-300/60 hover:text-amber-300'
+                                      }
+                                    />
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <span className="font-mono-tech text-[9.5px] tabular-nums text-[#94a3b8]">
+                              {count > 0 ? `${score.toFixed(1)} (${count})` : 'Rate'}
+                            </span>
+                          </div>
                         </div>
                       </div>
 
@@ -620,7 +848,7 @@ export function MobileArcadeView({
                           {gameGenres.map((gid) => (
                             <span
                               key={gid}
-                              className="rounded border border-[#38bdf8]/25 bg-[#0f1f36] px-1.5 py-0.5 font-mono-tech text-[9.5px] font-medium text-[#bae6fd]"
+                              className="rounded border border-[#38bdf8]/25 bg-[#122644]/85 px-1.5 py-0.5 font-mono-tech text-[9.5px] font-medium text-[#bae6fd]"
                             >
                               {getGameGenreLabel(gid)}
                             </span>
@@ -628,7 +856,7 @@ export function MobileArcadeView({
                         </div>
                       )}
 
-                      <p className="line-clamp-2 font-mono-tech text-[11px] leading-snug text-[#94a3b8]">
+                      <p className="line-clamp-2 font-mono-tech text-[10.5px] leading-snug text-[#94a3b8]">
                         {game.description}
                       </p>
                     </div>
@@ -636,8 +864,8 @@ export function MobileArcadeView({
                     <button
                       type="button"
                       disabled={isBusy}
-                      onClick={() => void handlePlayGame(game)}
-                      className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#2563eb] font-pixel text-[9.5px] font-bold tracking-wider text-white transition-colors hover:bg-[#1d4ed8] disabled:opacity-60 cursor-pointer"
+                      onClick={() => void handlePlayGame(game, true)}
+                      className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#2563eb] font-pixel text-[9px] font-bold tracking-wider text-white shadow-[0_3px_14px_rgba(37,99,235,0.34)] transition-colors hover:bg-[#1d4ed8] disabled:opacity-60 cursor-pointer"
                     >
                       {isBusy ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}
                       <span>{isBusy ? 'LOADING...' : 'PLAY NOW'}</span>
@@ -648,8 +876,8 @@ export function MobileArcadeView({
             })}
           </section>
         ) : (
-          <div className="rounded-xl border border-dashed border-white/15 bg-[#101622] px-4 py-8 text-center">
-            <p className="font-pixel text-[10px] text-[#e2e8f0]">
+          <div className="rounded-xl border border-dashed border-white/18 bg-[#0e1628]/82 px-4 py-8 text-center backdrop-blur-sm">
+            <p className="font-pixel text-[10px] text-[#f1f5f9]">
               NO GAMES MATCH THIS FILTER
             </p>
             <p className="mt-1.5 font-mono-tech text-[11px] text-[#94a3b8]">
@@ -663,7 +891,7 @@ export function MobileArcadeView({
                 setGenreFilter('all');
                 setSearchQuery('');
               }}
-              className="mt-3 inline-flex h-8 items-center rounded-md border border-white/20 bg-white/5 px-3 font-mono-tech text-[11px] font-semibold text-[#e2e8f0] hover:bg-white/10 cursor-pointer"
+              className="mt-3 inline-flex h-8 items-center rounded-md border border-white/20 bg-white/8 px-3 font-mono-tech text-[11px] font-semibold text-[#e2e8f0] hover:bg-white/15 cursor-pointer"
             >
               Show All Games
             </button>
@@ -671,6 +899,16 @@ export function MobileArcadeView({
         )}
 
       </main>
+
+      {isLandscapeLocked && (
+        <RotateToPortraitOverlay
+          brandLabel="PULSAR ARCADE"
+          message="Portrait mode is required for the full PULSAR ARCADE experience."
+          onAction={onOpenLandingPage}
+          actionLabel="HOME"
+          actionAriaLabel="Back to overview"
+        />
+      )}
     </div>
   );
 }

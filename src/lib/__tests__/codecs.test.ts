@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  COMPRESSED_LAYER_PREFIX,
   decodeInt8PixelsRle,
   deserializePaintLayers,
+  encodeInt8PixelsCompact,
   encodeInt8PixelsRle,
+  expandLayerRleToLegacy,
   serializePaintLayers,
 } from '../layerCodec';
 import {
@@ -41,6 +44,33 @@ describe('layerCodec RLE & multi-layer serialization', () => {
     const encoded = encodeInt8PixelsRle(pixels);
     const decoded = decodeInt8PixelsRle(encoded, 256);
     expect(Array.from(decoded)).toEqual(Array.from(pixels));
+  });
+
+  it('compresses detailed 640x360 layers losslessly with z1: prefix and expands back to legacy RLE', () => {
+    const w = 640;
+    const h = 360;
+    const pixels = new Int8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        // High-detail gradient + dither pattern simulating imported pixel-art wallpaper
+        pixels[y * w + x] = ((x * 3 + y * 5 + ((x ^ y) & 3)) % 64);
+      }
+    }
+    const legacy = encodeInt8PixelsRle(pixels);
+    const compact = encodeInt8PixelsCompact(pixels);
+    expect(compact.startsWith(COMPRESSED_LAYER_PREFIX)).toBe(true);
+    expect(compact.length).toBeLessThan(legacy.length / 4);
+
+    const decoded = decodeInt8PixelsRle(compact, w * h);
+    expect(decoded.length).toBe(pixels.length);
+    for (let i = 0; i < pixels.length; i++) {
+      if (decoded[i] !== pixels[i]) {
+        throw new Error(`Pixel mismatch at ${i}: ${decoded[i]} !== ${pixels[i]}`);
+      }
+    }
+
+    const expanded = expandLayerRleToLegacy(compact, w * h);
+    expect(expanded).toBe(legacy);
   });
 
   it('merges overflow layers (>8) without losing visible artwork', () => {

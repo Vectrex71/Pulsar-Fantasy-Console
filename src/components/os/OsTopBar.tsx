@@ -319,7 +319,7 @@ export function OsTopBar({
                         <p className="font-pixel text-[10px] font-bold text-[var(--craft-text)]">
                           PULSAR Workstation
                         </p>
-                        <p>Virtual Home Computer &amp; Game OS in 320×180 EHB-64 widescreen.</p>
+                        <p>Virtual Home Computer &amp; Game OS in 320×180 retro widescreen.</p>
                         <p className="text-[10px]">
                           Stage: Arrows/WASD move · Space jump · Paint updates Stage live.
                         </p>

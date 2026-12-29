@@ -45,9 +45,9 @@ export interface OsWindowPreset {
   maxMaximizeHeight?: number;
 }
 
-// Balanced 16-bit Paint studio frame: comfortably fits full 64-color EHB palette strip + 640×360 backdrops (maximizable up to 1360×826)
-export const CRAFT_PAINT_MAX_W = 980;
-export const CRAFT_PAINT_MAX_H = 724;
+// Balanced 16-bit Paint studio frame: fits the full 64-color EHB palette, CYCLE button, and animation bar without scrolling
+export const CRAFT_PAINT_MAX_W = 1040;
+export const CRAFT_PAINT_MAX_H = 788;
 
 export function paintStudioWindowSize(
   viewportW: number,
@@ -70,13 +70,13 @@ const CRAFT_OS_APP_PRESETS: Record<string, OsWindowPreset> = {
     minWidth: 620,
     minHeight: 540,
     maxMaximizeWidth: 1360,
-    maxMaximizeHeight: 826,
+    maxMaximizeHeight: 900,
   },
   'craft-assets': { width: 600, height: 420, minWidth: 480, minHeight: 340, maxMaximizeWidth: 1080, maxMaximizeHeight: 680 },
   'craft-blocks': { width: 760, height: 490, minWidth: 580, minHeight: 380, maxMaximizeWidth: 1360, maxMaximizeHeight: 820 },
   'craft-sound': {
-    width: CRAFT_PAINT_MAX_W,
-    height: CRAFT_PAINT_MAX_H,
+    width: 980,
+    height: 724,
     minWidth: 620,
     minHeight: 540,
     maxMaximizeWidth: 1360,
@@ -91,6 +91,7 @@ const CRAFT_OS_APP_PRESETS: Record<string, OsWindowPreset> = {
   'desktop-prefs': { width: 700, height: 644, minWidth: 660, minHeight: 500, maxMaximizeWidth: 800, maxMaximizeHeight: 740 },
   'craft-trash': { width: 520, height: 380, minWidth: 420, minHeight: 300, maxMaximizeWidth: 920, maxMaximizeHeight: 620 },
   'craft-bbs': { width: 920, height: 650, minWidth: 560, minHeight: 420, maxMaximizeWidth: 1280, maxMaximizeHeight: 860 },
+  'craft-publish': { width: 700, height: 700, minWidth: 560, minHeight: 500, maxMaximizeWidth: 960, maxMaximizeHeight: 860 },
 };
 
 export function getCraftAppWindowPreset(
@@ -130,17 +131,16 @@ export function storeWindowSizeForMode(
   height: number;
 } {
   const maxDesktopH = Math.max(420, desktopH - STORE_DESKTOP_EDGE_GAP * 2);
+  const targetWideW = CRAFT_SCREEN_W * 2 + CRAFT_BORDER_TOTAL;
   if (!isZoomed) {
-    const targetTallH = CRAFT_SCREEN_H * 2 + CRAFT_TITLEBAR_H + CRAFT_BORDER_TOTAL;
-    const targetDefaultW = Math.max(CRAFT_SCREEN_W + CRAFT_BORDER_TOTAL, 880);
+    const targetTallH = 920;
     return {
-      width: Math.min(targetDefaultW, Math.max(560, viewportW - 48)),
+      width: Math.min(targetWideW, Math.max(560, viewportW - 48)),
       height: Math.min(targetTallH, maxDesktopH),
     };
   }
-  const targetWideW = CRAFT_SCREEN_W * 2 + CRAFT_BORDER_TOTAL;
   return {
-    width: Math.min(targetWideW, Math.max(CRAFT_SCREEN_W + CRAFT_BORDER_TOTAL, viewportW - 24)),
+    width: Math.min(1400, Math.max(560, viewportW - 24)),
     height: maxDesktopH,
   };
 }

@@ -21,10 +21,10 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'PULSAR 16 — 16-Bit Fantasy Computer Workstation',
-          short_name: 'PULSAR 16',
+          name: 'Pulsar — Virtual Home Computer & Game OS',
+          short_name: 'Pulsar',
           description:
-            'Standalone 16-bit fantasy computer workstation with EHB-64 graphics, Pixel Editor, Visual Blocks, Audio, DH0: Local Drive, and Cartridge Store.',
+            'Standalone virtual home computer & game workstation with EHB-64 graphics, Pixel Editor, Visual Blocks, 4-Channel Tracker, DH0: Local Drive, and Cartridge Store.',
           theme_color: '#0f1218',
           background_color: '#0f1218',
           display: 'standalone',

@@ -323,6 +323,13 @@ export const CRAFT_TOOLBOX: Blockly.utils.toolbox.ToolboxDefinition = {
         { kind: 'block', type: 'craft_is_scene_active' },
         { kind: 'block', type: 'craft_set_bg_color' },
         { kind: 'block', type: 'craft_set_backdrop' },
+        { kind: 'block', type: 'craft_color_cycle_toggle' },
+        {
+          kind: 'block',
+          type: 'craft_color_cycle_speed',
+          inputs: { FPS: numShadow(8) },
+        },
+        { kind: 'block', type: 'craft_color_cycle_all' },
         {
           kind: 'block',
           type: 'craft_set_parallax',

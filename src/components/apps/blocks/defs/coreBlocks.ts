@@ -1112,6 +1112,60 @@ export function registerCoreBlocks(): void {
     },
   };
 
+  Blockly.Blocks['craft_color_cycle_toggle'] = {
+    init() {
+      this.appendDummyInput()
+        .appendField('color cycle')
+        .appendField(new Blockly.FieldTextInput('Waterfall'), 'NAME')
+        .appendField(
+          new Blockly.FieldDropdown([
+            ['ON', 'ON'],
+            ['OFF', 'OFF'],
+          ]),
+          'STATE'
+        );
+      this.setInputsInline(true);
+      this.setPreviousStatement(true, null);
+      this.setNextStatement(true, null);
+      this.setColour('#7C3AED');
+      this.setTooltip('Turn a named Color Cycling range from Paint on or off at runtime.');
+    },
+  };
+
+  Blockly.Blocks['craft_color_cycle_speed'] = {
+    init() {
+      this.appendValueInput('FPS')
+        .setCheck('Number')
+        .appendField('set color cycle')
+        .appendField(new Blockly.FieldTextInput('Waterfall'), 'NAME')
+        .appendField('speed');
+      this.appendDummyInput().appendField('fps');
+      this.setInputsInline(true);
+      this.setPreviousStatement(true, null);
+      this.setNextStatement(true, null);
+      this.setColour('#7C3AED');
+      this.setTooltip('Set the animation speed (1–30 fps) of a named Color Cycling range.');
+    },
+  };
+
+  Blockly.Blocks['craft_color_cycle_all'] = {
+    init() {
+      this.appendDummyInput()
+        .appendField('set all color cycles')
+        .appendField(
+          new Blockly.FieldDropdown([
+            ['ON', 'ON'],
+            ['OFF', 'OFF'],
+          ]),
+          'STATE'
+        );
+      this.setPreviousStatement(true, null);
+      this.setNextStatement(true, null);
+      this.setColour('#7C3AED');
+      this.setTooltip('Enable or pause all EHB-64 Color Cycling effects on Stage.');
+    },
+  };
+
   Blockly.Blocks['craft_set_parallax'] = {
     init() {
       this.appendValueInput('PX').setCheck('Number').appendField('set backdrop parallax x');

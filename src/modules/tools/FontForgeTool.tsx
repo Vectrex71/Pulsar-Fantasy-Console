@@ -603,7 +603,7 @@ export default function FontForgeTool({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="font-pixel text-[8px] font-bold uppercase tracking-wider text-[var(--craft-text-muted)]">
-                EHB-64 Ink #{String(fontColor).padStart(2, '0')}
+                Ink #{String(fontColor).padStart(2, '0')}
               </span>
               <button
                 type="button"

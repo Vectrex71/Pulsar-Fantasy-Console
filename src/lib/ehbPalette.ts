@@ -101,3 +101,38 @@ export function getHalfbriteIndex(index: number): number {
   if (index < 0) return -1;
   return index < 32 ? index + 32 : index;
 }
+
+// Ramp-sorted 4×16 visual display order for Paint (stored indices 0..63 stay untouched).
+// Each row groups one hue family flowing dark/shadow → mid → bright.
+export const EHB_PALETTE_DISPLAY_ORDER: readonly number[] = [
+  // Neutrals (dark → mid → light)
+  32, 0, 51, 19,
+  50, 18, 49, 17,
+  48, 16, 34, 2,
+  // Reds
+  52, 35, 20, 3,
+  // Oranges / Amber
+  53, 36, 21, 4,
+  // Golds / Yellows
+  54, 37, 22, 5,
+  // Warm Highlights / Skin / Cream
+  55, 47, 15, 23,
+  // Limes / Greens
+  38, 56, 24, 6,
+  // Emeralds / Teal
+  39, 7, 40, 8,
+  // Mint / Glacier Ice
+  57, 25, 58, 26,
+  // Cyans / Sky
+  41, 9, 59, 27,
+  // Blues
+  33, 1, 42, 10,
+  // Indigo / Violet
+  43, 11, 44, 12,
+  // Plum / Magenta
+  60, 28, 45, 13,
+  // Berry / Rose
+  61, 29, 46, 14,
+  // Earth / Browns
+  63, 31, 62, 30,
+];

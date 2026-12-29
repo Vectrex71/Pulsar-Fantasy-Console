@@ -378,7 +378,10 @@ export function Taskbar({
                       {
                         label: 'Community',
                         items: shortcuts.filter(
-                          (sc) => sc.id === 'craft-store' || sc.id === 'craft-bbs'
+                          (sc) =>
+                            sc.id === 'craft-store' ||
+                            sc.id === 'craft-publish' ||
+                            sc.id === 'craft-bbs'
                         ),
                       },
                     ] as const
@@ -486,7 +489,7 @@ export function Taskbar({
                 transition={{ duration: 0.14, ease: 'linear' }}
                 className="relative inline-block font-mono-tech text-[10.5px] font-semibold tracking-tight whitespace-nowrap text-[var(--craft-text-muted)]"
               >
-                PULSAR · 640×360 EHB-64 · READY
+                PULSAR · 640×360 · READY
               </motion.span>
             </div>
           )}

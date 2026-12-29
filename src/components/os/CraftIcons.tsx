@@ -150,6 +150,20 @@ export function CraftAppIcon({ iconKey, size = 16, className = '' }: CraftIconPr
             <rect x="9" y="7" width="3" height="7" fill="#334155" />
           </g>
         );
+      case 'publish':
+        return (
+          <g>
+            {/* Disk Upload / Launch Arrow */}
+            <rect x="2" y="10" width="12" height="4" fill="#1E293B" />
+            <rect x="3" y="11" width="10" height="2" fill="#38BDF8" />
+            <rect x="10" y="11" width="2" height="2" fill="#FFFFFF" />
+            <rect x="7" y="4" width="2" height="7" fill="#0EA5E9" />
+            <rect x="6" y="3" width="4" height="2" fill="#38BDF8" />
+            <rect x="5" y="4" width="2" height="2" fill="#38BDF8" />
+            <rect x="9" y="4" width="2" height="2" fill="#38BDF8" />
+            <rect x="7" y="2" width="2" height="2" fill="#E0F2FE" />
+          </g>
+        );
       case 'bbs':
         return (
           <g>

@@ -15,6 +15,42 @@ export const BUNDLED_SPACE_DEBRIS_NAME = 'SPACE DEBRIS.MOD';
 export const BUNDLED_RUNNER_BLOCKS_ID = 'lib-sys-runner-blocks';
 export const BUNDLED_RUNNER_BLOCKS_NAME = 'Pixel Runner Logic';
 
+export interface BundledWallpaperSpec {
+  id: string;
+  name: string;
+  url: string;
+}
+
+export const BUNDLED_WALLPAPERS: readonly BundledWallpaperSpec[] = [
+  {
+    id: 'lib-sys-wallpaper-01',
+    name: 'PULSAR ROBOT WALLPAPER 01',
+    url: '/Pulsar%20Robot%20Wallpaper%2001.jpg',
+  },
+  {
+    id: 'lib-sys-wallpaper-02',
+    name: 'PULSAR ROBOT WALLPAPER 02',
+    url: '/Pulsar%20Robot%20Wallpaper%2002.jpg',
+  },
+  {
+    id: 'lib-sys-wallpaper-03',
+    name: 'PULSAR ROBOT WALLPAPER 03',
+    url: '/Pulsar%20Robot%20Wallpaper%2003.jpg',
+  },
+  {
+    id: 'lib-sys-wallpaper-04',
+    name: 'PULSAR ROBOT WALLPAPER 04',
+    url: '/Pulsar%20Robot%20Wallpaper%2004.jpg',
+  },
+  {
+    id: 'lib-sys-wallpaper-05',
+    name: 'PULSAR ROBOT WALLPAPER 05',
+    url: '/Pulsar%20Robot%20Wallpaper%2005.jpg',
+  },
+];
+
+export const DEFAULT_BUNDLED_WALLPAPER_URL = BUNDLED_WALLPAPERS[1].url;
+
 interface SystemFolderSpec {
   id: string;
   name: string;
@@ -163,4 +199,36 @@ export async function seedBundledRunnerBlocksAsset(
   } catch {
     return null;
   }
+}
+
+/**
+ * Seeds the 5 bundled PULSAR robot wallpapers into SYSTEM / ASSETS / Wallpaper
+ * without duplicating entries the user already imported with the same name.
+ */
+export function seedBundledWallpapers(existingAssets: LibraryAsset[]): LibraryAsset[] {
+  const existingIds = new Set(existingAssets.map((a) => a.id));
+  const existingWallpaperNames = new Set(
+    existingAssets
+      .filter((a) => a.folderId === SYSTEM_ASSETS_WALLPAPER_ID)
+      .map((a) => a.name.trim().toLowerCase())
+  );
+
+  const now = Date.now();
+  const seeded: LibraryAsset[] = [];
+
+  BUNDLED_WALLPAPERS.forEach((spec, idx) => {
+    if (existingIds.has(spec.id) || existingWallpaperNames.has(spec.name.toLowerCase())) {
+      return;
+    }
+    seeded.push({
+      id: spec.id,
+      kind: 'backdrop',
+      name: spec.name,
+      folderId: SYSTEM_ASSETS_WALLPAPER_ID,
+      imageDataUrl: spec.url,
+      updatedAtMs: now - idx,
+    });
+  });
+
+  return seeded;
 }

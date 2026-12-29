@@ -58,16 +58,23 @@ import { BbsAvatar } from './bbs/BbsAvatar';
 import { BbsAuthModal } from './bbs/BbsAuthModal';
 import { BbsProfilePanel } from './bbs/BbsProfilePanel';
 import { BbsCodeInsertButton, BbsRichBody } from './bbs/BbsRichBody';
+import type { PulsarBlockSnippetPayload } from './blocks/blockSnippetCodec';
 
 interface CraftBbsAppProps {
   theme: CraftTheme;
   projectAssets: ProjectAsset[];
+  onInsertBlockSnippet?: (snippet: PulsarBlockSnippetPayload) => void;
   onNotify: (msg: string) => void;
 }
 
 type BbsTab = 'forum' | 'shoutbox' | 'profile';
 
-export function CraftBbsApp({ theme, projectAssets, onNotify }: CraftBbsAppProps) {
+export function CraftBbsApp({
+  theme,
+  projectAssets,
+  onInsertBlockSnippet,
+  onNotify,
+}: CraftBbsAppProps) {
   const bbsIdentity = getAppColorIdentity('craft-bbs', theme);
   const [activeTab, setActiveTab] = useState<BbsTab>('forum');
   const [authReady, setAuthReady] = useState(false);
@@ -839,7 +846,10 @@ export function CraftBbsApp({ theme, projectAssets, onNotify }: CraftBbsAppProps
                       </span>
                     )}
                   </div>
-                  <BbsRichBody text={selectedThread.body} />
+                  <BbsRichBody
+                    text={selectedThread.body}
+                    onInsertBlockSnippet={onInsertBlockSnippet}
+                  />
                 </>
               )}
             </article>
@@ -970,7 +980,11 @@ export function CraftBbsApp({ theme, projectAssets, onNotify }: CraftBbsAppProps
                         </div>
                       </form>
                     ) : (
-                      <BbsRichBody text={rep.body} compact />
+                      <BbsRichBody
+                        text={rep.body}
+                        compact
+                        onInsertBlockSnippet={onInsertBlockSnippet}
+                      />
                     )}
                   </div>
                 </div>

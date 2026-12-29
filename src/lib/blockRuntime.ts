@@ -240,6 +240,9 @@ export interface StageRuntimeApi {
   setAmbientDarkness: (darknessPct: number, colorIdx?: number) => void;
   drawLight: (x: number, y: number, radius: number, strengthPct?: number) => void;
   setCrtEnabled: (enabled: boolean) => void;
+  setColorCycleEnabled?: (nameOrId: string, enabled: boolean) => void;
+  setColorCycleSpeed?: (nameOrId: string, speed: number) => void;
+  setAllColorCyclesEnabled?: (enabled: boolean) => void;
   spawnParticles: (
     x: number,
     y: number,

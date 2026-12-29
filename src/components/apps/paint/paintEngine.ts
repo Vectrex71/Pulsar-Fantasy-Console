@@ -131,13 +131,14 @@ export function compositeLayersToBuffer(
  */
 export function blitBufferToImageData(
   composite: PixelBuffer,
-  imgData: ImageData
+  imgData: ImageData,
+  lut: Uint32Array = EHB_ABGR32
 ): void {
   const dst32 = new Uint32Array(imgData.data.buffer);
   const len = Math.min(composite.length, dst32.length);
   for (let i = 0; i < len; i++) {
     const c = composite[i];
-    dst32[i] = c >= 0 && c < EHB_ABGR32.length ? EHB_ABGR32[c] : 0;
+    dst32[i] = c >= 0 && c < lut.length ? lut[c] : 0;
   }
 }
 
@@ -156,7 +157,8 @@ export function updateCompositeDirtyRect(
   x0: number,
   y0: number,
   x1: number,
-  y1: number
+  y1: number,
+  lut: Uint32Array = EHB_ABGR32
 ): { rx: number; ry: number; rw: number; rh: number } | null {
   const rx0 = Math.max(0, Math.min(x0, x1));
   const ry0 = Math.max(0, Math.min(y0, y1));
@@ -177,7 +179,7 @@ export function updateCompositeDirtyRect(
         if (v >= 0) color = v;
       }
       composite[idx] = color;
-      dst32[idx] = color >= 0 && color < EHB_ABGR32.length ? EHB_ABGR32[color] : 0;
+      dst32[idx] = color >= 0 && color < lut.length ? lut[color] : 0;
     }
   }
   return { rx: rx0, ry: ry0, rw: rx1 - rx0 + 1, rh: ry1 - ry0 + 1 };

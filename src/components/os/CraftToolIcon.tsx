@@ -229,6 +229,19 @@ export function CraftToolIcon({ appId, size = 'md', selected = false }: CraftToo
           </g>
         );
 
+      case 'craft-publish':
+        return (
+          <g>
+            <rect x="5" y="15" width="16" height="5" fill="#1E293B" />
+            <rect x="6" y="16" width="14" height="3" fill="#0284C7" />
+            <rect x="16" y="17" width="2" height="1" fill="#BAE6FD" />
+            <rect x="11" y="9" width="4" height="8" fill="#38BDF8" />
+            <rect x="9" y="10" width="8" height="2" fill="#7DD3FC" />
+            <rect x="10" y="8" width="6" height="2" fill="#E0F2FE" />
+            <rect x="12" y="6" width="2" height="2" fill="#FFFFFF" />
+          </g>
+        );
+
       case 'craft-bbs':
         return (
           <g>

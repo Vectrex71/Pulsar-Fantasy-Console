@@ -7,6 +7,7 @@ import type {
   AppId,
   CartridgeBackdrop,
   CartridgeShellColor,
+  ColorCycleRange,
   CraftCartridge,
   CraftTheme,
   DesktopProfileState,
@@ -47,6 +48,7 @@ import {
   LazyCraftSfxApp,
   LazyCraftSoundApp,
   LazyCraftStageApp,
+  LazyCraftPublishApp,
   LazyCraftStoreApp,
   LazyCraftSystemApp,
   LazyCraftTextApp,
@@ -59,6 +61,7 @@ import {
 } from './appRegistry';
 import type { WaveEditorRequest } from '../components/apps/CraftWaveApp';
 import { resolveProjectDiskCoverUrl } from '../lib/diskCoverPreview';
+import type { PulsarBlockSnippetPayload } from '../components/apps/blocks/blockSnippetCodec';
 import type { ProjectProperties } from '../lib/projectProperties';
 import { isWindowFullscreenAllowed, type WindowDodgeState } from './hooks/useWindowManager';
 
@@ -107,6 +110,7 @@ interface AppHostProps {
   onSelectPaintColor: (idx: number) => void;
   onUpdatePixels: (pixels: number[], size?: SpriteSize, spriteLayers?: SavedPaintLayer[]) => void;
   onUpdateBackdrop: (backdrop: CartridgeBackdrop | undefined) => void;
+  onUpdateColorCycles?: (cycles: ColorCycleRange[]) => void;
   onUpdateBlocklyWorkspaces: (workspaces: Record<string, string>) => void;
   onUpdateSceneTilemap: (sceneId: string, tilemap: SceneTilemap | null) => void;
   onPauseStage?: () => void;
@@ -125,6 +129,8 @@ interface AppHostProps {
   fontAssetRequest?: { asset: ProjectAsset; nonce: number } | null;
   hitboxAssetRequest?: { asset: ProjectAsset; nonce: number } | null;
   codeAssetRequest?: { asset: ProjectAsset; nonce: number } | null;
+  snippetInsertRequest?: { snippet: PulsarBlockSnippetPayload; nonce: number } | null;
+  onInsertBlockSnippet?: (snippet: PulsarBlockSnippetPayload) => void;
   textAssetRequest?: { asset: ProjectAsset; nonce: number } | null;
   onUpsertAsset: (
     input: Omit<ProjectAsset, 'id' | 'updatedAtMs'> & { id?: string }
@@ -152,6 +158,7 @@ interface AppHostProps {
     url?: string | null;
     fit?: 'cover' | 'contain' | 'tile';
     pixelated?: boolean;
+    pixelWidth?: number;
     activate?: boolean;
   }) => void;
   onToggleGridSnap: () => void;
@@ -531,6 +538,7 @@ export function AppHost(props: AppHostProps) {
             onSelectColor={props.onSelectPaintColor}
             onUpdatePixels={props.onUpdatePixels}
             onUpdateBackdrop={props.onUpdateBackdrop}
+            onUpdateColorCycles={props.onUpdateColorCycles}
             targetRequest={props.paintTargetRequest}
             assetRequest={props.paintAssetRequest}
             onSaveToAssets={props.onUpsertAsset}
@@ -558,7 +566,26 @@ export function AppHost(props: AppHostProps) {
             onStoreItemDeleted={props.onStoreItemDeleted}
             onAddAssetToProject={props.onUpsertAsset}
             onSaveAssetToLibrary={props.onSaveToLibraryFolder}
-            publishRequestNonce={props.storePublishRequestNonce}
+            onInsertBlockSnippet={props.onInsertBlockSnippet}
+            onOpenPublish={() => props.onOpenApp('craft-publish')}
+            onNotify={props.onNotify}
+          />
+        );
+      case 'craft-publish':
+        return (
+          <LazyCraftPublishApp
+            cartridge={cartridge}
+            projects={props.projects}
+            libraryAssets={props.libraryAssets}
+            activeProjectCoverUrl={resolveProjectDiskCoverUrl(
+              cartridge,
+              props.projectProps.iconDataUrl,
+              props.projectProps.iconSpriteAssetId
+            )}
+            onTestLocalStoreItem={props.onTestLocalStoreItem}
+            onStoreItemPublished={props.onStoreItemPublished}
+            onInstallToDesktop={props.onInstallStoreTool}
+            onOpenStore={() => props.onOpenApp('craft-store')}
             onNotify={props.onNotify}
           />
         );
@@ -567,6 +594,7 @@ export function AppHost(props: AppHostProps) {
           <LazyCraftBbsApp
             theme={profile.theme}
             projectAssets={cartridge.assets ?? []}
+            onInsertBlockSnippet={props.onInsertBlockSnippet}
             onNotify={props.onNotify}
           />
         );
@@ -623,6 +651,7 @@ export function AppHost(props: AppHostProps) {
             stageConfig={cartridge.stageConfig}
             blocklyWorkspaces={cartridge.blocklyWorkspaces}
             assetRequest={props.codeAssetRequest}
+            snippetInsertRequest={props.snippetInsertRequest}
             onChangeStageConfig={props.onChangeStageConfig}
             onUpdateBlocklyWorkspaces={props.onUpdateBlocklyWorkspaces}
             onSelectScene={(sceneId) => props.onUpdateProjectProps({ activeSceneId: sceneId })}
@@ -797,6 +826,7 @@ export function AppHost(props: AppHostProps) {
                 win.id === 'craft-project' ||
                 win.id === 'craft-system' ||
                 win.id === 'craft-store' ||
+                win.id === 'craft-publish' ||
                 win.id === 'craft-bbs' ||
                 win.id === 'craft-paint' ||
                 win.id === 'craft-hitbox' ||

@@ -9,6 +9,7 @@ interface LandingPageProps {
   currentTheme: CraftTheme;
   onLaunchOs: (options?: { theme?: CraftTheme; startDemo?: boolean }) => void;
   onOpenArcade?: () => void;
+  onPlayStarterDemo?: () => void;
 }
 
 interface ChassisThemeOption {
@@ -23,6 +24,7 @@ interface ChassisThemeOption {
 
 const HERO_SCREENSHOT_SRC = '/assets/aistudio/Screenshot_2026-12-21_12.47.31_f2674113.png';
 const FULL_SCREENSHOT_SRC = '/assets/aistudio/Screenshot_2026-12-21_12.47.21_e4225c9b.png';
+const LANDING_BG_WALLPAPER_SRC = '/assets/aistudio/Pulsar_Robot_Wallpaper_01_d6408839.jpg';
 
 const CHASSIS_THEMES: ChassisThemeOption[] = [
   {
@@ -120,7 +122,12 @@ function MediaFrame({
   );
 }
 
-export function LandingPage({ currentTheme, onLaunchOs, onOpenArcade }: LandingPageProps) {
+export function LandingPage({
+  currentTheme,
+  onLaunchOs,
+  onOpenArcade,
+  onPlayStarterDemo,
+}: LandingPageProps) {
   const [selectedTheme, setSelectedTheme] = useState<CraftTheme>(currentTheme);
   const [selectedColorIndex, setSelectedColorIndex] = useState<number>(2); // Pure White / Studio Blue highlight
   const [copiedHex, setCopiedHex] = useState<string | null>(null);
@@ -189,7 +196,7 @@ export function LandingPage({ currentTheme, onLaunchOs, onOpenArcade }: LandingP
       ref={scrollContainerRef}
       className="landing-root relative h-screen w-full overflow-x-hidden overflow-y-auto selection:bg-[#2563eb] selection:text-white"
     >
-      {/* Fixed dark, transparent scroll-zooming backdrop using the hero workstation capture */}
+      {/* Fixed scroll-zooming backdrop using the Pulsar Robot motherboard wallpaper */}
       {!bgFailed && (
         <div
           aria-hidden="true"
@@ -197,13 +204,12 @@ export function LandingPage({ currentTheme, onLaunchOs, onOpenArcade }: LandingP
         >
           <img
             ref={bgImageRef}
-            src={HERO_SCREENSHOT_SRC}
+            src={LANDING_BG_WALLPAPER_SRC}
             alt=""
-            referrerPolicy="no-referrer"
             onError={() => setBgFailed(true)}
-            className="h-full w-full origin-center object-cover object-center opacity-[0.20] blur-[1px] brightness-[0.55] saturate-[0.72] will-change-transform"
+            className="h-full w-full origin-center object-cover object-center opacity-[0.62] brightness-[0.95] saturate-[1.05] will-change-transform"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0f1218]/52 via-[#0f1218]/60 to-[#0f1218]/78" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0b0f18]/30 via-[#0d121d]/40 to-[#0b0f18]/58" />
         </div>
       )}
 
@@ -313,27 +319,16 @@ export function LandingPage({ currentTheme, onLaunchOs, onOpenArcade }: LandingP
 
                 <button
                   type="button"
-                  onClick={() => onLaunchOs({ theme: selectedTheme, startDemo: true })}
+                  onClick={() =>
+                    onPlayStarterDemo
+                      ? onPlayStarterDemo()
+                      : onLaunchOs({ theme: selectedTheme, startDemo: true })
+                  }
                   className="landing-transition inline-flex h-12 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap text-sm font-semibold text-[#f2f4f8] underline decoration-white/30 underline-offset-4 transition-colors duration-150 hover:decoration-[#60a5fa] hover:text-[#93c5fd] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#60a5fa]"
                 >
                   <Play size={14} aria-hidden="true" />
                   <span>Try Pixel Runner Demo</span>
                 </button>
-
-                {onOpenArcade && (
-                  <button
-                    type="button"
-                    onClick={onOpenArcade}
-                    className="landing-transition inline-flex h-12 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap text-sm font-semibold text-[#7dd3fc] underline decoration-[#38bdf8]/40 underline-offset-4 transition-colors duration-150 hover:decoration-[#7dd3fc] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#60a5fa]"
-                  >
-                    <Gamepad2 size={15} aria-hidden="true" />
-                    <span>Open Arcade</span>
-                  </button>
-                )}
-              </div>
-
-              <div className="relative z-10 mt-6">
-                <PWAInstallButton variant="landing" className="h-9 px-3.5 text-xs" />
               </div>
             </div>
 
@@ -401,7 +396,7 @@ export function LandingPage({ currentTheme, onLaunchOs, onOpenArcade }: LandingP
         {/* Core Capabilities — Asymmetric Bento Grid */}
         <section
           id="capabilities"
-          className="scroll-mt-16 border-t border-white/10 bg-[#131720]/62 py-20 lg:py-24"
+          className="scroll-mt-16 border-t border-white/10 bg-[#131720]/48 py-20 lg:py-24"
         >
           <div className="mx-auto max-w-[1200px] px-6 lg:px-8">
             <div className="max-w-2xl">
@@ -415,7 +410,7 @@ export function LandingPage({ currentTheme, onLaunchOs, onOpenArcade }: LandingP
               <article className="flex flex-col overflow-hidden rounded-xl border border-white/12 bg-[#171c26] lg:col-span-7">
                 <div className="w-full overflow-hidden border-b border-white/10 bg-[#14121d]">
                   <MediaFrame
-                    src="/assets/aistudio/image_da9c6849.png"
+                    src="/assets/aistudio/image_da9c6849__1__da9c6849.png"
                     alt="PULSAR Paint window displaying the Twilight Mountains layered backdrop with drawing tools and the EHB-64 color palette"
                     fallbackTitle="PULSAR Paint"
                     className="block h-auto w-full"
@@ -567,7 +562,7 @@ export function LandingPage({ currentTheme, onLaunchOs, onOpenArcade }: LandingP
         {/* Full Uncropped Ultrawide Desktop Showcase (Retro Beige '87) */}
         <section
           id="full-desktop"
-          className="scroll-mt-16 border-t border-white/10 bg-[#0f1218]/65 py-20 lg:py-24"
+          className="scroll-mt-16 border-t border-white/10 bg-[#0f1218]/50 py-20 lg:py-24"
         >
           <div className="mx-auto max-w-[1200px] px-6 lg:px-8">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -722,7 +717,7 @@ export function LandingPage({ currentTheme, onLaunchOs, onOpenArcade }: LandingP
         {/* Virtual Hardware Specs & Real System Limits */}
         <section
           id="specs"
-          className="scroll-mt-16 border-t border-white/10 bg-[#0f1218]/65 py-20 lg:py-24"
+          className="scroll-mt-16 border-t border-white/10 bg-[#0f1218]/50 py-20 lg:py-24"
         >
           <div className="mx-auto max-w-[1200px] px-6 lg:px-8">
             <div className="max-w-2xl">
@@ -847,7 +842,7 @@ export function LandingPage({ currentTheme, onLaunchOs, onOpenArcade }: LandingP
         {/* Ownership, Export & Final Action Band */}
         <section
           id="ownership"
-          className="scroll-mt-16 border-t border-white/10 bg-[#131720]/62 py-20 lg:py-24"
+          className="scroll-mt-16 border-t border-white/10 bg-[#131720]/48 py-20 lg:py-24"
         >
           <div className="mx-auto max-w-[1200px] px-6 lg:px-8">
             <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-start">
@@ -899,7 +894,11 @@ export function LandingPage({ currentTheme, onLaunchOs, onOpenArcade }: LandingP
                   </button>
                   <button
                     type="button"
-                    onClick={() => onLaunchOs({ theme: selectedTheme, startDemo: true })}
+                    onClick={() =>
+                      onPlayStarterDemo
+                        ? onPlayStarterDemo()
+                        : onLaunchOs({ theme: selectedTheme, startDemo: true })
+                    }
                     className="landing-transition inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md border border-white/18 bg-transparent px-5 text-sm font-semibold text-[#f2f4f8] transition-colors duration-150 hover:border-white/40 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#60a5fa]"
                   >
                     <Play size={14} aria-hidden="true" />
@@ -1006,13 +1005,13 @@ export function LandingPage({ currentTheme, onLaunchOs, onOpenArcade }: LandingP
               rel="noopener noreferrer"
               aria-label="SynLabs — hj-wuethrich.cv"
               title="SynLabs — hj-wuethrich.cv"
-              className="landing-transition inline-flex h-9 shrink-0 items-center justify-center rounded-md border border-[#3a4a66] bg-[#141923] px-3 transition-colors duration-150 hover:border-[#6078a0] hover:bg-[#1b2230] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#60a5fa]"
+              className="landing-transition inline-flex h-9 shrink-0 items-center justify-center rounded-md border border-[#3a4a66] bg-[#141923] px-2.5 transition-colors duration-150 hover:border-[#6078a0] hover:bg-[#1b2230] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#60a5fa]"
             >
               <img
                 src="/assets/aistudio/SynLabsLogo_abed967b_abed967b.png"
                 alt="SynLabs"
                 referrerPolicy="no-referrer"
-                className="block h-3.5 w-auto select-none rounded-[2px]"
+                className="block h-3.5 w-[64px] select-none rounded-[2px] object-fill"
               />
             </a>
           </div>

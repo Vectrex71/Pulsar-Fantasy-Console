@@ -3,6 +3,7 @@ import * as Blockly from 'blockly';
 import {
   Archive,
   Check,
+  ClipboardPaste,
   Code2,
   Copy,
   Flag,
@@ -65,6 +66,14 @@ import {
   type SerializedBlockTransferPayload,
 } from './blocks/blockTransfer';
 import {
+  appendBlockSnippetToWorkspace,
+  formatBlockSnippetText,
+  parseBlockSnippet,
+  serializeBlockToSnippet,
+  serializeWorkspaceToSnippet,
+  type PulsarBlockSnippetPayload,
+} from './blocks/blockSnippetCodec';
+import {
   searchBlocksAcrossTabs,
   type ProjectBlockSearchHit,
 } from './blocks/projectBlockSearch';
@@ -77,6 +86,7 @@ import { ProjectBlockSearchModal } from './blocks/ProjectBlockSearchModal';
 
 const BLOCK_COPY_MENU_ID = 'craft_copy_block_to_tab';
 const BLOCK_MOVE_MENU_ID = 'craft_move_block_to_tab';
+const BLOCK_COPY_SNIPPET_MENU_ID = 'craft_copy_block_snippet';
 
 const BLOCKLY_STORAGE_PREFIX = 'pulsar_blockly_v2_';
 const ASSET_BLOCKLY_PREFIX = 'pulsar_blockly_asset_v2_';
@@ -181,6 +191,7 @@ interface CraftBlocksAppProps {
   stageConfig: StageConfig;
   blocklyWorkspaces?: Record<string, string>;
   assetRequest?: { asset: ProjectAsset; nonce: number } | null;
+  snippetInsertRequest?: { snippet: PulsarBlockSnippetPayload; nonce: number } | null;
   onChangeStageConfig: (patch: Partial<StageConfig>) => void;
   onUpdateBlocklyWorkspaces?: (workspaces: Record<string, string>) => void;
   onSelectScene: (sceneId: string) => void;
@@ -214,6 +225,7 @@ export function CraftBlocksApp({
   stageConfig,
   blocklyWorkspaces,
   assetRequest,
+  snippetInsertRequest,
   onUpdateBlocklyWorkspaces,
   onSelectScene,
   onUpdateScenes,
@@ -243,6 +255,7 @@ export function CraftBlocksApp({
   const suppressSyncRef = useRef<boolean>(false);
   const hasEditedSceneRef = useRef<boolean>(false);
   const lastAssetNonceRef = useRef<number>(0);
+  const lastSnippetNonceRef = useRef<number>(0);
   const cloudPushTimerRef = useRef<number | null>(null);
   const lastCompiledProgramRef = useRef<CompiledBlockProgram | null>(null);
   const lastEmittedWorkspacesRef = useRef<string>('');
@@ -285,6 +298,10 @@ export function CraftBlocksApp({
   const [showProjectSearch, setShowProjectSearch] = useState<boolean>(false);
   const [projectSearchQuery, setProjectSearchQuery] = useState<string>('');
   const pendingFocusBlockIdRef = useRef<string | null>(null);
+  const [pasteModalOpen, setPasteModalOpen] = useState<boolean>(false);
+  const [pasteModalText, setPasteModalText] = useState<string>('');
+  const [pasteModalError, setPasteModalError] = useState<string | null>(null);
+  const copyBlockSnippetRef = useRef<((block: Blockly.Block) => void) | null>(null);
   const openBlockTransferRef = useRef<
     ((block: Blockly.Block, mode: 'copy' | 'move') => void) | null
   >(null);
@@ -719,8 +736,48 @@ export function CraftBlocksApp({
       }
     };
 
+    copyBlockSnippetRef.current = (block) => {
+      if (block.isInFlyout || block.isShadow() || block.workspace.isReadOnly()) return;
+      const snippet = serializeBlockToSnippet(block, block.workspace, block.type);
+      if (!snippet) {
+        onNotify?.('Could not export that block stack.');
+        return;
+      }
+      const text = formatBlockSnippetText(snippet);
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        void navigator.clipboard.writeText(text).catch(() => undefined);
+      }
+      soundEngine.playSfx('powerup');
+      onNotify?.(`Copied ${snippet.blockCount} blocks as a BBS/Store snippet!`);
+    };
+
     registerTransferContextMenu(BLOCK_COPY_MENU_ID, 'Copy to Tab…', 5, 'copy');
     registerTransferContextMenu(BLOCK_MOVE_MENU_ID, 'Move to Tab…', 5.1, 'move');
+
+    try {
+      if (Blockly.ContextMenuRegistry.registry.getItem(BLOCK_COPY_SNIPPET_MENU_ID)) {
+        Blockly.ContextMenuRegistry.registry.unregister(BLOCK_COPY_SNIPPET_MENU_ID);
+      }
+      Blockly.ContextMenuRegistry.registry.register({
+        id: BLOCK_COPY_SNIPPET_MENU_ID,
+        scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK,
+        displayText: 'Copy Block Snippet',
+        weight: 5.2,
+        preconditionFn(scope) {
+          const blk = scope.block;
+          if (!blk || blk.isInFlyout || blk.isShadow() || blk.workspace.isReadOnly()) {
+            return 'hidden';
+          }
+          return 'enabled';
+        },
+        callback(scope) {
+          if (!scope.block) return;
+          copyBlockSnippetRef.current?.(scope.block);
+        },
+      });
+    } catch {
+      // ignore duplicate registration issues
+    }
 
     const ro = new ResizeObserver(() => {
       Blockly.svgResize(ws);
@@ -747,12 +804,16 @@ export function CraftBlocksApp({
       ro.disconnect();
       ws.removeChangeListener(onWorkspaceChange);
       openBlockTransferRef.current = null;
+      copyBlockSnippetRef.current = null;
       try {
         if (Blockly.ContextMenuRegistry.registry.getItem(BLOCK_COPY_MENU_ID)) {
           Blockly.ContextMenuRegistry.registry.unregister(BLOCK_COPY_MENU_ID);
         }
         if (Blockly.ContextMenuRegistry.registry.getItem(BLOCK_MOVE_MENU_ID)) {
           Blockly.ContextMenuRegistry.registry.unregister(BLOCK_MOVE_MENU_ID);
+        }
+        if (Blockly.ContextMenuRegistry.registry.getItem(BLOCK_COPY_SNIPPET_MENU_ID)) {
+          Blockly.ContextMenuRegistry.registry.unregister(BLOCK_COPY_SNIPPET_MENU_ID);
         }
       } catch {
         // ignore unregister errors on unmount
@@ -942,6 +1003,94 @@ export function CraftBlocksApp({
     syncWorkspaceToRuntime(ws);
     ws.scrollCenter();
   }, [assetRequest, syncWorkspaceToRuntime]);
+
+  // Insert a block snippet forwarded from BBS or Store directly into the active tab
+  useEffect(() => {
+    if (!snippetInsertRequest || snippetInsertRequest.nonce === lastSnippetNonceRef.current) return;
+    const ws = workspaceRef.current;
+    if (!ws) return;
+    lastSnippetNonceRef.current = snippetInsertRequest.nonce;
+
+    const { snippet } = snippetInsertRequest;
+    const result = appendBlockSnippetToWorkspace(snippet, ws);
+    if (result.insertedBlocks > 0) {
+      hasEditedSceneRef.current = true;
+      syncWorkspaceToRuntime(ws, getCurrentTabKey());
+      soundEngine.playSfx('powerup');
+      onNotify?.(
+        `Inserted ${result.insertedBlocks} blocks${snippet.title ? ` ("${snippet.title}")` : ''} into this tab!`
+      );
+    } else {
+      onNotify?.('Could not insert any blocks from that snippet.');
+    }
+  }, [snippetInsertRequest, syncWorkspaceToRuntime, getCurrentTabKey, onNotify]);
+
+  const handleCopyTabOrSelectionSnippet = () => {
+    const ws = workspaceRef.current;
+    if (!ws) return;
+    const activeScene = scenes.find((s) => s.id === activeSceneId);
+    const selected = Blockly.getSelected();
+    let snippet: PulsarBlockSnippetPayload | null = null;
+    if (selected instanceof Blockly.Block && !selected.isInFlyout && !selected.isShadow()) {
+      snippet = serializeBlockToSnippet(selected, ws, selected.type);
+    } else {
+      snippet = serializeWorkspaceToSnippet(ws, activeScene?.name ?? 'Snippet');
+    }
+    if (!snippet) {
+      onNotify?.('No blocks to copy yet.');
+      return;
+    }
+    const text = formatBlockSnippetText(snippet);
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(text).catch(() => undefined);
+    }
+    soundEngine.playSfx('powerup');
+    onNotify?.(
+      `Copied ${snippet.blockCount} blocks as a BBS/Store snippet! Paste it into BBS or Blocks.`
+    );
+  };
+
+  const handleOpenPasteSnippetModal = () => {
+    setPasteModalError(null);
+    setPasteModalText('');
+    setPasteModalOpen(true);
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.readText) {
+      void navigator.clipboard
+        .readText()
+        .then((clip) => {
+          if (clip && parseBlockSnippet(clip)) {
+            setPasteModalText(clip);
+          }
+        })
+        .catch(() => undefined);
+    }
+  };
+
+  const handleConfirmPasteSnippet = () => {
+    const ws = workspaceRef.current;
+    if (!ws) return;
+    const parsed = parseBlockSnippet(pasteModalText);
+    if (!parsed) {
+      setPasteModalError(
+        'Invalid block snippet. Paste a ```pulsar-blocks``` block or Blockly JSON copied from BBS, Store, or Blocks.'
+      );
+      return;
+    }
+    const result = appendBlockSnippetToWorkspace(parsed, ws);
+    if (result.insertedBlocks <= 0) {
+      setPasteModalError('Snippet did not contain any valid blocks for this editor.');
+      return;
+    }
+    hasEditedSceneRef.current = true;
+    syncWorkspaceToRuntime(ws, getCurrentTabKey());
+    soundEngine.playSfx('powerup');
+    setPasteModalOpen(false);
+    setPasteModalText('');
+    setPasteModalError(null);
+    onNotify?.(
+      `Inserted ${result.insertedBlocks} blocks${parsed.title ? ` ("${parsed.title}")` : ''} into this tab!`
+    );
+  };
 
   // Spawn ready-wired Blockly block for a ProjectAsset
   const spawnBlocksForAsset = (found: ProjectAsset) => {
@@ -1807,11 +1956,31 @@ export function CraftBlocksApp({
                 <X size={12} />
               </button>
             </div>
-            <pre className="craft-scroll min-h-0 flex-1 overflow-auto p-2.5 font-mono-tech text-[11px] leading-relaxed text-[var(--craft-text)] select-text">
+            <div className="flex shrink-0 items-center gap-1.5 border-b border-[var(--craft-divider)] bg-[var(--craft-surface)]/55 px-2 py-1.5">
+              <button
+                type="button"
+                onClick={handleCopyTabOrSelectionSnippet}
+                title="Copy selected block stack (or full tab) as a BBS/Store snippet"
+                className="neu-btn inline-flex flex-1 items-center justify-center gap-1 px-2 py-1 font-tracker-mono text-[9.5px] font-bold text-[var(--craft-accent)] cursor-pointer whitespace-nowrap"
+              >
+                <Copy size={10} />
+                <span>Copy Blocks</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleOpenPasteSnippetModal}
+                title="Paste a ```pulsar-blocks``` snippet copied from BBS, Store, or Blocks"
+                className="neu-btn inline-flex flex-1 items-center justify-center gap-1 px-2 py-1 font-tracker-mono text-[9.5px] font-bold text-[var(--craft-text)] cursor-pointer whitespace-nowrap"
+              >
+                <ClipboardPaste size={10} />
+                <span>Paste Blocks</span>
+              </button>
+            </div>
+            <pre className="craft-scroll min-h-0 flex-1 overflow-auto p-2.5 font-tracker-mono text-[10.5px] leading-relaxed text-[var(--craft-text)] select-text">
               {generatedCode}
             </pre>
             <div className="border-t border-[var(--craft-divider)] px-2.5 py-1.5 font-pixel text-[9px] text-[var(--craft-text-muted)]">
-              Variables with the same name are shared across all scenes.
+              Tip: Right-click any stack → Copy Block Snippet for BBS.
             </div>
           </aside>
         )}
@@ -2048,6 +2217,90 @@ export function CraftBlocksApp({
             onSelectHit={jumpToHit}
             onClose={() => setShowProjectSearch(false)}
           />
+        );
+      })()}
+
+      {/* Paste Block Snippet Modal */}
+      {pasteModalOpen && (() => {
+        const previewParsed = pasteModalText.trim() ? parseBlockSnippet(pasteModalText) : null;
+        return (
+          <div
+            data-esc-local="true"
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.stopPropagation();
+                setPasteModalOpen(false);
+              }
+            }}
+            className="absolute inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[1px]"
+          >
+            <div className="neu-window flex w-full max-w-[460px] flex-col gap-3 rounded-xl border border-[var(--craft-ink-border)] bg-[var(--craft-elevated)] p-4 shadow-2xl">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <ClipboardPaste size={15} className="text-[var(--craft-accent)]" />
+                  <h3 className="font-pixel text-[11px] font-bold text-[var(--craft-text)]">
+                    Paste Block Snippet
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPasteModalOpen(false)}
+                  aria-label="Close Paste Snippet modal"
+                  className="neu-btn flex h-6 w-6 items-center justify-center cursor-pointer"
+                >
+                  <X size={11} />
+                </button>
+              </div>
+              <p className="text-[11px] leading-relaxed text-[var(--craft-text-muted)]">
+                Paste a <span className="font-tracker-mono font-bold text-[var(--craft-text)]">```pulsar-blocks```</span> snippet copied from the <strong>BBS</strong>, <strong>Store</strong>, or another project tab. The real blocks and variables will be appended below your current blocks.
+              </p>
+              <textarea
+                rows={6}
+                autoFocus
+                value={pasteModalText}
+                onChange={(e) => {
+                  setPasteModalText(e.target.value);
+                  setPasteModalError(null);
+                }}
+                placeholder={'```pulsar-blocks\n{"format":"pulsar-blocks","version":1,...}\n```'}
+                className="neu-inset-sm craft-scroll w-full resize-none px-2.5 py-2 font-tracker-mono text-[10.5px] text-[var(--craft-text)] outline-none"
+              />
+              {previewParsed && (
+                <div className="flex items-center justify-between rounded-md border border-emerald-500/45 bg-emerald-500/10 px-2.5 py-1.5 font-tracker-mono text-[10.5px] font-bold text-emerald-400">
+                  <span>
+                    Ready: {previewParsed.blockCount} blocks
+                    {previewParsed.title ? ` · ${previewParsed.title}` : ''}
+                  </span>
+                  <span>
+                    {previewParsed.stacks.length} stack{previewParsed.stacks.length === 1 ? '' : 's'}
+                  </span>
+                </div>
+              )}
+              {pasteModalError && (
+                <div className="rounded-md border border-[var(--craft-danger)]/50 bg-[var(--craft-danger)]/10 px-2.5 py-1.5 text-[10.5px] font-semibold text-[var(--craft-danger)]">
+                  {pasteModalError}
+                </div>
+              )}
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setPasteModalOpen(false)}
+                  className="neu-btn px-3 py-1.5 text-[11px] font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={!previewParsed}
+                  onClick={handleConfirmPasteSnippet}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--craft-accent)] px-3.5 py-1.5 text-[11px] font-bold text-white shadow-xs transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed hover:brightness-110"
+                >
+                  <Plus size={12} />
+                  <span>Insert Blocks</span>
+                </button>
+              </div>
+            </div>
+          </div>
         );
       })()}
     </div>

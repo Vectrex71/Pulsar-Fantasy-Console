@@ -22,6 +22,7 @@ const CORE_WINDOW_IDS = new Set<string>([
   'craft-hitbox',
   'craft-assets',
   'craft-store',
+  'craft-publish',
   'craft-bbs',
   'desktop-prefs',
   'craft-blocks',
@@ -148,6 +149,7 @@ export function buildDefaultWindows(
   const monitorSize = getCraftAppWindowPreset('craft-monitor', vw, vh);
   const trashSize = getCraftAppWindowPreset('craft-trash', vw, vh);
   const bbsSize = getCraftAppWindowPreset('craft-bbs', vw, vh);
+  const publishSize = getCraftAppWindowPreset('craft-publish', vw, vh);
   const storeSize = storeWindowSizeForMode(false, vw, vh);
 
   const stageX = Math.max(12, Math.min(126, vw - consoleSize.width - 12));
@@ -161,11 +163,14 @@ export function buildDefaultWindows(
     ? stageY
     : Math.max(OS_DESKTOP_EDGE_GAP, Math.round((vh - paintSize.height) / 2));
 
-  // Place tall Store cleanly inside the viewport without clipping below taskbar
-  const storeX = Math.max(132, Math.min(vw - storeSize.width - 24, stageX + 36));
+  // Center the Store cleanly inside the viewport without clipping below taskbar
+  const storeX = Math.max(
+    STORE_DESKTOP_EDGE_GAP,
+    Math.min(vw - storeSize.width - STORE_DESKTOP_EDGE_GAP, Math.round((vw - storeSize.width) / 2))
+  );
   const storeY = Math.max(
     STORE_DESKTOP_EDGE_GAP,
-    Math.min(vh - storeSize.height - STORE_DESKTOP_EDGE_GAP, 26)
+    Math.min(vh - storeSize.height - STORE_DESKTOP_EDGE_GAP, Math.round((vh - storeSize.height) / 2))
   );
 
   return [
@@ -288,6 +293,21 @@ export function buildDefaultWindows(
       isMinimized: false,
       isMaximized: false,
       zIndex: 22,
+    },
+    {
+      id: 'craft-publish',
+      title: 'Publish',
+      windowMode: 'editor',
+      x: Math.max(OS_DESKTOP_EDGE_GAP, Math.round((vw - publishSize.width) / 2)),
+      y: Math.max(OS_DESKTOP_EDGE_GAP, Math.round((vh - publishSize.height) / 2)),
+      width: publishSize.width,
+      height: publishSize.height,
+      minWidth: publishSize.minWidth,
+      minHeight: publishSize.minHeight,
+      isOpen: false,
+      isMinimized: false,
+      isMaximized: false,
+      zIndex: 23,
     },
     {
       id: 'craft-bbs',

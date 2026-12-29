@@ -74,7 +74,7 @@ export function SupportModal({ open, onClose }: SupportModalProps) {
                   <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 border-t border-[var(--craft-divider)] pt-2 font-pixel text-[9px] font-bold text-[var(--craft-text-muted)]">
                     <span>PULSAR 1.0</span>
                     <span aria-hidden="true">·</span>
-                    <span>640×360 EHB-64</span>
+                    <span>640×360 · 64 Colors</span>
                     <span aria-hidden="true">·</span>
                     <span>MIT Open Source</span>
                   </div>

@@ -1371,6 +1371,26 @@ function execChain(startBlock: Blockly.Block | null, ctx: ExecContext): void {
         break;
       }
 
+      case 'craft_color_cycle_toggle': {
+        const name = String(cur.getFieldValue('NAME') ?? '');
+        const on = cur.getFieldValue('STATE') !== 'OFF';
+        ctx.api.setColorCycleEnabled?.(name, on);
+        break;
+      }
+
+      case 'craft_color_cycle_speed': {
+        const name = String(cur.getFieldValue('NAME') ?? '');
+        const fps = toNum(evalExpr(cur.getInputTargetBlock('FPS'), ctx));
+        ctx.api.setColorCycleSpeed?.(name, fps);
+        break;
+      }
+
+      case 'craft_color_cycle_all': {
+        const on = cur.getFieldValue('STATE') !== 'OFF';
+        ctx.api.setAllColorCyclesEnabled?.(on);
+        break;
+      }
+
       case 'craft_set_parallax': {
         const px = toNum(evalExpr(cur.getInputTargetBlock('PX'), ctx));
         const py = toNum(evalExpr(cur.getInputTargetBlock('PY'), ctx));
@@ -3022,6 +3042,21 @@ function formatChain(start: Blockly.Block | null, workspace: Blockly.Workspace, 
       case 'craft_set_backdrop':
         lines.push(
           `${indent}setBackdrop("${getAssetLabelById(String(cur.getFieldValue('BACKDROP') ?? ''))}");`
+        );
+        break;
+      case 'craft_color_cycle_toggle':
+        lines.push(
+          `${indent}setColorCycle("${cur.getFieldValue('NAME')}", ${cur.getFieldValue('STATE') !== 'OFF'});`
+        );
+        break;
+      case 'craft_color_cycle_speed':
+        lines.push(
+          `${indent}setColorCycleSpeed("${cur.getFieldValue('NAME')}", ${formatExpr(cur.getInputTargetBlock('FPS'), workspace)});`
+        );
+        break;
+      case 'craft_color_cycle_all':
+        lines.push(
+          `${indent}setAllColorCycles(${cur.getFieldValue('STATE') !== 'OFF'});`
         );
         break;
       case 'craft_camera_shake':

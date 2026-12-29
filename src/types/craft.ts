@@ -1,5 +1,8 @@
 import type { SfxSynthParams } from '../lib/sfxSynth';
 import type { GameGenreId } from '../lib/gameGenres';
+import type { ColorCycleDirection, ColorCycleRange } from '../lib/ehbColorCycle';
+
+export type { ColorCycleDirection, ColorCycleRange };
 
 export type CraftTheme =
   | 'light-neumorph'
@@ -42,6 +45,7 @@ export type CoreAppId =
   | 'craft-hitbox'
   | 'craft-assets'
   | 'craft-store'
+  | 'craft-publish'
   | 'craft-bbs'
   | 'craft-blocks'
   | 'craft-sound'
@@ -152,6 +156,7 @@ export interface StoreCartridgeSnapshot {
   projectConfig?: CartridgeProjectConfig;
   blocklyWorkspaces?: Record<string, string>;
   tilemaps?: Record<string, SceneTilemap>;
+  colorCycles?: ColorCycleRange[];
   stageConfig: StageConfig;
   offloadedAssets?: boolean;
 }
@@ -406,6 +411,7 @@ export interface CraftCartridge {
   projectConfig?: CartridgeProjectConfig;
   blocklyWorkspaces?: Record<string, string>;
   tilemaps?: Record<string, SceneTilemap>;
+  colorCycles?: ColorCycleRange[];
   stageConfig: StageConfig;
   updatedAtMs: number;
 }
@@ -522,6 +528,7 @@ export interface DesktopProfileState {
   customWallpaperUrl?: string;
   customWallpaperFit?: 'cover' | 'contain' | 'tile';
   customWallpaperPixelated?: boolean;
+  customWallpaperPixelWidth?: number;
   gridSnap: boolean;
   soundEnabled: boolean;
   installedToolIds: string[];
@@ -543,6 +550,7 @@ export const CORE_PROTECTED_APP_IDS: ReadonlySet<string> = new Set<string>([
   'craft-hitbox',
   'craft-assets',
   'craft-store',
+  'craft-publish',
   'craft-bbs',
   'craft-blocks',
   'craft-sound',
@@ -574,6 +582,7 @@ export const STANDARD_TOOL_IDS: CoreAppId[] = [
   'craft-text',
   'craft-monitor',
   'craft-store',
+  'craft-publish',
   'craft-bbs',
 ];
 
@@ -654,7 +663,7 @@ export const CORE_SHORTCUTS: DesktopShortcut[] = [
   { id: 'craft-project', label: 'Project', subtitle: 'Properties & Info', iconKey: 'project' },
   { id: 'craft-stage', label: 'Stage', subtitle: 'Live Stage', iconKey: 'stage' },
   { id: 'craft-map', label: 'Map', subtitle: 'Tile & Map Editor', iconKey: 'map' },
-  { id: 'craft-paint', label: 'Paint', subtitle: 'EHB-64 Sprites', iconKey: 'paint' },
+  { id: 'craft-paint', label: 'Paint', subtitle: 'Sprites & Tilesets', iconKey: 'paint' },
   { id: 'craft-hitbox', label: 'Hitbox', subtitle: 'Sprite & Tile Bounds', iconKey: 'hitbox' },
   { id: 'craft-assets', label: 'Assets', subtitle: 'Project Bin', iconKey: 'assets' },
   { id: 'craft-blocks', label: 'Blocks', subtitle: 'Visual Scripts', iconKey: 'blocks' },
@@ -665,6 +674,7 @@ export const CORE_SHORTCUTS: DesktopShortcut[] = [
   { id: 'craft-text', label: 'Notes', subtitle: 'Project Text', iconKey: 'text' },
   { id: 'craft-monitor', label: 'Monitor', subtitle: 'FPS & Memory', iconKey: 'monitor' },
   { id: 'craft-store', label: 'Store', subtitle: 'Disk Hub', iconKey: 'store' },
+  { id: 'craft-publish', label: 'Publish', subtitle: 'Share to Store', iconKey: 'publish' },
   { id: 'craft-bbs', label: 'BBS', subtitle: 'Forum & Chat', iconKey: 'bbs' },
   { id: 'desktop-prefs', label: 'Preferences', subtitle: 'OS Settings', iconKey: 'prefs' },
 ];

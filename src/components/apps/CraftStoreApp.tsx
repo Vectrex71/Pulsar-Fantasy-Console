@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Blocks,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Copy,
   Download,
   ExternalLink,
   FolderPlus,
@@ -16,41 +19,23 @@ import {
   RefreshCw,
   Search,
   Star,
-  Trash2,
   Trophy,
   Upload,
   X,
 } from 'lucide-react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
-import { auth } from '../../lib/firebase';
 import {
-  deleteFirestoreStoreDisk,
-  isStoreAdminEmail,
-  publishDiskToFirestoreStore,
-} from '../../lib/firestoreStore';
-import {
-  buildStoreSubmissionPackage,
   formatStoreAssetMetaSummary,
   hydrateStoreItemSnapshot,
-  mapAssetKindToStoreCategory,
-  sanitizeCoverDataUrl,
   type GitHubStoreFetchStatus,
 } from '../../lib/githubStore';
 import {
-  hydrateProjectPropertiesFromIdb,
-  loadProjectProperties,
-} from '../../lib/projectProperties';
-import {
   GAME_GENRE_OPTIONS,
-  MAX_GAME_GENRES,
   getGameGenreLabel,
   resolveItemGameGenres,
   type GameGenreId,
 } from '../../lib/gameGenres';
 import type { AssetDraft } from '../../lib/libraryImport';
-import { mergeCartridgeWithLocalBlockly } from '../../os/cartridgeBlocklyMerge';
 import type {
-  CartridgeShellColor,
   CraftCartridge,
   ProjectAsset,
   StoreCatalogItem,
@@ -58,18 +43,18 @@ import type {
 } from '../../types/craft';
 import { CraftCartridgeIcon, resolveCartridgeVariant } from '../os/CraftCartridgeIcon';
 import {
+  formatBlockSnippetText,
+  parseBlockSnippet,
+  serializeBlocklyJsonToSnippet,
+  type PulsarBlockSnippetPayload,
+} from './blocks/blockSnippetCodec';
+import {
   ASSET_CATEGORY_IDS,
   ASSET_KIND_LABELS,
   CATEGORY_LABELS,
-  assetDefaultTags,
-  deriveSubmissionIconKey,
-  downscaleToCoverDataUrl,
   getDiskStickerUrl,
-  getPresetTagsForSubmission,
   isAssetCategoryId,
-  renderAssetCoverDataUrl,
 } from './store/storePublishHelpers';
-import { StorePublishModal, type SubmitModalTab } from './store/StorePublishModal';
 
 type StoreTab = 'featured' | 'charts' | 'categories' | 'installed';
 type StoreCategoryFilter = 'all' | 'assets' | StoreItemCategory;
@@ -91,7 +76,8 @@ interface CraftStoreAppProps {
   onStoreItemDeleted?: (diskId: string) => void;
   onAddAssetToProject?: (draft: AssetDraft) => ProjectAsset | null;
   onSaveAssetToLibrary?: (draft: AssetDraft) => void;
-  publishRequestNonce?: number;
+  onInsertBlockSnippet?: (snippet: PulsarBlockSnippetPayload) => void;
+  onOpenPublish?: () => void;
   onNotify?: (msg: string) => void;
 }
 
@@ -322,11 +308,10 @@ export function CraftStoreApp({
   onOpenStage,
   onRefreshCatalog,
   onTestLocalStoreItem,
-  onStoreItemPublished,
-  onStoreItemDeleted,
   onAddAssetToProject,
   onSaveAssetToLibrary,
-  publishRequestNonce = 0,
+  onInsertBlockSnippet,
+  onOpenPublish,
   onNotify,
 }: CraftStoreAppProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -347,234 +332,14 @@ export function CraftStoreApp({
   const [activeTab, setActiveTab] = useState<StoreTab>('featured');
   const [categoryFilter, setCategoryFilter] = useState<StoreCategoryFilter>('all');
   const [genreFilter, setGenreFilter] = useState<'all' | GameGenreId>('all');
+  const [categoriesOpen, setCategoriesOpen] = useState(true);
+  const [genresOpen, setGenresOpen] = useState(true);
   const [queryText, setQueryText] = useState('');
   const [heroIndex, setHeroIndex] = useState(0);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [userRatings, setUserRatings] = useState<Record<string, number>>(() => loadUserRatings());
   const [storeNotice, setStoreNotice] = useState<string | null>(null);
   const [busyImportId, setBusyImportId] = useState<string | null>(null);
-
-  // Publish modal state (supports Full Disk/Game AND Single Asset)
-  const [submitModalOpen, setSubmitModalOpen] = useState(false);
-  const [submitTab, setSubmitTab] = useState<SubmitModalTab>('details');
-  const [subMode, setSubMode] = useState<'cartridge' | 'asset'>('cartridge');
-  const [subProjectId, setSubProjectId] = useState<string>(() => cartridge?.id ?? '');
-  const [subAssetId, setSubAssetId] = useState<string>('');
-  const [subId, setSubId] = useState('');
-  const [subTitle, setSubTitle] = useState('');
-  const [subCategory, setSubCategory] = useState<StoreItemCategory>('game');
-  const [subGenres, setSubGenres] = useState<GameGenreId[]>([]);
-  const [subArcade, setSubArcade] = useState<boolean>(true);
-  const [subDescription, setSubDescription] = useState('');
-  const [subAuthor, setSubAuthor] = useState('');
-  const [subVersion, setSubVersion] = useState('1.0');
-  const [subColor, setSubColor] = useState<CartridgeShellColor>('cobalt');
-  const [subTags, setSubTags] = useState<string[]>(['60 FPS', 'EHB-64']);
-  const [subCoverDataUrl, setSubCoverDataUrl] = useState<string | undefined>(undefined);
-  const [publishing, setPublishing] = useState(false);
-  const [publishError, setPublishError] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [currentUser, setCurrentUser] = useState<User | null>(() => auth.currentUser);
-  const coverFileInputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (u) => setCurrentUser(u));
-    return () => unsub();
-  }, []);
-
-  const availableProjects = useMemo(() => {
-    const map = new Map<string, CraftCartridge>();
-    for (const p of projects) map.set(p.id, p);
-    if (cartridge) map.set(cartridge.id, cartridge);
-    return Array.from(map.values());
-  }, [projects, cartridge]);
-
-  const applySelectedAssetDefaults = (asset: ProjectAsset | undefined) => {
-    if (!asset) return;
-    setSubAssetId(asset.id);
-    setSubId('');
-    setSubTitle(asset.name);
-    setSubCategory(mapAssetKindToStoreCategory(asset.kind));
-    setSubTags(assetDefaultTags(asset));
-    setSubDescription(
-      `Reusable ${ASSET_KIND_LABELS[asset.kind]} created in PULSAR (${asset.kind === 'backdrop' && (asset.layers?.length ?? 0) > 1 ? `${asset.layers?.length} parallax layers` : asset.width && asset.height ? `${asset.width}×${asset.height}` : asset.kind}).`
-    );
-    const autoCover = renderAssetCoverDataUrl(asset);
-    setSubCoverDataUrl(autoCover);
-  };
-
-  const activePreloadProjectRef = useRef<string>('');
-  const applyScreenshotAsCover = (projectId: string, shot: string | undefined) => {
-    if (!shot) {
-      setSubCoverDataUrl(undefined);
-      return false;
-    }
-    const direct = sanitizeCoverDataUrl(shot);
-    if (direct) {
-      setSubCoverDataUrl(direct);
-      return true;
-    }
-    // Downscale oversized screenshots instead of silently dropping them
-    const img = new Image();
-    img.onload = () => {
-      if (activePreloadProjectRef.current !== projectId) return;
-      const resized = downscaleToCoverDataUrl(img, img.naturalWidth, img.naturalHeight);
-      if (resized) setSubCoverDataUrl(resized);
-    };
-    img.src = shot;
-    return true;
-  };
-
-  const preloadProjectCover = (projectId: string | undefined) => {
-    activePreloadProjectRef.current = projectId ?? '';
-    if (!projectId) {
-      setSubCoverDataUrl(undefined);
-      return;
-    }
-    const syncShot = loadProjectProperties(projectId).screenshots[0]?.dataUrl;
-    if (applyScreenshotAsCover(projectId, syncShot)) return;
-    void hydrateProjectPropertiesFromIdb(projectId).then((idbProps) => {
-      if (activePreloadProjectRef.current !== projectId) return;
-      const shot = idbProps?.screenshots[0]?.dataUrl;
-      if (shot) applyScreenshotAsCover(projectId, shot);
-    });
-  };
-
-  const applyProjectDefaults = (source: CraftCartridge | undefined) => {
-    setSubTitle(source?.title || 'My PULSAR Disk');
-    setSubAuthor(source?.projectConfig?.coderName?.trim() || 'PULSAR Creator');
-    setSubDescription(
-      source?.projectConfig?.description?.trim() ||
-        'PULSAR community game or tool built in EHB-64.'
-    );
-    setSubColor(source?.projectConfig?.cartridgeColor ?? 'cobalt');
-    setSubVersion(source?.projectConfig?.version?.trim() || '1.0');
-    setSubAssetId(source?.assets?.[0]?.id ?? '');
-    preloadProjectCover(source?.id);
-  };
-
-  const openSubmitModal = () => {
-    const activeSource = availableProjects.find((p) => p.id === (cartridge?.id ?? '')) ?? availableProjects[0];
-    setSubMode('cartridge');
-    setSubProjectId(activeSource?.id ?? '');
-    setSubId('');
-    setSubCategory('game');
-    setSubGenres([]);
-    setSubArcade(true);
-    setSubTags(['60 FPS', 'EHB-64']);
-    applyProjectDefaults(activeSource);
-    setPublishError(null);
-    setSubmitTab('details');
-    setSubmitModalOpen(true);
-  };
-
-  const handleSelectProjectInModal = (nextId: string) => {
-    setSubProjectId(nextId);
-    const found = availableProjects.find((p) => p.id === nextId);
-    if (!found) return;
-    applyProjectDefaults(found);
-    if (subMode === 'asset' && (!found.assets || found.assets.length === 0)) {
-      setSubMode('cartridge');
-      setSubCategory('game');
-    }
-  };
-
-  const handleChangeModeInModal = (nextMode: 'cartridge' | 'asset') => {
-    if (nextMode === 'cartridge' && subMode === 'asset') {
-      const source = availableProjects.find((p) => p.id === subProjectId) ?? availableProjects[0];
-      setSubId('');
-      applyProjectDefaults(source);
-    }
-    setSubMode(nextMode);
-  };
-
-  const lastPublishNonceRef = useRef<number>(0);
-  useEffect(() => {
-    if (!publishRequestNonce || publishRequestNonce === lastPublishNonceRef.current) return;
-    lastPublishNonceRef.current = publishRequestNonce;
-    openSubmitModal();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [publishRequestNonce]);
-
-  useEffect(() => {
-    if (!submitModalOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSubmitModalOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [submitModalOpen]);
-
-  const selectedSourceCartridge = useMemo(() => {
-    const raw =
-      availableProjects.find((p) => p.id === subProjectId) ??
-      cartridge ??
-      availableProjects[0];
-    return raw ? mergeCartridgeWithLocalBlockly(raw) : undefined;
-  }, [availableProjects, subProjectId, cartridge]);
-
-  const selectedSourceAssets = useMemo(
-    () => selectedSourceCartridge?.assets ?? [],
-    [selectedSourceCartridge]
-  );
-
-  const selectedSourceAsset = useMemo(
-    () => selectedSourceAssets.find((a) => a.id === subAssetId) ?? selectedSourceAssets[0],
-    [selectedSourceAssets, subAssetId]
-  );
-
-  const activePresetTags = useMemo(
-    () => getPresetTagsForSubmission(subMode, subCategory, selectedSourceAsset?.kind),
-    [subMode, subCategory, selectedSourceAsset?.kind]
-  );
-
-  const effectiveIconKey = useMemo(
-    () => deriveSubmissionIconKey(subMode, subCategory, selectedSourceAsset?.kind),
-    [subMode, subCategory, selectedSourceAsset?.kind]
-  );
-
-  const submissionPackage = useMemo(() => {
-    if (!submitModalOpen) return null;
-    const isAsset = subMode === 'asset' && Boolean(selectedSourceAsset);
-    const allowedTags = subTags.filter((t) => activePresetTags.includes(t));
-    return buildStoreSubmissionPackage(
-      {
-        id: subId.trim() || undefined,
-        submissionMode: isAsset ? 'asset' : 'cartridge',
-        sourceAsset: isAsset ? selectedSourceAsset : undefined,
-        title: subTitle || (isAsset ? selectedSourceAsset?.name || 'PULSAR Asset' : 'My PULSAR Disk'),
-        category: subCategory,
-        description: subDescription || (isAsset ? 'Community PULSAR Asset.' : 'Community PULSAR Disk.'),
-        authorName: subAuthor || 'PULSAR Creator',
-        iconKey: effectiveIconKey,
-        tags: allowedTags,
-        genres: !isAsset && subCategory === 'game' ? subGenres : undefined,
-        arcade: !isAsset && subCategory === 'game' ? subArcade : undefined,
-        cartridgeColor: subColor,
-        version: subVersion || '1.0',
-        coverDataUrl: subCoverDataUrl,
-      },
-      selectedSourceCartridge
-    );
-  }, [
-    submitModalOpen,
-    subMode,
-    subId,
-    subTitle,
-    subCategory,
-    subGenres,
-    subArcade,
-    subDescription,
-    subAuthor,
-    effectiveIconKey,
-    subTags,
-    activePresetTags,
-    subColor,
-    subVersion,
-    subCoverDataUrl,
-    selectedSourceCartridge,
-    selectedSourceAsset,
-  ]);
 
   const featuredSlides = useMemo(() => {
     const picks = items.filter((it) => it.featured || it.isCommunity);
@@ -703,91 +468,6 @@ export function CraftStoreApp({
     setActiveTab('categories');
   };
 
-  const toggleSubGenre = (genre: GameGenreId) => {
-    setSubGenres((prev) =>
-      prev.includes(genre)
-        ? prev.filter((g) => g !== genre)
-        : prev.length >= MAX_GAME_GENRES
-          ? prev
-          : [...prev, genre]
-    );
-  };
-
-  const isMissingRequiredGameGenre =
-    subMode === 'cartridge' && subCategory === 'game' && subGenres.length === 0;
-
-  const toggleSubTag = (tag: string) => {
-    if (!activePresetTags.includes(tag)) return;
-    setSubTags((prev) =>
-      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag].slice(0, 8)
-    );
-  };
-
-  const handlePublishToStore = async () => {
-    if (!submissionPackage || publishing) return;
-    if (isMissingRequiredGameGenre) {
-      setSubmitTab('details');
-      onNotify?.('Please select at least one Game Genre before publishing.');
-      return;
-    }
-    setPublishing(true);
-    setPublishError(null);
-    try {
-      const published = await publishDiskToFirestoreStore(submissionPackage);
-      onStoreItemPublished?.(published);
-      if (published.itemKind !== 'asset') {
-        onInstallToDesktop(published);
-      }
-      setSubmitModalOpen(false);
-      setSelectedItemId(published.id);
-      const msg = `"${published.title}" v${published.version || '1.0'} is now live in the Store!`;
-      setStoreNotice(msg);
-      onNotify?.(msg);
-    } catch (err) {
-      const message =
-        err instanceof Error && err.message
-          ? err.message
-          : 'Could not publish right now. Please try again.';
-      const cleanMsg =
-        message.includes('auth/popup-closed-by-user')
-          ? 'Sign-in cancelled — please sign in with Google to publish.'
-          : message.includes('permission-denied')
-            ? 'Permission denied — please sign in with a verified Google account.'
-            : message;
-      setPublishError(cleanMsg);
-      onNotify?.(cleanMsg);
-    } finally {
-      setPublishing(false);
-    }
-  };
-
-  const handleDeleteCloudDisk = async (item: StoreCatalogItem) => {
-    if (deletingId) return;
-    setDeletingId(item.id);
-    try {
-      await deleteFirestoreStoreDisk(item.id);
-      onStoreItemDeleted?.(item.id);
-      if (selectedItemId === item.id) setSelectedItemId(null);
-      const msg = `Removed "${item.title}" from the Store.`;
-      setStoreNotice(msg);
-      onNotify?.(msg);
-    } catch {
-      onNotify?.(`Could not remove "${item.title}".`);
-    } finally {
-      setDeletingId(null);
-    }
-  };
-
-  const handleTestLocally = () => {
-    if (!submissionPackage) return;
-    onTestLocalStoreItem?.(submissionPackage.metadataItem);
-    setSubmitModalOpen(false);
-    setSelectedItemId(submissionPackage.id);
-    const msg = `"${submissionPackage.metadataItem.title}" mounted as a temporary local preview in Store (cleared on Refresh).`;
-    setStoreNotice(msg);
-    onNotify?.(`"${submissionPackage.metadataItem.title}" mounted for local preview.`);
-  };
-
   const handleImportAsset = async (item: StoreCatalogItem, target: 'project' | 'library') => {
     setBusyImportId(item.id);
     try {
@@ -821,49 +501,50 @@ export function CraftStoreApp({
     }
   };
 
-  const handleCaptureStageCover = () => {
-    const canvas = document.querySelector('canvas[data-craft-stage-canvas="true"]');
-    if (!(canvas instanceof HTMLCanvasElement)) {
-      onNotify?.('Open Stage first to capture a live screenshot.');
-      return;
-    }
+  const resolveCodeAssetSnippet = async (
+    item: StoreCatalogItem
+  ): Promise<PulsarBlockSnippetPayload | null> => {
+    const hydrated = item.assetPayload ? item : await hydrateStoreItemSnapshot(item);
+    const asset = hydrated.assetPayload;
+    if (!asset || asset.kind !== 'code') return null;
+    return (
+      serializeBlocklyJsonToSnippet(asset.blocklyJson, item.title) ??
+      (asset.textBody ? parseBlockSnippet(asset.textBody, item.title) : null)
+    );
+  };
+
+  const handleCopyStoreCodeSnippet = async (item: StoreCatalogItem) => {
+    setBusyImportId(item.id);
     try {
-      const dataUrl = downscaleToCoverDataUrl(canvas, canvas.width, canvas.height);
-      if (!dataUrl) {
-        onNotify?.('Could not capture Stage screenshot — try uploading an image.');
+      const snippet = await resolveCodeAssetSnippet(item);
+      if (!snippet) {
+        onNotify?.('This code item does not contain a Blockly block snippet yet.');
         return;
       }
-      setSubCoverDataUrl(dataUrl);
-      onNotify?.('Captured Stage screenshot as cover.');
-    } catch {
-      onNotify?.('Could not capture Stage screenshot — try uploading an image.');
+      const text = formatBlockSnippetText(snippet);
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        void navigator.clipboard.writeText(text).catch(() => undefined);
+      }
+      setStoreNotice(`Copied "${item.title}" (${snippet.blockCount} blocks) — paste into BBS or Blocks!`);
+      onNotify?.(`Copied ${snippet.blockCount} blocks! Paste into BBS or Blocks Editor.`);
+    } finally {
+      setBusyImportId(null);
     }
   };
 
-  const handleUploadCoverFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    if (!/^image\/(png|jpeg|webp)$/i.test(file.type)) {
-      onNotify?.('Please select a PNG, JPEG, or WebP image.');
-      return;
+  const handleInsertStoreCodeSnippet = async (item: StoreCatalogItem) => {
+    if (!onInsertBlockSnippet) return;
+    setBusyImportId(item.id);
+    try {
+      const snippet = await resolveCodeAssetSnippet(item);
+      if (!snippet) {
+        onNotify?.('This code item does not contain a Blockly block snippet yet.');
+        return;
+      }
+      onInsertBlockSnippet(snippet);
+    } finally {
+      setBusyImportId(null);
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const dataUrl = downscaleToCoverDataUrl(img, img.naturalWidth, img.naturalHeight);
-        if (!dataUrl) {
-          onNotify?.('Image is too large even after resizing — try a simpler screenshot.');
-          return;
-        }
-        setSubCoverDataUrl(dataUrl);
-        onNotify?.('Cover screenshot added.');
-      };
-      img.onerror = () => onNotify?.('Could not read the selected image.');
-      if (typeof reader.result === 'string') img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
   };
 
   const renderActionButton = (item: StoreCatalogItem, compact = false) => {
@@ -997,14 +678,6 @@ export function CraftStoreApp({
         <div className="mt-2 flex flex-col gap-1">
           <button
             type="button"
-            onClick={openSubmitModal}
-            className="flex items-center justify-between rounded-md px-1.5 py-1 text-left text-[11px] font-semibold text-[var(--craft-accent)] hover:bg-[var(--craft-surface)]/75 transition-colors cursor-pointer"
-          >
-            <span>+ Publish Disk</span>
-            <Upload size={11} />
-          </button>
-          <button
-            type="button"
             onClick={() => {
               setSelectedItemId(null);
               setActiveTab('installed');
@@ -1028,76 +701,100 @@ export function CraftStoreApp({
       </div>
 
       <div>
-        <h3 className="border-b border-[var(--craft-divider)] pb-1.5 text-[11px] font-bold text-[var(--craft-text)]">
-          Categories
-        </h3>
-        <div className="mt-2 flex flex-col gap-0.5">
-          {(
-            [
-              ['all', 'All Items'],
-              ['game', 'Games'],
-              ['tool', 'Tools'],
-              ['assets', 'Assets'],
-              ['shader', 'Shaders'],
-              ['sprite', 'Sprites'],
-              ['tile', 'Tiles'],
-              ['backdrop', 'Backdrops'],
-              ['music', 'Music'],
-              ['sfx', 'SFX'],
-              ['code', 'Code'],
-              ['font', 'Fonts'],
-            ] as const
-          ).map(([id, label]) => {
-            const isSelected = activeTab === 'categories' && categoryFilter === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => handleSelectCategory(id)}
-                className={`flex items-center justify-between rounded-md px-1.5 py-1 text-left text-[11px] transition-colors cursor-pointer ${
-                  isSelected
-                    ? 'bg-[var(--craft-accent)]/12 font-semibold text-[var(--craft-accent)]'
-                    : 'text-[var(--craft-text-muted)] hover:bg-[var(--craft-surface)]/75 hover:text-[var(--craft-text)]'
-                }`}
-              >
-                <span>{label}</span>
-                <span className="font-mono-tech tabular-nums text-[10px]">
-                  {categoryCounts[id]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <button
+          type="button"
+          onClick={() => setCategoriesOpen((v) => !v)}
+          aria-expanded={categoriesOpen}
+          className="flex w-full items-center justify-between border-b border-[var(--craft-divider)] pb-1.5 text-left text-[11px] font-bold text-[var(--craft-text)] hover:text-[var(--craft-accent)] transition-colors cursor-pointer"
+        >
+          <span>Categories</span>
+          {categoriesOpen ? (
+            <ChevronDown size={13} className="shrink-0 text-[var(--craft-text-muted)]" />
+          ) : (
+            <ChevronRight size={13} className="shrink-0 text-[var(--craft-text-muted)]" />
+          )}
+        </button>
+        {categoriesOpen && (
+          <div className="mt-2 flex flex-col gap-0.5">
+            {(
+              [
+                ['all', 'All Items'],
+                ['game', 'Games'],
+                ['tool', 'Tools'],
+                ['assets', 'Assets'],
+                ['sprite', 'Sprites'],
+                ['tile', 'Tiles'],
+                ['backdrop', 'Backdrops'],
+                ['music', 'Music'],
+                ['sfx', 'SFX'],
+                ['code', 'Code'],
+                ['font', 'Fonts'],
+              ] as const
+            ).map(([id, label]) => {
+              const isSelected = activeTab === 'categories' && categoryFilter === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => handleSelectCategory(id)}
+                  className={`flex items-center justify-between rounded-md px-1.5 py-1 text-left text-[11px] transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'bg-[var(--craft-accent)]/12 font-semibold text-[var(--craft-accent)]'
+                      : 'text-[var(--craft-text-muted)] hover:bg-[var(--craft-surface)]/75 hover:text-[var(--craft-text)]'
+                  }`}
+                >
+                  <span>{label}</span>
+                  <span className="font-mono-tech tabular-nums text-[10px]">
+                    {categoryCounts[id]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      <div>
-        <h3 className="border-b border-[var(--craft-divider)] pb-1.5 text-[11px] font-bold text-[var(--craft-text)]">
-          Game Genres
-        </h3>
-        <div className="mt-2 flex flex-col gap-0.5">
-          {GAME_GENRE_OPTIONS.map((g) => {
-            const isSelected =
-              activeTab === 'categories' && categoryFilter === 'game' && genreFilter === g.id;
-            return (
-              <button
-                key={g.id}
-                type="button"
-                onClick={() => handleSelectCategory('game', g.id)}
-                className={`flex items-center justify-between rounded-md px-1.5 py-0.5 text-left text-[10.5px] transition-colors cursor-pointer ${
-                  isSelected
-                    ? 'bg-[var(--craft-accent)]/12 font-semibold text-[var(--craft-accent)]'
-                    : 'text-[var(--craft-text-muted)] hover:bg-[var(--craft-surface)]/75 hover:text-[var(--craft-text)]'
-                }`}
-              >
-                <span>{g.label}</span>
-                <span className="font-mono-tech tabular-nums text-[9.5px]">
-                  {genreCounts[g.id]}
-                </span>
-              </button>
-            );
-          })}
+      {activeTab === 'categories' && categoryFilter === 'game' && (
+        <div>
+          <button
+            type="button"
+            onClick={() => setGenresOpen((v) => !v)}
+            aria-expanded={genresOpen}
+            className="flex w-full items-center justify-between border-b border-[var(--craft-divider)] pb-1.5 text-left text-[11px] font-bold text-[var(--craft-text)] hover:text-[var(--craft-accent)] transition-colors cursor-pointer"
+          >
+            <span>Game Genres</span>
+            {genresOpen ? (
+              <ChevronDown size={13} className="shrink-0 text-[var(--craft-text-muted)]" />
+            ) : (
+              <ChevronRight size={13} className="shrink-0 text-[var(--craft-text-muted)]" />
+            )}
+          </button>
+          {genresOpen && (
+            <div className="mt-2 flex flex-col gap-0.5">
+              {GAME_GENRE_OPTIONS.map((g) => {
+                const isSelected = genreFilter === g.id;
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => handleSelectCategory('game', g.id)}
+                    className={`flex items-center justify-between rounded-md px-1.5 py-0.5 text-left text-[10.5px] transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-[var(--craft-accent)]/12 font-semibold text-[var(--craft-accent)]'
+                        : 'text-[var(--craft-text-muted)] hover:bg-[var(--craft-surface)]/75 hover:text-[var(--craft-text)]'
+                    }`}
+                  >
+                    <span>{g.label}</span>
+                    <span className="font-mono-tech tabular-nums text-[9.5px]">
+                      {genreCounts[g.id]}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
-      </div>
+      )}
 
       <div className="mt-auto rounded-lg border border-[var(--craft-divider)] bg-[var(--craft-surface)]/45 p-2.5 space-y-1">
         <div className="flex items-center justify-between gap-1">
@@ -1239,7 +936,7 @@ export function CraftStoreApp({
 
           <button
             type="button"
-            onClick={openSubmitModal}
+            onClick={() => onOpenPublish?.()}
             className="flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--craft-accent)] px-2.5 text-[11px] font-semibold text-white hover:brightness-110 transition-all cursor-pointer whitespace-nowrap"
           >
             <Plus size={12} />
@@ -1317,6 +1014,32 @@ export function CraftStoreApp({
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
+                      {selectedItem.itemKind === 'asset' &&
+                        selectedItem.assetKind === 'code' && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={busyImportId === selectedItem.id}
+                              onClick={() => void handleCopyStoreCodeSnippet(selectedItem)}
+                              className="neu-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-[var(--craft-text)] whitespace-nowrap cursor-pointer disabled:opacity-60"
+                              title="Copy as a ```pulsar-blocks``` snippet for BBS or Blocks"
+                            >
+                              <Copy size={12} />
+                              <span>Copy Snippet</span>
+                            </button>
+                            {onInsertBlockSnippet && (
+                              <button
+                                type="button"
+                                disabled={busyImportId === selectedItem.id}
+                                onClick={() => void handleInsertStoreCodeSnippet(selectedItem)}
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-xs hover:bg-sky-500 whitespace-nowrap cursor-pointer disabled:opacity-60"
+                              >
+                                <Blocks size={12} />
+                                <span>Insert in Blocks</span>
+                              </button>
+                            )}
+                          </>
+                        )}
                       {selectedItem.itemKind === 'asset' && onSaveAssetToLibrary && (
                         <button
                           type="button"
@@ -1340,25 +1063,6 @@ export function CraftStoreApp({
                           >
                             <Paintbrush size={12} />
                             <span>Remix in Paint</span>
-                          </button>
-                        )}
-                      {selectedItem.source === 'cloud' &&
-                        currentUser &&
-                        (currentUser.uid === selectedItem.authorUid ||
-                          isStoreAdminEmail(currentUser.email)) && (
-                          <button
-                            type="button"
-                            disabled={deletingId === selectedItem.id}
-                            onClick={() => void handleDeleteCloudDisk(selectedItem)}
-                            className="neu-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-[var(--craft-danger)] whitespace-nowrap cursor-pointer disabled:opacity-50"
-                            title="Remove this item from the Store"
-                          >
-                            {deletingId === selectedItem.id ? (
-                              <Loader2 size={12} className="animate-spin" />
-                            ) : (
-                              <Trash2 size={12} />
-                            )}
-                            <span>Delete</span>
                           </button>
                         )}
                       {renderActionButton(selectedItem)}
@@ -1570,7 +1274,7 @@ export function CraftStoreApp({
             <div className={`grid gap-4 ${isZoomed ? 'grid-cols-2' : 'grid-cols-1'}`}>
               {[
                 { title: 'Top Games', list: topGames },
-                { title: 'Top Tools, Shaders & Audio', list: topToolsAndFx },
+                { title: 'Top Tools & Assets', list: topToolsAndFx },
               ].map((col) => (
                 <section key={col.title} className="space-y-2">
                   <h3 className="border-b border-[var(--craft-divider)] pb-1.5 text-sm font-bold text-[var(--craft-text)]">
@@ -1647,7 +1351,6 @@ export function CraftStoreApp({
                         ['game', 'Games'],
                         ['tool', 'Tools'],
                         ['assets', 'Assets'],
-                        ['shader', 'Shaders'],
                       ] as const
                     ).map(([id, label]) => {
                       const active =
@@ -1759,7 +1462,7 @@ export function CraftStoreApp({
               <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
                 <button
                   type="button"
-                  onClick={openSubmitModal}
+                  onClick={() => onOpenPublish?.()}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--craft-accent)] px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-95 cursor-pointer"
                 >
                   <Upload size={12} />
@@ -2029,56 +1732,6 @@ export function CraftStoreApp({
           </div>
         )}
       </div>
-
-      {submitModalOpen && submissionPackage && (
-        <StorePublishModal
-          submissionPackage={submissionPackage}
-          submitTab={submitTab}
-          onChangeTab={setSubmitTab}
-          subMode={subMode}
-          onChangeMode={handleChangeModeInModal}
-          subCategory={subCategory}
-          onChangeCategory={setSubCategory}
-          subGenres={subGenres}
-          onClearGenres={() => setSubGenres([])}
-          onToggleGenre={toggleSubGenre}
-          subArcade={subArcade}
-          onChangeArcade={setSubArcade}
-          availableProjects={availableProjects}
-          selectedSourceCartridge={selectedSourceCartridge}
-          selectedSourceAssets={selectedSourceAssets}
-          selectedSourceAsset={selectedSourceAsset}
-          onSelectProject={handleSelectProjectInModal}
-          onSelectAsset={applySelectedAssetDefaults}
-          subId={subId}
-          onChangeId={setSubId}
-          subTitle={subTitle}
-          onChangeTitle={setSubTitle}
-          subAuthor={subAuthor}
-          onChangeAuthor={setSubAuthor}
-          subDescription={subDescription}
-          onChangeDescription={setSubDescription}
-          subVersion={subVersion}
-          onChangeVersion={setSubVersion}
-          subColor={subColor}
-          onChangeColor={setSubColor}
-          subTags={subTags}
-          onSetTags={setSubTags}
-          activePresetTags={activePresetTags}
-          onToggleTag={toggleSubTag}
-          subCoverDataUrl={subCoverDataUrl}
-          onClearCover={() => setSubCoverDataUrl(undefined)}
-          onCaptureStageCover={handleCaptureStageCover}
-          onUploadCoverFile={handleUploadCoverFile}
-          coverFileInputRef={coverFileInputRef}
-          publishing={publishing}
-          publishError={publishError}
-          isMissingRequiredGameGenre={isMissingRequiredGameGenre}
-          onTestLocally={handleTestLocally}
-          onPublish={() => void handlePublishToStore()}
-          onClose={() => setSubmitModalOpen(false)}
-        />
-      )}
     </div>
   );
 }

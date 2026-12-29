@@ -27,7 +27,7 @@ export function CraftPcbSchematic({
           backgroundSize: '8px 8px',
         }}
       >
-        <div className="mb-2 flex items-center justify-between font-pixel text-[8px] tracking-wider text-[#9BE6A9]">
+        <div className="mb-2 flex items-center justify-between font-tracker-mono text-[9.5px] font-bold tracking-wider text-[#9BE6A9]">
           <span>REV 1.4 · PULSAR MAINBOARD</span>
           <span className="text-[#F5C445]">60HZ VBLANK</span>
         </div>
@@ -42,7 +42,7 @@ export function CraftPcbSchematic({
               <span className="h-1.5 w-1.5 bg-[#D9A732]" />
             </div>
             <div className="font-pixel text-[9px] font-bold text-[#F5C445]">PULSAR CPU</div>
-            <div className="mt-0.5 font-mono-tech text-[9px] text-[#C8D0DF]">
+            <div className="mt-0.5 font-tracker-mono text-[10.5px] font-medium text-[#C8D0DF]">
               16-BIT · 60HZ
             </div>
           </div>
@@ -55,8 +55,8 @@ export function CraftPcbSchematic({
               <span className="h-1.5 w-1.5 bg-[#D9A732]" />
               <span className="h-1.5 w-1.5 bg-[#D9A732]" />
             </div>
-            <div className="font-pixel text-[9px] font-bold text-[#66AAEE]">EHB-64 GPU</div>
-            <div className="mt-0.5 font-mono-tech text-[9px] text-[#C8D0DF]">
+            <div className="font-pixel text-[9px] font-bold text-[#66AAEE]">64-COL GPU</div>
+            <div className="mt-0.5 font-tracker-mono text-[10.5px] font-medium text-[#C8D0DF]">
               {stageWidth}×{stageHeight}
             </div>
           </div>
@@ -70,7 +70,7 @@ export function CraftPcbSchematic({
               <span className="h-1.5 w-1.5 bg-[#D9A732]" />
             </div>
             <div className="font-pixel text-[9px] font-bold text-[#4EDB9B]">4-CH AUDIO</div>
-            <div className="mt-0.5 font-mono-tech text-[9px] text-[#C8D0DF]">
+            <div className="mt-0.5 font-tracker-mono text-[10.5px] font-medium text-[#C8D0DF]">
               {soundEnabled ? '4-CH + STEAL' : 'MUTED'}
             </div>
           </div>
@@ -84,7 +84,7 @@ export function CraftPcbSchematic({
               <span className="h-1.5 w-1.5 bg-[#D9A732]" />
             </div>
             <div className="font-pixel text-[9px] font-bold text-[#FF9C54]">512 KB CHIP RAM</div>
-            <div className="mt-0.5 font-mono-tech text-[9px] text-[#C8D0DF]">
+            <div className="mt-0.5 font-tracker-mono text-[10.5px] font-medium text-[#C8D0DF]">
               {assetCount}/48 SLOTS
             </div>
           </div>

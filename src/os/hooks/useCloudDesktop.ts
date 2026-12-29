@@ -4,7 +4,6 @@ import {
   hydrateStoreItemSnapshot,
   type GitHubStoreFetchStatus,
 } from '../../lib/githubStore';
-import { fetchFirestoreStoreCatalog } from '../../lib/firestoreStore';
 import { pulsarIdbStore } from '../../lib/indexedDbStore';
 import {
   exportWorkspaceBackupZip,
@@ -41,6 +40,7 @@ import { soundEngine } from '../../lib/soundEngine';
 import {
   seedBundledRunnerBlocksAsset,
   seedBundledSpaceDebrisMod,
+  seedBundledWallpapers,
 } from '../../lib/systemAssets';
 import {
   CORE_SHORTCUTS,
@@ -286,6 +286,9 @@ export function useCloudDesktop({
       if (seededBlocks) {
         mergedMap.set(seededBlocks.id, seededBlocks);
       }
+      for (const wp of seedBundledWallpapers(existingList)) {
+        mergedMap.set(wp.id, wp);
+      }
       const merged = Array.from(mergedMap.values())
         .sort((a, b) => b.updatedAtMs - a.updatedAtMs)
         .slice(0, MAX_LIBRARY_ASSETS);
@@ -308,35 +311,55 @@ export function useCloudDesktop({
     soundEngine.setEnabled(profile.soundEnabled);
   }, [profile.soundEnabled]);
 
-  // Load community catalog (cloud Firestore instant catalog + GitHub fallback mirror)
-  const mergeCommunityCatalogs = useCallback(
-    (githubItems: StoreCatalogItem[], cloudItems: StoreCatalogItem[]): StoreCatalogItem[] => {
-      const map = new Map<string, StoreCatalogItem>();
-      for (const item of githubItems) map.set(item.id, item);
-      for (const item of cloudItems) map.set(item.id, item);
-      return Array.from(map.values());
-    },
-    []
-  );
+  // Load community catalog exclusively from GitHub (Vectrex71/Pulsar-Store)
+  const enrichCatalogItems = useCallback(async (items: StoreCatalogItem[]) => {
+    const needsRunnerFallback = items.some(
+      (it) =>
+        (it.id === 'pixel-runner' || it.title.trim().toLowerCase() === 'pixel runner') &&
+        (!it.coverDataUrl || !it.diskCoverUrl || !it.cartridgeSnapshot)
+    );
+    if (!needsRunnerFallback) return items;
+    try {
+      const [{ createStarterPlatformerSnapshot }, { getStarterDemoArtwork }] =
+        await Promise.all([
+          import('../../lib/starterDemo'),
+          import('../../lib/starterDemoArtwork'),
+        ]);
+      const snap = createStarterPlatformerSnapshot();
+      const artwork = getStarterDemoArtwork(snap);
+      return items.map((it) => {
+        if (it.id !== 'pixel-runner' && it.title.trim().toLowerCase() !== 'pixel runner') {
+          return it;
+        }
+        return {
+          ...it,
+          coverDataUrl: it.coverDataUrl ?? artwork.coverDataUrl,
+          diskCoverUrl: it.diskCoverUrl ?? artwork.diskCoverUrl,
+          cartridgeSnapshot: it.cartridgeSnapshot ?? snap,
+          tags: (it.tags ?? []).filter((t) => t.toUpperCase() !== 'EHB-64'),
+        };
+      });
+    } catch {
+      return items;
+    }
+  }, []);
 
   const refreshStoreCatalog = useCallback(
     async (forceRefresh = false) => {
       setStoreCatalogStatus('loading');
-      const [githubRes, cloudItems] = await Promise.all([
-        fetchGitHubStoreCatalog({ forceRefresh }),
-        fetchFirestoreStoreCatalog(),
-      ]);
-      const merged = mergeCommunityCatalogs(githubRes.items, cloudItems);
-      setCommunityItems(merged);
+      const githubRes = await fetchGitHubStoreCatalog({ forceRefresh });
+      const enriched = await enrichCatalogItems(githubRes.items);
+      setCommunityItems(enriched);
       if (forceRefresh) {
         setLocalTestItems([]);
       }
-      const nextStatus: GitHubStoreFetchStatus =
-        merged.length > 0 ? 'ready' : githubRes.status;
+      const nextStatus: GitHubStoreFetchStatus = githubRes.status;
       setStoreCatalogStatus(nextStatus);
       if (forceRefresh) {
         if (nextStatus === 'ready') {
-          showToast(`Store refreshed (${merged.length} ${merged.length === 1 ? 'item' : 'items'}).`);
+          showToast(
+            `Store refreshed (${enriched.length} ${enriched.length === 1 ? 'item' : 'items'}).`
+          );
         } else if (nextStatus === 'empty') {
           showToast('Store is connected (no items published yet).');
         } else {
@@ -344,25 +367,22 @@ export function useCloudDesktop({
         }
       }
     },
-    [mergeCommunityCatalogs, showToast]
+    [enrichCatalogItems, showToast]
   );
 
   useEffect(() => {
     let active = true;
     setStoreCatalogStatus('loading');
-    void Promise.all([
-      fetchGitHubStoreCatalog(),
-      fetchFirestoreStoreCatalog(),
-    ]).then(([githubRes, cloudItems]) => {
+    void fetchGitHubStoreCatalog().then(async (githubRes) => {
+      const enriched = await enrichCatalogItems(githubRes.items);
       if (!active) return;
-      const merged = mergeCommunityCatalogs(githubRes.items, cloudItems);
-      setCommunityItems(merged);
-      setStoreCatalogStatus(merged.length > 0 ? 'ready' : githubRes.status);
+      setCommunityItems(enriched);
+      setStoreCatalogStatus(githubRes.status);
     });
     return () => {
       active = false;
     };
-  }, [mergeCommunityCatalogs]);
+  }, [enrichCatalogItems]);
 
   // Restore saved DH0: directory handle from IndexedDB on startup
   useEffect(() => {
@@ -865,6 +885,7 @@ export function useCloudDesktop({
       url?: string | null;
       fit?: 'cover' | 'contain' | 'tile';
       pixelated?: boolean;
+      pixelWidth?: number;
       activate?: boolean;
     }) => {
       setProfile((prev) => {
@@ -882,6 +903,9 @@ export function useCloudDesktop({
         }
         if (typeof patch.pixelated === 'boolean') {
           next.customWallpaperPixelated = patch.pixelated;
+        }
+        if (typeof patch.pixelWidth === 'number' && Number.isFinite(patch.pixelWidth)) {
+          next.customWallpaperPixelWidth = Math.max(160, Math.min(960, Math.round(patch.pixelWidth)));
         }
         return next;
       });

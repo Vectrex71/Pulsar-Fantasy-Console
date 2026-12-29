@@ -79,8 +79,8 @@ export default function CartridgeLauncherTool({
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <p className="truncate text-sm font-bold text-[var(--craft-text)]">{item.title}</p>
-            <span className="font-mono-tech shrink-0 text-[10px] font-semibold text-[var(--craft-accent)]">
-              EHB-64 · 60 Hz
+            <span className="font-tracker-mono shrink-0 text-[10.5px] font-semibold text-[var(--craft-accent)]">
+              64 Colors · 60 Hz
             </span>
           </div>
           <p className="text-[11px] text-[var(--craft-text-muted)]">

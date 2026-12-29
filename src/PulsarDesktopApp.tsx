@@ -1,4 +1,5 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { PulsarBlockSnippetPayload } from './components/apps/blocks/blockSnippetCodec';
 import {
   ClipboardPaste,
   Copy,
@@ -81,6 +82,7 @@ import {
   FolderViewerPopover,
 } from './components/os/DesktopFolderModal';
 import { WallpaperViewerModal } from './components/os/WallpaperViewerModal';
+import { usePixelatedWallpaperUrl } from './components/os/usePixelatedWallpaper';
 import { lazyWithRetry } from './os/appRegistry';
 import { Taskbar } from './components/os/Taskbar';
 import { ContextMenu, type ContextMenuState } from './components/os/ContextMenu';
@@ -342,6 +344,10 @@ export default function PulsarDesktopApp({
     asset: ProjectAsset;
     nonce: number;
   } | null>(null);
+  const [snippetInsertRequest, setSnippetInsertRequest] = useState<{
+    snippet: PulsarBlockSnippetPayload;
+    nonce: number;
+  } | null>(null);
   const [textAssetRequest, setTextAssetRequest] = useState<{
     asset: ProjectAsset;
     nonce: number;
@@ -401,6 +407,11 @@ export default function PulsarDesktopApp({
     mergeCloudProjects: cart.mergeCloudProjects,
     showToast,
   });
+  const displayWallpaperUrl = usePixelatedWallpaperUrl(
+    desktop.profile.wallpaper === 'custom-image' ? desktop.profile.customWallpaperUrl : undefined,
+    Boolean(desktop.profile.customWallpaperPixelated),
+    desktop.profile.customWallpaperPixelWidth
+  );
   const stageResolution = useMemo(
     () => ({ width: projectProps.stageWidth, height: projectProps.stageHeight }),
     [projectProps.stageWidth, projectProps.stageHeight]
@@ -995,8 +1006,7 @@ export default function PulsarDesktopApp({
   );
 
   const handlePublishProjectToStore = useCallback(() => {
-    setStorePublishRequestNonce(Date.now());
-    wm.openApp('craft-store');
+    wm.openApp('craft-publish');
   }, [wm]);
 
   const handleChangeStageMode = useCallback((mode: StageViewMode) => {
@@ -2368,18 +2378,18 @@ export default function PulsarDesktopApp({
         aria-hidden="true"
         className={`wp-${desktop.profile.wallpaper} pointer-events-none absolute inset-0 z-0 overflow-hidden`}
       >
-        {desktop.profile.wallpaper === 'custom-image' && desktop.profile.customWallpaperUrl && (
+        {desktop.profile.wallpaper === 'custom-image' && displayWallpaperUrl && (
           desktop.profile.customWallpaperFit === 'tile' ? (
             <div
               className={`${desktop.profile.customWallpaperPixelated ? 'pixelated ' : ''}absolute inset-0 z-0 bg-repeat bg-top-left`}
               style={{
-                backgroundImage: `url("${desktop.profile.customWallpaperUrl}")`,
+                backgroundImage: `url("${displayWallpaperUrl}")`,
                 imageRendering: desktop.profile.customWallpaperPixelated ? 'pixelated' : 'auto',
               }}
             />
           ) : (
             <img
-              src={desktop.profile.customWallpaperUrl}
+              src={displayWallpaperUrl}
               alt=""
               className={`${desktop.profile.customWallpaperPixelated ? 'pixelated ' : ''}pointer-events-none absolute inset-0 z-0 h-full w-full ${
                 desktop.profile.customWallpaperFit === 'contain' ? 'object-contain' : 'object-cover'
@@ -2651,6 +2661,7 @@ export default function PulsarDesktopApp({
           onSelectPaintColor={cart.setSelectedPaintColor}
           onUpdatePixels={cart.updatePixels}
           onUpdateBackdrop={cart.updateBackdrop}
+          onUpdateColorCycles={cart.updateColorCycles}
           onUpdateBlocklyWorkspaces={cart.updateBlocklyWorkspaces}
           onUpdateSceneTilemap={cart.updateSceneTilemap}
           onPauseStage={() => setIsStagePlaying(false)}
@@ -2678,6 +2689,11 @@ export default function PulsarDesktopApp({
           fontAssetRequest={fontAssetRequest}
           hitboxAssetRequest={hitboxAssetRequest}
           codeAssetRequest={codeAssetRequest}
+          snippetInsertRequest={snippetInsertRequest}
+          onInsertBlockSnippet={(snippet) => {
+            setSnippetInsertRequest({ snippet, nonce: Date.now() });
+            routeToolTarget('craft-blocks');
+          }}
           textAssetRequest={textAssetRequest}
           onUpsertAsset={cart.upsertAsset}
           onDeleteAsset={cart.deleteAsset}

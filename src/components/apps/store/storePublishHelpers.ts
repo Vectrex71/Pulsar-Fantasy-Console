@@ -51,7 +51,6 @@ export const ASSET_KIND_LABELS: Record<ProjectAsset['kind'], string> = {
 
 export const GAME_PRESET_TAGS = [
   '60 FPS',
-  'EHB-64',
   'Single Player',
   '2 Players',
   'Boss Fight',
@@ -60,14 +59,14 @@ export const GAME_PRESET_TAGS = [
   'Controller',
 ] as const;
 
-export const TOOL_PRESET_TAGS = ['EHB-64', 'Editor', 'Utility', 'Workflow'] as const;
+export const TOOL_PRESET_TAGS = ['Editor', 'Utility', 'Workflow'] as const;
 
-export const SHADER_PRESET_TAGS = ['60 FPS', 'EHB-64', 'Copper FX', 'CRT', 'Post FX'] as const;
+export const SHADER_PRESET_TAGS = ['60 FPS', 'Copper FX', 'CRT', 'Post FX'] as const;
 
 export const ASSET_PRESET_TAGS: Record<ProjectAsset['kind'], readonly string[]> = {
-  sprite: ['EHB-64', 'Animated', 'Character', 'Enemy', 'Item'],
-  tile: ['EHB-64', 'Tileset', 'Autotile'],
-  backdrop: ['EHB-64', 'Parallax', 'Sky'],
+  sprite: ['Animated', 'Character', 'Enemy', 'Item'],
+  tile: ['Tileset', 'Autotile'],
+  backdrop: ['Parallax', 'Sky'],
   music: ['Chiptune', 'MOD', 'Loop'],
   sfx: ['SFX', 'Retro'],
   sample: ['SFX', 'Retro'],
@@ -82,7 +81,7 @@ export function getPresetTagsForSubmission(
   assetKind?: ProjectAsset['kind']
 ): readonly string[] {
   if (subMode === 'asset') {
-    return ASSET_PRESET_TAGS[assetKind ?? 'sprite'] ?? ['EHB-64'];
+    return ASSET_PRESET_TAGS[assetKind ?? 'sprite'] ?? [];
   }
   if (subCategory === 'tool') return TOOL_PRESET_TAGS;
   if (subCategory === 'shader') return SHADER_PRESET_TAGS;
@@ -97,9 +96,9 @@ export function getDefaultTagsForSubmission(
   if (subMode === 'asset' && asset) {
     return assetDefaultTags(asset);
   }
-  if (subCategory === 'tool') return ['EHB-64', 'Utility'];
-  if (subCategory === 'shader') return ['60 FPS', 'EHB-64', 'Copper FX'];
-  return ['60 FPS', 'EHB-64'];
+  if (subCategory === 'tool') return ['Utility'];
+  if (subCategory === 'shader') return ['60 FPS', 'Copper FX'];
+  return ['60 FPS'];
 }
 
 export function deriveSubmissionIconKey(
@@ -184,17 +183,15 @@ export function assetDefaultIcon(kind: ProjectAsset['kind']): string {
 }
 
 export function assetDefaultTags(asset: ProjectAsset): string[] {
-  const allowed = ASSET_PRESET_TAGS[asset.kind] ?? ['EHB-64'];
+  const allowed = ASSET_PRESET_TAGS[asset.kind] ?? [];
   const tags: string[] = [];
   if (asset.kind === 'sprite') {
-    tags.push('EHB-64');
     if ((asset.frames?.length ?? 0) > 1 || (asset.animStates?.length ?? 0) > 0) {
       tags.push('Animated');
     }
   } else if (asset.kind === 'tile') {
-    tags.push('EHB-64', 'Tileset');
+    tags.push('Tileset');
   } else if (asset.kind === 'backdrop') {
-    tags.push('EHB-64');
     if ((asset.layers?.length ?? 0) > 1) tags.push('Parallax');
   } else if (asset.kind === 'music') {
     tags.push(asset.audioDataUrl ? 'MOD' : 'Chiptune');
@@ -225,6 +222,7 @@ export function getDiskStickerUrl(item: StoreCatalogItem): string | undefined {
       stageConfig: snap.stageConfig,
       updatedAtMs: 0,
     },
-    snap.projectConfig?.iconDataUrl
+    snap.projectConfig?.iconDataUrl,
+    snap.projectConfig?.iconSpriteAssetId
   );
 }

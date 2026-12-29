@@ -78,11 +78,13 @@ export default function App() {
   const [viewMode, setViewMode] = useState<RootViewMode>(readInitialViewMode);
   const [currentTheme, setCurrentTheme] = useState<CraftTheme>(readInitialTheme);
   const [launchOptions, setLaunchOptions] = useState<PulsarDesktopLaunchOptions | null>(null);
+  const [arcadeAutoPlayId, setArcadeAutoPlayId] = useState<string | null>(null);
 
   const handleLaunchOs = useCallback((options?: PulsarDesktopLaunchOptions) => {
     if (options?.theme) {
       setCurrentTheme(options.theme);
     }
+    setArcadeAutoPlayId(null);
     setLaunchOptions(options ?? null);
     setViewMode('os');
     try {
@@ -92,8 +94,9 @@ export default function App() {
     }
   }, []);
 
-  const handleOpenArcade = useCallback(() => {
+  const handleOpenArcade = useCallback((autoPlayId?: string) => {
     setLaunchOptions(null);
+    setArcadeAutoPlayId(autoPlayId ?? null);
     setViewMode('arcade');
     try {
       window.history.replaceState(null, '', '#arcade');
@@ -102,8 +105,13 @@ export default function App() {
     }
   }, []);
 
+  const handlePlayStarterDemo = useCallback(() => {
+    handleOpenArcade('builtin-pixel-runner');
+  }, [handleOpenArcade]);
+
   const handleOpenLandingPage = useCallback(() => {
     setLaunchOptions(null);
+    setArcadeAutoPlayId(null);
     setViewMode('landing');
     try {
       window.history.replaceState(null, '', '#landing');
@@ -118,12 +126,15 @@ export default function App() {
         <LazyMobileArcadeView
           onOpenLandingPage={handleOpenLandingPage}
           onLaunchWorkstation={() => handleLaunchOs({ theme: currentTheme })}
+          autoPlayGameId={arcadeAutoPlayId}
+          onAutoPlayHandled={() => setArcadeAutoPlayId(null)}
         />
       ) : viewMode === 'landing' ? (
         <LazyLandingPage
           currentTheme={currentTheme}
           onLaunchOs={handleLaunchOs}
-          onOpenArcade={handleOpenArcade}
+          onOpenArcade={() => handleOpenArcade()}
+          onPlayStarterDemo={handlePlayStarterDemo}
         />
       ) : (
         <LazyPulsarDesktopApp

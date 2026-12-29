@@ -522,7 +522,7 @@ export function RetroScreensaver({
 
         ctx.fillStyle = accent;
         ctx.font = 'bold 7px "JetBrains Mono", monospace';
-        ctx.fillText('640x360  EHB-64  STANDBY', bx + boxW / 2, by + 37);
+        ctx.fillText('640x360  60HZ  STANDBY', bx + boxW / 2, by + 37);
       }
 
       // Subtle CRT scanline sheen over screensaver

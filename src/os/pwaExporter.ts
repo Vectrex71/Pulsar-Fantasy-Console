@@ -3,6 +3,7 @@
 // on Windows, macOS, and Linux without PULSAR (ready for PWA install or EXE/Steam wrapping).
 
 import { EHB_PALETTE } from '../lib/ehbPalette';
+import { COMPRESSED_LAYER_PREFIX, expandLayerRleToLegacy } from '../lib/layerCodec';
 import {
   serializeCartridgeV1,
   slugifyFilename,
@@ -67,6 +68,48 @@ export function buildStandaloneWebAppHtml(
   options: { pwaBundleMode?: boolean } = {}
 ): string {
   const fileV1: CraftCartridgeFileV1 = serializeCartridgeV1(cartridge, copperStops, authorName);
+  const expandLayers = (
+    layers: Array<{ id: string; name: string; visible: boolean; pixelsRle: string }> | undefined,
+    expectedLen: number
+  ) =>
+    layers?.map((l) =>
+      l.pixelsRle?.startsWith(COMPRESSED_LAYER_PREFIX)
+        ? { ...l, pixelsRle: expandLayerRleToLegacy(l.pixelsRle, expectedLen) }
+        : l
+    );
+  const spriteLen = Math.max(1, fileV1.sprite.size * fileV1.sprite.size);
+  const exportFileV1: CraftCartridgeFileV1 = {
+    ...fileV1,
+    sprite: {
+      ...fileV1.sprite,
+      layers: expandLayers(fileV1.sprite.layers, spriteLen),
+    },
+    ...(fileV1.backdrop
+      ? {
+          backdrop: {
+            ...fileV1.backdrop,
+            layers:
+              expandLayers(fileV1.backdrop.layers, fileV1.backdrop.width * fileV1.backdrop.height) ??
+              fileV1.backdrop.layers,
+          },
+        }
+      : {}),
+    ...(fileV1.assets
+      ? {
+          assets: fileV1.assets.map((a) => {
+            const len = Math.max(
+              1,
+              (a.width ?? fileV1.sprite.size) * (a.height ?? fileV1.sprite.size)
+            );
+            return {
+              ...a,
+              ...(a.layers ? { layers: expandLayers(a.layers, len) } : {}),
+              ...(a.frames ? { frames: a.frames.map((fr) => expandLayers(fr, len) ?? fr) } : {}),
+            };
+          }),
+        }
+      : {}),
+  };
   const stageW = Math.max(160, Math.min(640, Math.trunc(cartridge.projectConfig?.stageWidth ?? 640)));
   const stageH = Math.max(90, Math.min(360, Math.trunc(cartridge.projectConfig?.stageHeight ?? 360)));
   const titleEsc = escapeHtml(fileV1.meta.title);
@@ -170,7 +213,7 @@ export function buildStandaloneWebAppHtml(
   </div>
   <script>
   (function () {
-    const CARTRIDGE = ${safeJsonForScript(fileV1)};
+    const CARTRIDGE = ${safeJsonForScript(exportFileV1)};
     const PALETTE = ${safeJsonForScript(paletteHex)};
     ${buildOfflineRuntimeScript()}
     ${swRegistration}

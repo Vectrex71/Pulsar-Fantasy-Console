@@ -1,4 +1,5 @@
 import { deserializePaintLayers } from '../../../lib/layerCodec';
+import type { IndexedBackdropSurface } from '../../../lib/layerCodec';
 import { soundEngine } from '../../../lib/soundEngine';
 import { blitBufferToImageData, compositeLayersToBuffer } from '../paint/paintEngine';
 import type {
@@ -278,6 +279,8 @@ export interface CachedSpriteFrames {
 export interface CachedBackdropCanvas {
   stamp: number;
   canvas: HTMLCanvasElement;
+  surface?: IndexedBackdropSurface;
+  cycleSig?: string;
 }
 
 export interface StageMusicPlayerState {

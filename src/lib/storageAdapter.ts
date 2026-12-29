@@ -1,5 +1,6 @@
 import { pulsarIdbStore } from './indexedDbStore';
-import { ensureSystemAssetFolders } from './systemAssets';
+import { sanitizeColorCycles } from './ehbColorCycle';
+import { DEFAULT_BUNDLED_WALLPAPER_URL, ensureSystemAssetFolders } from './systemAssets';
 import { clampUtf8Bytes } from './utf8Bytes';
 import {
   sanitizeBackdrop,
@@ -121,7 +122,10 @@ export function getDefaultShortcutPositions(): Record<string, ShortcutPosition> 
 export function getDefaultProfile(): DesktopProfileState {
   return {
     theme: 'graphite-dark',
-    wallpaper: 'pulsar-horizon',
+    wallpaper: 'custom-image',
+    customWallpaperUrl: DEFAULT_BUNDLED_WALLPAPER_URL,
+    customWallpaperFit: 'cover',
+    customWallpaperPixelated: false,
     gridSnap: true,
     soundEnabled: true,
     installedToolIds: [],
@@ -493,6 +497,10 @@ export function sanitizeProfile(raw: Partial<DesktopProfileState>): DesktopProfi
         : undefined;
   const customWallpaperPixelated =
     typeof raw.customWallpaperPixelated === 'boolean' ? raw.customWallpaperPixelated : undefined;
+  const customWallpaperPixelWidth =
+    typeof raw.customWallpaperPixelWidth === 'number' && Number.isFinite(raw.customWallpaperPixelWidth)
+      ? Math.max(160, Math.min(960, Math.round(raw.customWallpaperPixelWidth)))
+      : undefined;
 
   return {
     theme,
@@ -500,6 +508,7 @@ export function sanitizeProfile(raw: Partial<DesktopProfileState>): DesktopProfi
     ...(customWallpaperUrl ? { customWallpaperUrl } : {}),
     ...(customWallpaperFit ? { customWallpaperFit } : {}),
     ...(customWallpaperPixelated !== undefined ? { customWallpaperPixelated } : {}),
+    ...(customWallpaperPixelWidth !== undefined ? { customWallpaperPixelWidth } : {}),
     gridSnap: typeof raw.gridSnap === 'boolean' ? raw.gridSnap : defaults.gridSnap,
     soundEnabled: typeof raw.soundEnabled === 'boolean' ? raw.soundEnabled : defaults.soundEnabled,
     installedToolIds,
@@ -558,6 +567,7 @@ export function sanitizeCartridge(raw: Partial<CraftCartridge>): CraftCartridge 
   const projectConfig = sanitizeProjectConfig(raw.projectConfig);
   const blocklyWorkspaces = sanitizeBlocklyWorkspaces(raw.blocklyWorkspaces);
   const tilemaps = sanitizeTilemaps(raw.tilemaps);
+  const colorCycles = sanitizeColorCycles(raw.colorCycles);
 
   const id =
     typeof raw.id === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(raw.id)
@@ -576,6 +586,7 @@ export function sanitizeCartridge(raw: Partial<CraftCartridge>): CraftCartridge 
     ...(projectConfig ? { projectConfig } : {}),
     ...(blocklyWorkspaces ? { blocklyWorkspaces } : {}),
     ...(tilemaps ? { tilemaps } : {}),
+    ...(colorCycles && colorCycles.length > 0 ? { colorCycles } : {}),
     updatedAtMs: typeof raw.updatedAtMs === 'number' ? raw.updatedAtMs : Date.now(),
   };
 }
@@ -591,6 +602,7 @@ export function sanitizeFullStoreSnapshot(
   const projectConfig = sanitizeProjectConfig(obj.projectConfig);
   const blocklyWorkspaces = sanitizeBlocklyWorkspaces(obj.blocklyWorkspaces);
   const tilemaps = sanitizeTilemaps(obj.tilemaps);
+  const colorCycles = sanitizeColorCycles(obj.colorCycles);
   const offloadedAssets =
     typeof obj.offloadedAssets === 'boolean' ? obj.offloadedAssets : undefined;
 
@@ -600,6 +612,7 @@ export function sanitizeFullStoreSnapshot(
     ...(projectConfig ? { projectConfig } : {}),
     ...(blocklyWorkspaces ? { blocklyWorkspaces } : {}),
     ...(tilemaps ? { tilemaps } : {}),
+    ...(colorCycles && colorCycles.length > 0 ? { colorCycles } : {}),
     ...(offloadedAssets !== undefined ? { offloadedAssets } : {}),
   };
 }
@@ -621,6 +634,9 @@ export function buildStoreCartridgeSnapshot(
     ...(cleanCart.projectConfig ? { projectConfig: cleanCart.projectConfig } : {}),
     ...(cleanCart.blocklyWorkspaces ? { blocklyWorkspaces: cleanCart.blocklyWorkspaces } : {}),
     ...(cleanCart.tilemaps ? { tilemaps: cleanCart.tilemaps } : {}),
+    ...(cleanCart.colorCycles && cleanCart.colorCycles.length > 0
+      ? { colorCycles: cleanCart.colorCycles }
+      : {}),
   };
 }
 

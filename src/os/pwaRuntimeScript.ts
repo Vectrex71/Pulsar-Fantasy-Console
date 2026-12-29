@@ -2033,6 +2033,9 @@ export function buildOfflineRuntimeScript(): string {
           document.body.classList.toggle('is-crt', crtOn);
           if (btnCrt) btnCrt.className = crtOn ? 'active' : '';
         },
+        setColorCycleEnabled() {},
+        setColorCycleSpeed() {},
+        setAllColorCyclesEnabled() {},
         spawnParticles(x, y, cnt, ci, style) { pushParticles(x, y, cnt, ci, style); },
         burstParticlesOnActor(actorName, style, cnt, dx, dy, ci) {
           const ac = actors.get(slug(actorName));
@@ -2512,6 +2515,9 @@ export function buildOfflineRuntimeScript(): string {
             case 'craft_restart_scene': api.restartScene(fVal(cur, 'TRANSITION', 'fade')); ctx.signal = 'stop'; break;
             case 'craft_set_bg_color': api.setBgColor(Number(fVal(cur, 'COLOR', 0))); break;
             case 'craft_set_backdrop': api.setBackdrop(fVal(cur, 'BACKDROP', '')); break;
+            case 'craft_color_cycle_toggle': api.setColorCycleEnabled(fVal(cur, 'NAME', ''), fVal(cur, 'STATE', 'ON') !== 'OFF'); break;
+            case 'craft_color_cycle_speed': api.setColorCycleSpeed(fVal(cur, 'NAME', ''), toNum(evalExpr(inBlock(cur, 'FPS'), ctx))); break;
+            case 'craft_color_cycle_all': api.setAllColorCyclesEnabled(fVal(cur, 'STATE', 'ON') !== 'OFF'); break;
             case 'craft_set_parallax': api.setBackdropParallax(toNum(evalExpr(inBlock(cur, 'PX'), ctx)), toNum(evalExpr(inBlock(cur, 'PY'), ctx))); break;
             case 'craft_set_parallax_layer': api.setBackdropParallax(toNum(evalExpr(inBlock(cur, 'PX'), ctx)), toNum(evalExpr(inBlock(cur, 'PY'), ctx)), Math.max(0, Math.round(toNum(evalExpr(inBlock(cur, 'LAYER'), ctx))) - 1)); break;
             case 'craft_camera_set_pos': api.setCameraPos(toNum(evalExpr(inBlock(cur, 'X'), ctx)), toNum(evalExpr(inBlock(cur, 'Y'), ctx))); break;

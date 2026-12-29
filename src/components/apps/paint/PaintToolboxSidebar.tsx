@@ -1,5 +1,5 @@
-import { Layers } from 'lucide-react';
-import { EHB_PALETTE, getEhbColor } from '../../../lib/ehbPalette';
+import { Layers, Repeat } from 'lucide-react';
+import { EHB_PALETTE, EHB_PALETTE_DISPLAY_ORDER, getEhbColor } from '../../../lib/ehbPalette';
 import type {
   BuiltinBrushId,
   CustomBrush,
@@ -46,6 +46,12 @@ interface PaintToolboxSidebarProps {
   fgColor: number;
   onSelectFg: (idx: number) => void;
   onToggleHalfbrite: () => void;
+  colorCycleOpen?: boolean;
+  colorCyclePlaying?: boolean;
+  activeCycleCount?: number;
+  cycledIndices?: ReadonlySet<number>;
+  pickedCycleOrder?: ReadonlyMap<number, number>;
+  onToggleColorCycle?: () => void;
 }
 
 const BRUSH_ROW_1: BuiltinBrushId[] = ['dot-1', 'round-3', 'round-5', 'round-7'];
@@ -74,6 +80,12 @@ export function PaintToolboxSidebar({
   fgColor,
   onSelectFg,
   onToggleHalfbrite,
+  colorCycleOpen = false,
+  colorCyclePlaying = false,
+  activeCycleCount = 0,
+  cycledIndices,
+  pickedCycleOrder,
+  onToggleColorCycle,
 }: PaintToolboxSidebarProps) {
   // Compact uniform tool cells inside an 80px 2-col grid so all 64 palette swatches stay visible
   const cellBase =
@@ -85,13 +97,8 @@ export function PaintToolboxSidebar({
         : 'bg-[var(--craft-elevated)] text-[var(--craft-text)] shadow-[var(--craft-shadow-sm)] hover:bg-[var(--craft-bevel-hi)]'
     }`;
 
-  // Order palette into 16 rows × 4 columns: each Master color paired with its EHB 50% shadow right beside it
-  const paletteCells: number[] = [];
-  for (let row = 0; row < 16; row++) {
-    const mA = row;
-    const mB = row + 16;
-    paletteCells.push(mA, mA + 32, mB, mB + 32);
-  }
+  // Ramp-sorted 16 rows × 4 columns (hue families flowing dark → mid → bright; indices 0..63 unchanged)
+  const paletteCells = EHB_PALETTE_DISPLAY_ORDER;
 
   const activeSwatch = getEhbColor(fgColor);
 
@@ -362,8 +369,8 @@ export function PaintToolboxSidebar({
       </div>
 
       {/* 3. Theme-Synced EHB Active Color Header */}
-      <div className="flex h-[14px] shrink-0 items-center justify-center border-t-2 border-[var(--craft-ink-border)] bg-[var(--craft-titlebar-active)] font-pixel text-[7px] font-bold tracking-wider text-white">
-        EHB-64
+      <div className="flex h-[14px] shrink-0 items-center justify-center border-t-2 border-[var(--craft-ink-border)] bg-[var(--craft-titlebar-active)] font-tracker-mono text-[7.5px] font-bold tracking-wider text-white">
+        64-COL
       </div>
       <button
         type="button"
@@ -378,27 +385,80 @@ export function PaintToolboxSidebar({
         </span>
       </button>
 
-      {/* 4. Compact 64-Color EHB 4×16 Palette Grid (fits all 64 colors without scrolling) */}
+      {/* 4. Ramp-Sorted 64-Color EHB 4×16 Palette Grid (fits all 64 colors without scrolling) */}
       <div className="grid shrink-0 grid-cols-4 auto-rows-[14px] bg-[var(--craft-ink-border)] p-[2px]">
         {paletteCells.map((colorIdx) => {
           const swatch = EHB_PALETTE[colorIdx];
           const isFg = fgColor === colorIdx;
+          const isCycled = cycledIndices?.has(colorIdx) ?? false;
+          const pickStep = pickedCycleOrder?.get(colorIdx);
           return (
             <button
               key={colorIdx}
               type="button"
               onClick={() => onSelectFg(colorIdx)}
               style={{ backgroundColor: swatch.hex }}
-              title={`${swatch.name} (#${String(colorIdx).padStart(2, '0')} ${swatch.hex})`}
-              className={`relative h-full w-full cursor-pointer focus:outline-none ${
-                isFg
-                  ? 'z-20 ring-[2px] ring-inset ring-white shadow-[0_0_0_1px_#0f172a]'
-                  : 'hover:brightness-115'
+              title={`${swatch.name} (#${String(colorIdx).padStart(2, '0')} ${swatch.hex})${
+                pickStep !== undefined
+                  ? ` · Cycle step ${pickStep}`
+                  : isCycled
+                    ? ' · Color Cycle'
+                    : ''
               }`}
-            />
+              className={`relative flex h-full w-full items-center justify-center cursor-pointer focus:outline-none ${
+                pickStep !== undefined
+                  ? 'z-20 ring-[2px] ring-inset ring-emerald-300 shadow-[0_0_0_1px_#000]'
+                  : isFg
+                    ? 'z-20 ring-[2px] ring-inset ring-white shadow-[0_0_0_1px_#0f172a]'
+                    : 'hover:brightness-115'
+              }`}
+            >
+              {pickStep !== undefined ? (
+                <span className="pointer-events-none font-tracker-mono text-[8px] font-bold leading-none text-white drop-shadow-[0_1px_1px_rgba(0,0,0,1)]">
+                  {pickStep}
+                </span>
+              ) : (
+                isCycled && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-[1px] top-[1px] h-[3px] w-[3px] bg-white shadow-[0_0_0_1px_#000]"
+                  />
+                )
+              )}
+            </button>
           );
         })}
       </div>
+
+      {/* 5. Color Cycling Panel Toggle */}
+      {onToggleColorCycle && (
+        <div className="shrink-0 border-t-2 border-[var(--craft-ink-border)] bg-[var(--craft-surface)] p-[2px]">
+          <button
+            type="button"
+            onClick={onToggleColorCycle}
+            title="Open Color Cycling (animated palette ranges like Deluxe Paint)"
+            className={`flex h-[26px] w-full items-center justify-center gap-1 border border-[var(--craft-ink-border)] px-1 font-tracker-mono text-[10px] font-bold leading-none tracking-[0.02em] cursor-pointer transition-colors ${
+              colorCycleOpen
+                ? 'bg-[var(--craft-accent)] text-white shadow-[inset_2px_2px_0_rgba(255,255,255,0.35),inset_-2px_-2px_0_rgba(0,0,0,0.35)]'
+                : 'bg-[var(--craft-elevated)] text-[var(--craft-text)] shadow-[var(--craft-shadow-sm)] hover:bg-[var(--craft-bevel-hi)]'
+            }`}
+          >
+            <Repeat size={11} className={`shrink-0 ${colorCyclePlaying && activeCycleCount > 0 ? 'animate-spin' : ''}`} />
+            <span>CYCLE</span>
+            {activeCycleCount > 0 && (
+              <span
+                className={`flex h-[14px] min-w-[14px] shrink-0 items-center justify-center px-0.5 font-tracker-mono text-[9px] font-bold leading-none ${
+                  colorCyclePlaying
+                    ? 'bg-emerald-500 text-black'
+                    : 'bg-[var(--craft-ink-border)] text-white'
+                }`}
+              >
+                {activeCycleCount}
+              </span>
+            )}
+          </button>
+        </div>
+      )}
     </aside>
   );
 }

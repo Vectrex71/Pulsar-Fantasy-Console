@@ -13,7 +13,10 @@ export function renderSpriteAssetCoverUrl(
   maxDim = 160
 ): string | undefined {
   if (!asset) return undefined;
-  if (asset.imageDataUrl && asset.imageDataUrl.startsWith('data:image/')) {
+  if (
+    asset.imageDataUrl &&
+    (asset.imageDataUrl.startsWith('data:image/') || asset.imageDataUrl.startsWith('/'))
+  ) {
     return asset.imageDataUrl;
   }
   if (
