@@ -16,6 +16,7 @@ import {
   Pencil,
   Play,
   Plus,
+  RefreshCw,
   Search,
   Send,
   Sparkles,
@@ -55,6 +56,7 @@ import {
   renderBitmapTextToCanvas,
 } from '../../lib/bitmapFont';
 import type {
+  LibraryAsset,
   ProjectAsset,
   ProjectAssetKind,
 } from '../../types/craft';
@@ -62,6 +64,9 @@ import type {
 interface CraftAssetsAppProps {
   projectTitle: string;
   assets: ProjectAsset[];
+  libraryAssets?: LibraryAsset[];
+  confirmAssetOverwrite?: boolean;
+  onToggleConfirmAssetOverwrite?: () => void;
   coverAssetId?: string;
   onUpsertAsset: (
     input: Omit<ProjectAsset, 'id' | 'updatedAtMs'> & { id?: string }
@@ -288,6 +293,9 @@ function BitmapFontCardPreview({ asset }: { asset: ProjectAsset }) {
 export function CraftAssetsApp({
   projectTitle,
   assets,
+  libraryAssets,
+  confirmAssetOverwrite = true,
+  onToggleConfirmAssetOverwrite,
   coverAssetId,
   onUpsertAsset,
   onDeleteAsset,
@@ -311,6 +319,12 @@ export function CraftAssetsApp({
   const [playingMusicId, setPlayingMusicId] = useState<string | null>(null);
   const [musicStep, setMusicStep] = useState(0);
   const [inlineDraft, setInlineDraft] = useState<InlineEditorDraft | null>(null);
+  const [replaceTargetAsset, setReplaceTargetAsset] = useState<ProjectAsset | null>(null);
+  const [pendingDropOverwrite, setPendingDropOverwrite] = useState<{
+    existing: ProjectAsset;
+    incoming: LibraryAsset;
+  } | null>(null);
+  const [dropDontAskAgain, setDropDontAskAgain] = useState(false);
   const [showCreateMenu, setShowCreateMenu] = useState(false);
   const [dropActive, setDropActive] = useState(false);
   const createMenuRef = useRef<HTMLDivElement | null>(null);
@@ -851,6 +865,23 @@ export function CraftAssetsApp({
               onNotify?.('Wallpapers cannot be copied to project Assets (wrong resolution).');
               return;
             }
+            const norm = (n: string) => n.trim().replace(/\.mod$/i, '').toLowerCase();
+            const existing = assets.find(
+              (a) => a.kind === payload.asset.kind && norm(a.name) === norm(payload.asset.name)
+            );
+            if (existing) {
+              if (confirmAssetOverwrite) {
+                setDropDontAskAgain(false);
+                setPendingDropOverwrite({ existing, incoming: payload.asset });
+                return;
+              }
+              const { id: _id, updatedAtMs: _ts, ...rest } = payload.asset;
+              const replaced = onUpsertAsset({ ...rest, id: existing.id });
+              if (replaced) {
+                onNotify?.(`Replaced "${replaced.name}" in "${projectTitle}" Assets.`);
+              }
+              return;
+            }
             const saved = onUpsertAsset({ ...payload.asset, id: undefined });
             if (saved) {
               onNotify?.(`Added "${saved.name}" to "${projectTitle}" Assets.`);
@@ -1002,6 +1033,21 @@ export function CraftAssetsApp({
                       </div>
 
                       <div className="flex items-center justify-end gap-1 pt-0.5 border-t border-[var(--craft-divider)]/60">
+                        {libraryAssets && libraryAssets.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setReplaceTargetAsset(asset);
+                            }}
+                            title="Change / Replace from Explorer Assets"
+                            aria-label={`Replace ${asset.name} from Explorer`}
+                            className="flex h-5 items-center gap-0.5 rounded px-1 text-[9px] font-semibold text-[var(--craft-accent-ink)] hover:bg-[var(--craft-accent-soft)] cursor-pointer mr-auto"
+                          >
+                            <RefreshCw size={9} />
+                            <span>Change</span>
+                          </button>
+                        )}
                         {onEditHitbox && (asset.kind === 'sprite' || asset.kind === 'tile') && (
                           <button
                             type="button"
@@ -1142,6 +1188,160 @@ export function CraftAssetsApp({
                   className="rounded-[6px] bg-[var(--craft-accent)] px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
                 >
                   Save to Project
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Replace / Change Project Asset from Explorer Library */}
+      {replaceTargetAsset && (
+        <div
+          data-esc-local="true"
+          className="absolute inset-0 z-40 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[1px]"
+          onClick={() => setReplaceTargetAsset(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="neu-window flex max-h-[82%] w-full max-w-[420px] flex-col overflow-hidden"
+          >
+            <div className="craft-titlebar-active flex items-center justify-between px-3 py-2">
+              <span className="truncate text-xs font-bold text-slate-100">
+                Change &quot;{replaceTargetAsset.name}&quot; ({replaceTargetAsset.kind})
+              </span>
+              <button
+                type="button"
+                onClick={() => setReplaceTargetAsset(null)}
+                className="flex h-5 w-5 items-center justify-center rounded text-slate-300 hover:text-white cursor-pointer"
+              >
+                <X size={13} />
+              </button>
+            </div>
+            <div className="craft-scroll min-h-0 flex-1 space-y-1.5 overflow-y-auto p-3">
+              {(() => {
+                const candidates = (libraryAssets ?? [])
+                  .filter(
+                    (la) =>
+                      la.kind === replaceTargetAsset.kind && !isWallpaperLibraryAsset(la)
+                  )
+                  .sort((a, b) => (b.updatedAtMs ?? 0) - (a.updatedAtMs ?? 0));
+                if (candidates.length === 0) {
+                  return (
+                    <p className="py-6 text-center text-xs text-[var(--craft-text-muted)]">
+                      No matching {replaceTargetAsset.kind} assets found in Explorer &gt; ASSETS.
+                    </p>
+                  );
+                }
+                return candidates.map((cand) => (
+                  <button
+                    key={cand.id}
+                    type="button"
+                    onClick={() => {
+                      const { id: _id, updatedAtMs: _ts, folderId: _fid, ...rest } = cand;
+                      const updated = onUpsertAsset({ ...rest, id: replaceTargetAsset.id });
+                      if (updated) {
+                        onNotify?.(
+                          `Updated "${replaceTargetAsset.name}" from Explorer ("${cand.name}").`
+                        );
+                      }
+                      setReplaceTargetAsset(null);
+                    }}
+                    className="flex w-full items-center justify-between gap-2 rounded-md border border-[var(--craft-divider)] bg-[var(--craft-surface)] px-2.5 py-2 text-left hover:border-[var(--craft-accent)] hover:bg-[var(--craft-accent-soft)] cursor-pointer"
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <RefreshCw size={11} className="shrink-0 text-[var(--craft-accent)]" />
+                      <span className="truncate text-xs font-semibold text-[var(--craft-text)]">
+                        {cand.name}
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-mono-tech text-[9.5px] text-[var(--craft-text-muted)]">
+                      {cand.bpm ? `${cand.bpm} BPM` : cand.width && cand.height ? `${cand.width}×${cand.height}` : cand.kind.toUpperCase()}
+                    </span>
+                  </button>
+                ));
+              })()}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Drag & drop same-name overwrite confirmation */}
+      {pendingDropOverwrite && (
+        <div
+          data-esc-local="true"
+          className="absolute inset-0 z-40 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[1px]"
+          onClick={() => setPendingDropOverwrite(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="neu-window w-full max-w-[380px] overflow-hidden"
+          >
+            <div className="craft-titlebar-active flex items-center justify-between px-3 py-2">
+              <span className="text-xs font-bold text-slate-100">Asset Already Exists</span>
+              <button
+                type="button"
+                onClick={() => setPendingDropOverwrite(null)}
+                className="flex h-5 w-5 items-center justify-center rounded text-slate-300 hover:text-white cursor-pointer"
+              >
+                <X size={13} />
+              </button>
+            </div>
+            <div className="space-y-3 p-3.5">
+              <p className="text-xs leading-relaxed text-[var(--craft-text)]">
+                <strong>&quot;{pendingDropOverwrite.existing.name}&quot;</strong> is already in{' '}
+                <strong>{projectTitle}</strong>. Replace it with the version from Explorer?
+              </p>
+              <label className="inline-flex items-center gap-2 font-mono-tech text-[10px] text-[var(--craft-text-muted)] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={dropDontAskAgain}
+                  onChange={(e) => setDropDontAskAgain(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-[var(--craft-accent)]"
+                />
+                <span>Don&apos;t ask again (re-enable in Preferences)</span>
+              </label>
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setPendingDropOverwrite(null)}
+                  className="neu-btn px-2.5 py-1.5 text-xs font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const saved = onUpsertAsset({ ...pendingDropOverwrite.incoming, id: undefined });
+                    if (saved) {
+                      onNotify?.(`Added copy "${saved.name}" to "${projectTitle}" Assets.`);
+                    }
+                    setPendingDropOverwrite(null);
+                  }}
+                  className="neu-btn px-2.5 py-1.5 text-xs font-semibold cursor-pointer"
+                >
+                  Add Copy
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (dropDontAskAgain && confirmAssetOverwrite && onToggleConfirmAssetOverwrite) {
+                      onToggleConfirmAssetOverwrite();
+                    }
+                    const { id: _id, updatedAtMs: _ts, folderId: _fid, ...rest } =
+                      pendingDropOverwrite.incoming;
+                    const replaced = onUpsertAsset({
+                      ...rest,
+                      id: pendingDropOverwrite.existing.id,
+                    });
+                    if (replaced) {
+                      onNotify?.(`Replaced "${replaced.name}" in "${projectTitle}" Assets.`);
+                    }
+                    setPendingDropOverwrite(null);
+                  }}
+                  className="rounded-[6px] bg-[var(--craft-accent)] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                >
+                  Replace
                 </button>
               </div>
             </div>

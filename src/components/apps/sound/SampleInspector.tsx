@@ -176,10 +176,11 @@ export const SampleInspector = memo(function SampleInspector({
       <button
         type="button"
         onClick={() => fileInputRef.current?.click()}
+        title="Import an audio sample from DH0: (your computer)"
         className="flex h-7 shrink-0 items-center justify-center gap-1.5 border-2 border-[var(--craft-ink-border)] bg-[var(--craft-elevated)] font-tracker-mono text-[10px] font-bold text-[var(--craft-text)] shadow-[inset_1px_1px_0_var(--craft-bevel-hi),inset_-1px_-1px_0_var(--craft-bevel-lo)] transition-colors hover:brightness-110 active:translate-x-[1px] active:translate-y-[1px] cursor-pointer"
       >
         <PixelUploadIcon size={10} />
-        <span>Upload Audio (.WAV / .AIFF / .IFF)</span>
+        <span>Import Sample (.WAV / .AIFF / .IFF)</span>
       </button>
 
       {/* 31-slot compact grid (1..1F) */}

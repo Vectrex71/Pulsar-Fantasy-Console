@@ -46,6 +46,10 @@ interface FontForgeToolProps {
     input: Omit<ProjectAsset, 'id' | 'updatedAtMs'> & { id?: string }
   ) => void;
   onSaveToLibraryFolder?: (draft: AssetDraft) => void;
+  onSaveToExplorerLibrary?: (
+    draft: AssetDraft,
+    options?: { folderId?: string; forceCopy?: boolean }
+  ) => unknown;
   onNotify?: (msg: string) => void;
 }
 
@@ -92,7 +96,8 @@ function MiniGlyphThumb({
 export default function FontForgeTool({
   assetRequest,
   onSaveToAssets,
-  onSaveToLibraryFolder,
+  onSaveToLibraryFolder: _onSaveToLibraryFolder,
+  onSaveToExplorerLibrary,
   onNotify,
 }: FontForgeToolProps) {
   const [fontName, setFontName] = useState('PULSAR PIXEL 8X8');
@@ -244,18 +249,27 @@ export default function FontForgeTool({
   };
 
   const handleSaveLibrary = () => {
-    if (!onSaveToLibraryFolder) return;
     const payload = buildAssetPayload();
-    onSaveToLibraryFolder({
-      kind: 'font',
-      name: payload.name,
-      fontText: payload.fontText,
-      fontColorIndex: payload.fontColorIndex,
-      fontGlyphW: payload.fontGlyphW,
-      fontGlyphH: payload.fontGlyphH,
-      fontGlyphs: payload.fontGlyphs,
-      fontShadow: payload.fontShadow,
-    });
+    if (onSaveToExplorerLibrary) {
+      onSaveToExplorerLibrary({
+        kind: 'font',
+        name: payload.name,
+        fontText: payload.fontText,
+        fontColorIndex: payload.fontColorIndex,
+        fontGlyphW: payload.fontGlyphW,
+        fontGlyphH: payload.fontGlyphH,
+        fontGlyphs: payload.fontGlyphs,
+        fontShadow: payload.fontShadow,
+      });
+      setSavedFlash(true);
+      window.setTimeout(() => setSavedFlash(false), 900);
+      return;
+    }
+    if (onSaveToAssets) {
+      onSaveToAssets(payload);
+      setSavedFlash(true);
+      window.setTimeout(() => setSavedFlash(false), 900);
+    }
   };
 
   const cellPx = glyphH > 8 ? 22 : 28;
@@ -327,10 +341,11 @@ export default function FontForgeTool({
         </div>
 
         <div className="flex items-center gap-1.5">
-          {onSaveToAssets && (
+          {(onSaveToExplorerLibrary || onSaveToAssets) && (
             <button
               type="button"
-              onClick={handleSaveProject}
+              onClick={handleSaveLibrary}
+              title="Save Font to Explorer → SYSTEM / ASSETS / Fonts"
               className={`flex h-7 items-center gap-1 px-2.5 font-pixel text-[9px] font-bold cursor-pointer transition-colors ${
                 savedFlash
                   ? 'bg-emerald-600 text-white'
@@ -338,17 +353,7 @@ export default function FontForgeTool({
               }`}
             >
               {savedFlash ? <Check size={11} /> : <Archive size={11} />}
-              <span>{savedFlash ? 'Saved' : 'To Project'}</span>
-            </button>
-          )}
-          {onSaveToLibraryFolder && (
-            <button
-              type="button"
-              onClick={handleSaveLibrary}
-              className="neu-btn flex h-7 items-center gap-1 px-2 font-pixel text-[9px] font-bold text-[var(--craft-text)] cursor-pointer"
-            >
-              <FolderPlus size={11} className="text-amber-500" />
-              <span>To PULSAR</span>
+              <span>{savedFlash ? 'Saved' : 'Save'}</span>
             </button>
           )}
         </div>

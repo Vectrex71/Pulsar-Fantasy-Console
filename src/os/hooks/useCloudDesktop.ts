@@ -929,6 +929,17 @@ export function useCloudDesktop({
     setProfile((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }));
   }, []);
 
+  const toggleConfirmAssetOverwrite = useCallback(() => {
+    setProfile((prev) => ({
+      ...prev,
+      confirmAssetOverwrite: prev.confirmAssetOverwrite === false ? true : false,
+    }));
+  }, []);
+
+  const changeUiFont = useCallback((uiFont: 'crisp' | 'tech' | 'pixel') => {
+    setProfile((prev) => ({ ...prev, uiFont }));
+  }, []);
+
   const moveShortcut = useCallback((id: AppId, pos: ShortcutPosition) => {
     setProfile((prev) => ({
       ...prev,
@@ -2090,6 +2101,8 @@ export function useCloudDesktop({
     updateCustomWallpaper,
     toggleGridSnap,
     toggleSound,
+    toggleConfirmAssetOverwrite,
+    changeUiFont,
     moveShortcut,
     moveShortcuts,
     installStoreTool,

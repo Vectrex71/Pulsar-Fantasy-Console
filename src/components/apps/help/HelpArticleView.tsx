@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ExternalLink, Info, Lightbulb, Radio, Sparkles, X } from 'lucide-react';
+import { ExternalLink, Info, Lightbulb, Mail, Radio, Sparkles, X } from 'lucide-react';
 import { getAppColorIdentity } from '../../../lib/appColorIdentity';
 import { BUILTIN_RADIO_STATIONS } from '../../../lib/radioStations';
 import type { AppId } from '../../../types/craft';
@@ -17,6 +17,21 @@ const RADIO_STATION_HOMEPAGES: Record<string, string> = {
   'radio-paralax': 'https://www.radio-paralax.de',
   'videogames-classic': 'https://www.classic-videogames.de/radio',
 };
+
+function GitHubMark({ size = 13 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <path d="M12 .5C5.649.5.5 5.649.5 12c0 5.084 3.292 9.395 7.86 10.916.575.106.785-.25.785-.555 0-.274-.01-1-.016-1.963-3.197.695-3.872-1.54-3.872-1.54-.523-1.328-1.277-1.681-1.277-1.681-1.044-.714.079-.699.079-.699 1.154.081 1.761 1.185 1.761 1.185 1.026 1.758 2.692 1.25 3.347.956.104-.743.402-1.25.73-1.537-2.552-.29-5.235-1.276-5.235-5.68 0-1.255.448-2.281 1.184-3.085-.119-.29-.513-1.459.112-3.042 0 0 .966-.309 3.164 1.178a11.01 11.01 0 0 1 2.88-.387c.977.005 1.961.132 2.88.387 2.196-1.487 3.16-1.178 3.16-1.178.627 1.583.233 2.752.114 3.042.738.804 1.183 1.83 1.183 3.085 0 4.415-2.688 5.387-5.248 5.671.413.356.781 1.057.781 2.131 0 1.539-.014 2.78-.014 3.158 0 .308.207.667.791.554C20.213 21.391 23.5 17.082 23.5 12 23.5 5.649 18.351.5 12 .5Z" />
+    </svg>
+  );
+}
 
 const RADIO_STATION_HANDBOOK_LOGOS: Record<string, string> = {
   'radio-paralax': '/assets/aistudio/paralaxLOGO4Handbook_d1c3b517.jpg',
@@ -208,16 +223,22 @@ function renderBlock(
         <div key={key} className="flex flex-wrap items-center gap-2 pt-0.5">
           {block.links.map((link, idx) =>
             link.href ? (
-              <a
-                key={idx}
-                href={link.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="neu-btn inline-flex items-center gap-1.5 px-2.5 py-1 font-mono-tech text-[11px] font-semibold text-[var(--craft-accent-ink)] cursor-pointer"
-              >
-                <span>{link.label}</span>
-                <ExternalLink size={12} />
-              </a>
+              (() => {
+                const isMailto = link.href.startsWith('mailto:');
+                const isGitHub = /^https:\/\/github\.com(\/|$)/i.test(link.href);
+                return (
+                  <a
+                    key={idx}
+                    href={link.href}
+                    {...(isMailto ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+                    className="neu-btn inline-flex items-center gap-1.5 px-2.5 py-1 font-mono-tech text-[11px] font-semibold text-[var(--craft-accent-ink)] cursor-pointer"
+                  >
+                    {isGitHub && <GitHubMark size={13} />}
+                    <span>{link.label}</span>
+                    {isMailto ? <Mail size={12} /> : <ExternalLink size={12} />}
+                  </a>
+                );
+              })()
             ) : link.appId && onOpenApp ? (
               <button
                 key={idx}

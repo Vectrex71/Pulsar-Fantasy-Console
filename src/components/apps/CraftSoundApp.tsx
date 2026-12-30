@@ -11,9 +11,11 @@ interface CraftSoundAppProps {
   projectAssets?: ProjectAsset[];
   libraryAssets?: LibraryAsset[];
   folders?: DesktopFolder[];
-  onSaveToAssets?: (
-    input: Omit<ProjectAsset, 'id' | 'updatedAtMs'> & { id?: string }
-  ) => void;
+  confirmAssetOverwrite?: boolean;
+  onToggleConfirmAssetOverwrite?: () => void;
+  onSaveAssetToLibrary?: (
+    asset: Omit<ProjectAsset, 'id' | 'updatedAtMs'> & { id?: string; folderId?: string }
+  ) => LibraryAsset | null;
   onSaveToLibraryFolder?: (draft: AssetDraft) => void;
   onNotify?: (msg: string) => void;
 }
@@ -23,7 +25,9 @@ export const CraftSoundApp = memo(function CraftSoundApp({
   projectAssets,
   libraryAssets,
   folders,
-  onSaveToAssets,
+  confirmAssetOverwrite = true,
+  onToggleConfirmAssetOverwrite,
+  onSaveAssetToLibrary,
   onNotify,
 }: CraftSoundAppProps) {
   const [dropRequest, setDropRequest] = useState<{ asset: ProjectAsset; nonce: number } | null>(null);
@@ -66,7 +70,9 @@ export const CraftSoundApp = memo(function CraftSoundApp({
         projectAssets={projectAssets}
         libraryAssets={libraryAssets}
         folders={folders}
-        onSaveToAssets={onSaveToAssets}
+        confirmAssetOverwrite={confirmAssetOverwrite}
+        onToggleConfirmAssetOverwrite={onToggleConfirmAssetOverwrite}
+        onSaveAssetToLibrary={onSaveAssetToLibrary}
         onNotify={onNotify}
       />
     </div>

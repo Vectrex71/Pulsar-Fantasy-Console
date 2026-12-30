@@ -14,6 +14,7 @@ import {
   Play,
   Plus,
   Redo2,
+  Save,
   Search,
   Trash2,
   Undo2,
@@ -45,7 +46,7 @@ import {
   makeScriptModuleKey,
 } from '../../lib/scriptModules';
 import { soundEngine } from '../../lib/soundEngine';
-import type { CraftTheme, ProjectAsset, StageConfig } from '../../types/craft';
+import type { CraftTheme, LibraryAsset, ProjectAsset, StageConfig } from '../../types/craft';
 import {
   CRAFT_TOOLBOX,
   buildEmptyStarterWorkspace,
@@ -206,6 +207,10 @@ interface CraftBlocksAppProps {
     input: Omit<ProjectAsset, 'id' | 'updatedAtMs'> & { id?: string }
   ) => ProjectAsset | null;
   onSaveToLibraryFolder?: (draft: AssetDraft) => void;
+  onSaveToExplorerLibrary?: (
+    draft: AssetDraft,
+    options?: { folderId?: string; forceCopy?: boolean }
+  ) => LibraryAsset | null;
   onNotify?: (msg: string) => void;
 }
 
@@ -233,6 +238,7 @@ export function CraftBlocksApp({
   onOpenStage,
   onSaveToAssets,
   onSaveToLibraryFolder,
+  onSaveToExplorerLibrary,
   onNotify,
 }: CraftBlocksAppProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -1360,7 +1366,8 @@ export function CraftBlocksApp({
 
   const handleSaveCodeToLibraryFolder = () => {
     const ws = workspaceRef.current;
-    if (!ws || !onSaveToLibraryFolder) return;
+    if (!ws) return;
+    if (!onSaveToExplorerLibrary && !onSaveToLibraryFolder) return;
     const activeScene = scenes.find((s) => s.id === activeSceneId);
     let blocklyJson: string | undefined;
     try {
@@ -1369,7 +1376,7 @@ export function CraftBlocksApp({
     } catch {
       // ignore serialization failure
     }
-    onSaveToLibraryFolder({
+    const draft: AssetDraft = {
       kind: 'code',
       name:
         editingAssetName ||
@@ -1377,7 +1384,13 @@ export function CraftBlocksApp({
       textBody: generatedCode.slice(0, 3900),
       ...(blocklyJson ? { blocklyJson } : {}),
       stageConfig: stageConfigRef.current,
-    });
+    };
+    if (onSaveToExplorerLibrary) {
+      const saved = onSaveToExplorerLibrary(draft);
+      if (saved) setEditingAssetName(saved.name);
+      return;
+    }
+    onSaveToLibraryFolder?.(draft);
   };
 
   const handleRunOnStage = () => {
@@ -1629,27 +1642,19 @@ export function CraftBlocksApp({
             <span>Code</span>
           </button>
 
-          {onSaveToAssets && (
+          {(onSaveToExplorerLibrary || onSaveToLibraryFolder || onSaveToAssets) && (
             <button
               type="button"
-              onClick={handleSaveToAssets}
-              title="Save Blockly script to current Project Assets"
-              className="neu-btn flex h-7 items-center gap-1 px-2.5 font-pixel text-[10px] font-bold text-[var(--craft-accent-ink)] whitespace-nowrap cursor-pointer"
+              onClick={
+                onSaveToExplorerLibrary || onSaveToLibraryFolder
+                  ? handleSaveCodeToLibraryFolder
+                  : handleSaveToAssets
+              }
+              title="Save Blockly script to Explorer → SYSTEM / ASSETS / Blocks"
+              className="neu-btn flex h-7 items-center gap-1 px-2.5 font-pixel text-[10px] font-bold text-[var(--craft-text)] whitespace-nowrap cursor-pointer"
             >
-              <Archive size={11} />
-              <span>To Project</span>
-            </button>
-          )}
-
-          {onSaveToLibraryFolder && (
-            <button
-              type="button"
-              onClick={handleSaveCodeToLibraryFolder}
-              title="Save Blockly snippet directly to a PULSAR Folder"
-              className="neu-btn flex h-7 items-center gap-1 px-2 font-pixel text-[10px] font-bold text-[var(--craft-text)] whitespace-nowrap cursor-pointer"
-            >
-              <FolderPlus size={11} className="text-amber-500" />
-              <span>To PULSAR</span>
+              <Save size={11} className="text-[var(--craft-accent)]" />
+              <span>Save</span>
             </button>
           )}
 

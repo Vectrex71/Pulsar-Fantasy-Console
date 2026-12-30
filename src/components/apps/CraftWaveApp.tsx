@@ -24,7 +24,8 @@ import {
   type SfxSynthParams,
 } from '../../lib/sfxSynth';
 import { soundEngine } from '../../lib/soundEngine';
-import type { ProjectAsset, ProjectAssetSfxKind } from '../../types/craft';
+import type { AssetDraft } from '../../lib/libraryImport';
+import type { LibraryAsset, ProjectAsset, ProjectAssetSfxKind } from '../../types/craft';
 import { SfxSlotSelect } from './sound/SfxSlotSelect';
 import { WaveScopeCanvas } from './sound/WaveScopeCanvas';
 
@@ -46,6 +47,10 @@ interface CraftWaveAppProps {
   assets: ProjectAsset[];
   request?: WaveEditorRequest | null;
   onSaveToAssets: (input: Omit<ProjectAsset, 'id' | 'updatedAtMs'> & { id?: string }) => ProjectAsset | null;
+  onSaveToExplorerLibrary?: (
+    draft: AssetDraft,
+    options?: { folderId?: string; forceCopy?: boolean }
+  ) => LibraryAsset | null;
   onNotify?: (msg: string) => void;
 }
 
@@ -55,6 +60,7 @@ export function CraftWaveApp({
   assets,
   request,
   onSaveToAssets,
+  onSaveToExplorerLibrary,
   onNotify,
 }: CraftWaveAppProps) {
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
@@ -215,6 +221,17 @@ export function CraftWaveApp({
     );
     const cleanName = name.trim() || 'Custom Wave';
     const isSfx = targetSlot !== 'sample';
+    if (onSaveToExplorerLibrary) {
+      onSaveToExplorerLibrary({
+        kind: isSfx ? 'sfx' : 'sample',
+        name: cleanName,
+        audioDataUrl: encoded.dataUrl,
+        ...(isSfx
+          ? { sfxKind: targetSlot }
+          : { sampleWaveform: 'square', sampleFreq: 440, sampleDurationMs: durMs }),
+      });
+      return;
+    }
     const saved = onSaveToAssets({
       id: editingId,
       kind: isSfx ? 'sfx' : 'sample',
@@ -304,10 +321,11 @@ export function CraftWaveApp({
       <button
         type="button"
         onClick={() => fileInputRef.current?.click()}
+        title="Import an audio file from DH0: (your computer)"
         className="neu-btn flex h-8 shrink-0 w-full items-center justify-center gap-1.5 text-[11px] font-bold cursor-pointer"
       >
         <Upload size={12} />
-        <span>Load Audio File (.WAV / .MP3 / .OGG / .AIFF) or drop here</span>
+        <span>Import Audio (.WAV / .MP3 / .OGG / .AIFF) or drop here</span>
       </button>
 
       {/* Interactive Waveform Scope */}
@@ -353,11 +371,11 @@ export function CraftWaveApp({
             <button
               type="button"
               onClick={handleExportWav}
-              title="Download edited .WAV file"
+              title="Export edited .WAV file to DH0: (your computer)"
               className="flex h-6 items-center gap-1 rounded-[4px] border border-white/20 bg-white/10 px-2 text-[9.5px] font-bold hover:bg-white/20 cursor-pointer"
             >
               <Download size={10} />
-              <span>.WAV</span>
+              <span>Export .WAV</span>
             </button>
           </div>
         </div>
@@ -448,10 +466,11 @@ export function CraftWaveApp({
         <button
           type="button"
           onClick={handleSave}
+          title="Save WAV to Explorer → SYSTEM / ASSETS (SoundFX or Samples)"
           className="flex h-8 shrink-0 items-center gap-1.5 rounded-[6px] border border-[color-mix(in_srgb,var(--craft-ink-border)_72%,transparent)] bg-[var(--craft-accent)] px-3.5 text-[11px] font-bold text-white hover:brightness-110 cursor-pointer"
         >
           <Save size={12} />
-          <span>Save to Assets</span>
+          <span>Save</span>
         </button>
       </div>
     </div>

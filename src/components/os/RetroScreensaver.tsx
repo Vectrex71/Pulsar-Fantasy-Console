@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import type { RadioAudioTelemetry } from '../../os/hooks/useRadioPlayer';
+import { PulsarLogo } from './PulsarLogo';
 
 export type ScreensaverMode = 'logo' | 'starfield' | 'copper';
 export type ScreensaverTimeoutSec = 30 | 60 | 90 | 120 | 180;
@@ -78,6 +79,7 @@ export function RetroScreensaver({
   onDismiss,
 }: RetroScreensaverProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const logoElRef = useRef<HTMLDivElement>(null);
   const telemetryRef = useRef(getAudioTelemetry);
   telemetryRef.current = getAudioTelemetry;
   const onDismissRef = useRef(onDismiss);
@@ -141,24 +143,35 @@ export function RetroScreensaver({
 
     const VW = 480;
     let VH = Math.max(240, Math.round((VW * window.innerHeight) / Math.max(1, window.innerWidth)));
+    let starW = window.innerWidth;
+    let starH = window.innerHeight;
 
     const resize = () => {
-      VH = Math.max(240, Math.min(480, Math.round((VW * window.innerHeight) / Math.max(1, window.innerWidth))));
-      canvas.width = VW;
-      canvas.height = VH;
-      ctx.imageSmoothingEnabled = false;
+      if (mode === 'starfield') {
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        starW = window.innerWidth;
+        starH = window.innerHeight;
+        canvas.width = Math.max(1, Math.round(starW * dpr));
+        canvas.height = Math.max(1, Math.round(starH * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.imageSmoothingEnabled = true;
+      } else {
+        VH = Math.max(240, Math.min(480, Math.round((VW * window.innerHeight) / Math.max(1, window.innerWidth))));
+        canvas.width = VW;
+        canvas.height = VH;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.imageSmoothingEnabled = false;
+      }
     };
     resize();
     window.addEventListener('resize', resize);
 
-    // Logo state
-    let lx = VW * 0.28;
-    let ly = VH * 0.34;
-    let lvx = 54;
-    let lvy = 39;
+    // Real Pulsar Logo bounce state (viewport px)
+    let lx = Math.max(24, window.innerWidth * 0.25);
+    let ly = Math.max(24, window.innerHeight * 0.32);
+    let lvx = 112;
+    let lvy = 84;
     let colorIdx = 0;
-    const boxW = 148;
-    const boxH = 44;
 
     // Logo fireworks state (true random faint sky stars + rising shells + bursts)
     const skyStars = Array.from({ length: 24 }, () => ({
@@ -253,14 +266,28 @@ export function RetroScreensaver({
       }
     };
 
-    // Starfield state
-    const stars = Array.from({ length: 140 }, (_, i) => ({
-      x: (((i * 67) % 100) / 100 - 0.5) * VW * 1.6,
-      y: (((i * 89) % 100) / 100 - 0.5) * VH * 1.6,
-      z: 20 + ((i * 29) % 260),
-      pz: 20 + ((i * 29) % 260),
-      col: BOUNCE_COLORS[i % BOUNCE_COLORS.length],
-    }));
+    // Meditative 3D Starfield state (true random distribution — zero grid/diagonal artifacts)
+    const STAR_COLORS = ['#f8fafc', '#e0f2fe', '#bae6fd', '#7dd3fc', '#c7d2fe', '#fef3c7'];
+    const STAR_MAX_Z = 1000;
+    const STAR_SPREAD = 1600;
+    const spawnStar = (randomDepth: boolean) => {
+      // Polar disk sampling with outer bias keeps distribution silky and organic at all aspect ratios
+      const angle = Math.random() * Math.PI * 2;
+      const radius = Math.pow(Math.random(), 0.55) * (STAR_SPREAD * 0.62);
+      const z = randomDepth ? 40 + Math.random() * (STAR_MAX_Z - 40) : STAR_MAX_Z;
+      return {
+        x: Math.cos(angle) * radius,
+        y: Math.sin(angle) * radius,
+        z,
+        pz: z,
+        size: 0.9 + Math.random() * 1.4,
+        col: STAR_COLORS[Math.floor(Math.random() * STAR_COLORS.length)],
+        twinklePhase: Math.random() * Math.PI * 2,
+        twinkleSpeed: 0.6 + Math.random() * 1.4,
+      };
+    };
+    const stars = Array.from({ length: 420 }, () => spawnStar(true));
+    let camRoll = 0;
 
     let rafId = 0;
     let last = performance.now();
@@ -314,31 +341,96 @@ export function RetroScreensaver({
       beatPulse = Math.max(beat, beatPulse - dt * 3.4);
 
       if (mode === 'starfield') {
-        ctx.fillStyle = '#02040a';
-        ctx.fillRect(0, 0, VW, VH);
-        const cx = VW * 0.5;
-        const cy = VH * 0.5;
-        const spd = 76 + smoothBass * 120 + beatPulse * 95;
+        const w = starW;
+        const h = starH;
+        const minDim = Math.min(w, h);
+        const focal = minDim * 0.62;
+
+        // Deep midnight space gradient (richer & calmer than pure flat black)
+        const bgGrad = ctx.createRadialGradient(
+          w * 0.5,
+          h * 0.46,
+          minDim * 0.05,
+          w * 0.5,
+          h * 0.5,
+          Math.max(w, h) * 0.78
+        );
+        bgGrad.addColorStop(0, '#071124');
+        bgGrad.addColorStop(0.55, '#040914');
+        bgGrad.addColorStop(1, '#010308');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Smooth spaceship autopilot drift (slow non-repeating Lissajous curves, zero jerks)
+        const driftX =
+          Math.sin(elapsed * 0.17) * 0.18 + Math.sin(elapsed * 0.071 + 1.4) * 0.11;
+        const driftY =
+          Math.cos(elapsed * 0.13 + 0.6) * 0.15 + Math.sin(elapsed * 0.059 + 2.7) * 0.09;
+        const steerVx =
+          Math.cos(elapsed * 0.17) * 42 + Math.cos(elapsed * 0.071 + 1.4) * 26;
+        const steerVy =
+          -Math.sin(elapsed * 0.13 + 0.6) * 34 + Math.cos(elapsed * 0.059 + 2.7) * 20;
+        // Very slow, hypnotic roll around forward axis
+        const rollVel = Math.sin(elapsed * 0.085) * 0.075 + Math.cos(elapsed * 0.037) * 0.035;
+        camRoll += rollVel * dt;
+        const cosR = Math.cos(camRoll);
+        const sinR = Math.sin(camRoll);
+
+        const cx = w * (0.5 + driftX);
+        const cy = h * (0.5 + driftY);
+        // Calm meditative forward speed with gentle breathing modulation
+        const baseSpd = 95 + Math.sin(elapsed * 0.22) * 28;
+        const spd = baseSpd + smoothBass * 55 + beatPulse * 30;
+
+        // Smooth 3D drifting star dots (no streaks, growing smoothly with proximity)
         for (const s of stars) {
-          s.pz = s.z;
           s.z -= dt * spd;
-          if (s.z <= 4) {
-            s.z = 260;
-            s.pz = 260;
-            s.x = (Math.random() - 0.5) * VW * 1.6;
-            s.y = (Math.random() - 0.5) * VH * 1.6;
+          s.x -= steerVx * dt;
+          s.y -= steerVy * dt;
+
+          // Wrap stars smoothly sideways/vertically so banking never empties one side
+          const halfSpread = STAR_SPREAD * 0.56;
+          if (s.x < -halfSpread) s.x += halfSpread * 2;
+          else if (s.x > halfSpread) s.x -= halfSpread * 2;
+          if (s.y < -halfSpread) s.y += halfSpread * 2;
+          else if (s.y > halfSpread) s.y -= halfSpread * 2;
+
+          // Roll gently in XY plane around camera center
+          const rx = s.x * cosR - s.y * sinR;
+          const ry = s.x * sinR + s.y * cosR;
+
+          if (s.z <= 28) {
+            Object.assign(s, spawnStar(false));
+            continue;
           }
-          const sx = cx + (s.x / s.z) * 165;
-          const sy = cy + (s.y / s.z) * 165;
-          const psx = cx + (s.x / (s.pz + beatPulse * 10)) * 165;
-          const psy = cy + (s.y / (s.pz + beatPulse * 10)) * 165;
-          if (sx < 0 || sx >= VW || sy < 0 || sy >= VH) continue;
-          ctx.globalAlpha = Math.min(1, 0.25 + (1 - s.z / 260) * 0.85);
-          ctx.fillStyle = s.z < 90 ? '#ffffff' : s.col;
-          drawPixelLine(psx, psy, sx, sy);
-          if (s.z < 85) ctx.fillRect(Math.round(sx), Math.round(sy), 2, 2);
+
+          const sx = cx + (rx / s.z) * focal;
+          const sy = cy + (ry / s.z) * focal;
+
+          if (sx < -40 || sx > w + 40 || sy < -40 || sy > h + 40) continue;
+
+          const depth = 1 - s.z / STAR_MAX_Z; // 0 far -> 1 near
+          const fadeIn = Math.min(1, depth * 3.5);
+          const tw = 0.85 + 0.15 * Math.sin(elapsed * s.twinkleSpeed + s.twinklePhase);
+          const alpha = fadeIn * (0.28 + depth * 0.72) * tw;
+          const radius = Math.max(0.55, Math.pow(depth, 1.35) * s.size * 2.15);
+
+          if (depth > 0.74) {
+            ctx.globalAlpha = alpha * 0.22;
+            ctx.fillStyle = s.col;
+            ctx.beginPath();
+            ctx.arc(sx, sy, radius * 2.1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = depth > 0.65 ? '#ffffff' : s.col;
+          ctx.beginPath();
+          ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+          ctx.fill();
         }
         ctx.globalAlpha = 1;
+        return;
       } else if (mode === 'copper') {
         ctx.fillStyle = '#04060c';
         ctx.fillRect(0, 0, VW, VH);
@@ -463,66 +555,46 @@ export function RetroScreensaver({
         }
         ctx.globalAlpha = 1;
 
-        const speed = 1 + smoothBass * 0.55 + beatPulse * 0.35;
-        lx += lvx * dt * speed;
-        ly += lvy * dt * speed;
+        const logoEl = logoElRef.current;
+        if (logoEl) {
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+          const elW = logoEl.offsetWidth || 300;
+          const elH = logoEl.offsetHeight || 96;
+          const pad = 16;
+          const speed = 1 + smoothBass * 0.5 + beatPulse * 0.3;
 
-        let bounced = false;
-        if (lx <= 8) {
-          lx = 8;
-          lvx = Math.abs(lvx);
-          bounced = true;
-        } else if (lx + boxW >= VW - 8) {
-          lx = VW - 8 - boxW;
-          lvx = -Math.abs(lvx);
-          bounced = true;
+          lx += lvx * dt * speed;
+          ly += lvy * dt * speed;
+
+          let bounced = false;
+          if (lx <= pad) {
+            lx = pad;
+            lvx = Math.abs(lvx);
+            bounced = true;
+          } else if (lx + elW >= vw - pad) {
+            lx = Math.max(pad, vw - pad - elW);
+            lvx = -Math.abs(lvx);
+            bounced = true;
+          }
+          if (ly <= pad) {
+            ly = pad;
+            lvy = Math.abs(lvy);
+            bounced = true;
+          } else if (ly + elH >= vh - pad) {
+            ly = Math.max(pad, vh - pad - elH);
+            lvy = -Math.abs(lvy);
+            bounced = true;
+          }
+          if (bounced) {
+            colorIdx = (colorIdx + 1) % BOUNCE_COLORS.length;
+          }
+
+          const accent = BOUNCE_COLORS[colorIdx];
+          const beatScale = 1 + beatPulse * 0.05;
+          logoEl.style.transform = `translate3d(${lx.toFixed(1)}px, ${ly.toFixed(1)}px, 0) scale(${beatScale.toFixed(3)})`;
+          logoEl.style.setProperty('--pulsar-bounce-accent', accent);
         }
-        if (ly <= 8) {
-          ly = 8;
-          lvy = Math.abs(lvy);
-          bounced = true;
-        } else if (ly + boxH >= VH - 8) {
-          ly = VH - 8 - boxH;
-          lvy = -Math.abs(lvy);
-          bounced = true;
-        }
-        if (bounced) {
-          colorIdx = (colorIdx + 1) % BOUNCE_COLORS.length;
-        }
-
-        const accent = BOUNCE_COLORS[colorIdx];
-        const bx = Math.round(lx);
-        const by = Math.round(ly);
-        const scalePad = Math.round(beatPulse * 2);
-
-        // Outer subtle glow border
-        ctx.globalAlpha = 0.28 + beatPulse * 0.35;
-        ctx.fillStyle = accent;
-        ctx.fillRect(bx - 3 - scalePad, by - 3 - scalePad, boxW + 6 + scalePad * 2, boxH + 6 + scalePad * 2);
-        ctx.globalAlpha = 1;
-
-        // Crisp 16-bit chassis badge
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(bx, by, boxW, boxH);
-        ctx.strokeStyle = accent;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(bx + 1, by + 1, boxW - 2, boxH - 2);
-
-        // Rainbow micro stripe across top
-        for (let i = 0; i < BOUNCE_COLORS.length; i++) {
-          ctx.fillStyle = BOUNCE_COLORS[i];
-          ctx.fillRect(bx + 6 + i * 22, by + 6, 18, 3);
-        }
-
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = 'bold 16px "Silkscreen", monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('PULSAR', bx + boxW / 2, by + 26);
-
-        ctx.fillStyle = accent;
-        ctx.font = 'bold 7px "JetBrains Mono", monospace';
-        ctx.fillText('640x360  60HZ  STANDBY', bx + boxW / 2, by + 37);
       }
 
       // Subtle CRT scanline sheen over screensaver
@@ -551,8 +623,89 @@ export function RetroScreensaver({
     >
       <canvas
         ref={canvasRef}
-        className="pixelated block h-full w-full"
+        className={`block h-full w-full ${mode === 'starfield' ? '' : 'pixelated'}`}
       />
+      {mode === 'logo' && (
+        <div
+          ref={logoElRef}
+          aria-hidden="true"
+          className="pointer-events-none fixed left-0 top-0 flex items-center gap-6 select-none will-change-transform sm:gap-9"
+          style={
+            {
+              '--pulsar-bounce-accent': BOUNCE_COLORS[0],
+              filter:
+                'drop-shadow(0 0 32px var(--pulsar-bounce-accent)) drop-shadow(0 10px 28px rgba(0,0,0,0.72))',
+            } as CSSProperties
+          }
+        >
+          <div className="shrink-0 scale-75 sm:scale-100">
+            <PulsarLogo size={156} pulse="idle" />
+          </div>
+          <span className="font-pixel text-[64px] font-bold leading-none tracking-[0.2em] text-white sm:text-[108px]">
+            PULSAR
+          </span>
+        </div>
+      )}
+      {mode === 'starfield' && (
+        <div className="pointer-events-none fixed inset-0 flex flex-col items-center justify-center gap-4 px-4 select-none">
+          <style>{`
+            @keyframes pulsarGuruFloat {
+              0%, 100% { transform: translateY(-10px) rotate(-1.2deg); }
+              50% { transform: translateY(12px) rotate(1.2deg); }
+            }
+            @keyframes pulsarAuraPulse {
+              0%, 100% { transform: scale(0.92); opacity: 0.34; }
+              50% { transform: scale(1.08); opacity: 0.58; }
+            }
+            @keyframes pulsarTextDrift {
+              0% { transform: translate(-5px, 6px); }
+              33% { transform: translate(6px, -8px); }
+              66% { transform: translate(3px, 4px); }
+              100% { transform: translate(-5px, 6px); }
+            }
+          `}</style>
+          <div className="relative flex flex-col items-center">
+            {/* Soft meditative cosmic aura behind the floating Guru robot */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 m-auto h-[400px] w-[400px] rounded-full blur-3xl sm:h-[560px] sm:w-[560px]"
+              style={{
+                background:
+                  'radial-gradient(circle, rgba(56,189,248,0.44) 0%, rgba(14,165,233,0.15) 52%, transparent 74%)',
+                animation: 'pulsarAuraPulse 6.8s ease-in-out infinite',
+              }}
+            />
+            <img
+              src="/RightBack.png"
+              alt="Meditating PULSAR robot with coffee"
+              draggable={false}
+              className="relative z-10 h-[380px] max-h-[62vh] w-[380px] max-w-[82vw] object-contain drop-shadow-[0_22px_44px_rgba(56,189,248,0.36)] sm:h-[520px] sm:w-[520px]"
+              style={{
+                animation: 'pulsarGuruFloat 5.6s ease-in-out infinite',
+              }}
+            />
+            {/* Soft levitation shadow / energy ring underneath */}
+            <div
+              aria-hidden="true"
+              className="-mt-5 h-5 w-56 rounded-full blur-md sm:w-72"
+              style={{
+                background: 'radial-gradient(ellipse, rgba(125,211,252,0.54) 0%, transparent 70%)',
+                animation: 'pulsarAuraPulse 5.6s ease-in-out infinite',
+              }}
+            />
+          </div>
+          <p
+            className="relative z-10 mt-3 text-center font-pixel text-[34px] tracking-[0.14em] text-[#e0f2fe] sm:text-[50px]"
+            style={{
+              textShadow:
+                '0 0 26px rgba(56,189,248,0.75), 0 0 54px rgba(14,165,233,0.4)',
+              animation: 'pulsarTextDrift 7.9s ease-in-out infinite',
+            }}
+          >
+            I&apos;m right back!
+          </p>
+        </div>
+      )}
       <div className="pointer-events-none fixed bottom-4 left-1/2 -translate-x-1/2 font-pixel text-[9px] tracking-widest text-white/30">
         MOVE MOUSE OR PRESS ANY KEY TO WAKE
       </div>

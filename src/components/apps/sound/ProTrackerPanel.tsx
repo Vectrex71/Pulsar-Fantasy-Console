@@ -15,6 +15,7 @@ import {
   Play,
   Plus,
   Repeat,
+  Save,
   SlidersHorizontal,
   Square,
   Trash2,
@@ -53,14 +54,20 @@ import { StDiskBrowser } from './StDiskBrowser';
 import { Quadrascope } from './Quadrascope';
 import { ProTrackerVuOverlay } from './ProTrackerVuOverlay';
 import { CassetteDeck } from './CassetteDeck';
+import { PulsarLogo } from '../../os/PulsarLogo';
 
-// Classic ProTracker QWERTY keyboard -> semitone offset from active octave
-const KEY_TO_SEMITONE: Record<string, number> = {
-  // Lower octave (Z row)
-  z: 0, s: 1, x: 2, d: 3, c: 4, v: 5, g: 6, b: 7, h: 8, n: 9, j: 10, m: 11,
-  // Upper octave (Q row)
-  q: 12, '2': 13, w: 14, '3': 15, e: 16, r: 17, '5': 18, t: 19, '6': 20, y: 21, '7': 22, u: 23, i: 24,
+// Classic ProTracker physical key code -> semitone offset from active octave
+// Using e.code (physical key positions) keeps Z-M / Q-I strictly ascending on QWERTZ, QWERTY & AZERTY.
+const KEY_CODE_TO_SEMITONE: Record<string, number> = {
+  // Lower octave (physical bottom row, C..B)
+  KeyZ: 0, KeyS: 1, KeyX: 2, KeyD: 3, KeyC: 4, KeyV: 5, KeyG: 6, KeyB: 7, KeyH: 8, KeyN: 9, KeyJ: 10, KeyM: 11,
+  // Upper octave (physical top row, C..C)
+  KeyQ: 12, Digit2: 13, KeyW: 14, Digit3: 15, KeyE: 16, KeyR: 17, Digit5: 18, KeyT: 19, Digit6: 20, KeyY: 21, Digit7: 22, KeyU: 23, KeyI: 24,
 };
+
+function normalizeModAssetKey(name: string): string {
+  return name.trim().replace(/\.mod$/i, '').toLowerCase();
+}
 
 type DeckView = 'main' | 'diskop' | 'modbrowser' | 'posed' | 'stdisks' | 'sampler';
 
@@ -112,12 +119,12 @@ const PtReadoutRow = memo(function PtReadoutRow({
 }: PtReadoutRowProps) {
   return (
     <div className="flex h-[20px] items-stretch border border-[var(--craft-ink-border)] bg-[var(--craft-topbar)]">
-      <span className="flex w-[86px] shrink-0 items-center px-1.5 font-pixel text-[9px] font-bold tracking-wide text-[var(--craft-text)]">
+      <span className="flex w-[76px] shrink-0 items-center px-1.5 font-pixel text-[8.5px] font-bold tracking-tight whitespace-nowrap text-[var(--craft-text)]">
         {label}
       </span>
       <span
         style={valueColor ? { color: valueColor } : undefined}
-        className={`${PT_LED_WELL} flex flex-1 items-center justify-end px-1.5 tracking-widest`}
+        className={`${PT_LED_WELL} flex flex-1 items-center justify-end px-1 tracking-wider`}
       >
         {value}
       </span>
@@ -323,10 +330,19 @@ interface ProTrackerPanelProps {
   projectAssets?: ProjectAsset[];
   libraryAssets?: LibraryAsset[];
   folders?: DesktopFolder[];
-  onSaveToAssets?: (
-    input: Omit<ProjectAsset, 'id' | 'updatedAtMs'> & { id?: string }
-  ) => void;
+  confirmAssetOverwrite?: boolean;
+  onToggleConfirmAssetOverwrite?: () => void;
+  onSaveAssetToLibrary?: (
+    asset: Omit<ProjectAsset, 'id' | 'updatedAtMs'> & { id?: string; folderId?: string }
+  ) => LibraryAsset | null;
   onNotify?: (msg: string) => void;
+}
+
+interface PendingOverwriteSave {
+  existingAsset: LibraryAsset;
+  modName: string;
+  bpm: number;
+  dataUrl: string;
 }
 
 export const ProTrackerPanel = memo(function ProTrackerPanel({
@@ -334,10 +350,12 @@ export const ProTrackerPanel = memo(function ProTrackerPanel({
   projectAssets,
   libraryAssets,
   folders,
-  onSaveToAssets,
+  confirmAssetOverwrite = true,
+  onToggleConfirmAssetOverwrite,
+  onSaveAssetToLibrary,
   onNotify,
 }: ProTrackerPanelProps) {
-  const [song, setSong] = useState<TrackerSong>(() => createEmptySong('Pulsar16 Mod'));
+  const [song, setSong] = useState<TrackerSong>(() => createEmptySong('PULSAR MOD'));
   const [activeOrderIdx, setActiveOrderIdx] = useState(0);
   const [activeRow, setActiveRow] = useState(0);
   const [activeCh, setActiveCh] = useState(0);
@@ -351,6 +369,8 @@ export const ProTrackerPanel = memo(function ProTrackerPanel({
   const [muted, setMuted] = useState<boolean[]>([false, false, false, false]);
   const [solo, setSolo] = useState<boolean[]>([false, false, false, false]);
   const [clipboardPattern, setClipboardPattern] = useState<TrackerPattern | null>(null);
+  const [pendingOverwrite, setPendingOverwrite] = useState<PendingOverwriteSave | null>(null);
+  const [dontAskAgainChecked, setDontAskAgainChecked] = useState(false);
   const [clockText, setClockText] = useState('00:00');
   const [visibleRows, setVisibleRows] = useState(15);
   const [playSnap, setPlaySnap] = useState<PlaybackPositionSnapshot>(() =>
@@ -490,31 +510,34 @@ export const ProTrackerPanel = memo(function ProTrackerPanel({
         return;
       }
 
-      if (!editMode) return;
-
       if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (!editMode) return;
         e.preventDefault();
         updatePatternCell(activeRow, activeCh, createEmptyCell());
         setActiveRow((r) => (r + editStep) % PATTERN_ROWS);
         return;
       }
 
-      const lower = e.key.toLowerCase();
-      if (lower in KEY_TO_SEMITONE && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.code in KEY_CODE_TO_SEMITONE && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.repeat) return;
         e.preventDefault();
-        const semi = KEY_TO_SEMITONE[lower];
+        const semi = KEY_CODE_TO_SEMITONE[e.code];
         const note = Math.max(1, Math.min(36, octave * 12 + 1 + semi));
         const sample = song.samples[activeSlot - 1];
-        const period = noteIndexToPeriod(note, sample?.finetune ?? 0);
-        updatePatternCell(activeRow, activeCh, {
-          note,
-          period,
-          sample: activeSlot,
-        });
         if (sample?.buffer) {
           proTrackerEngine.previewSample(sample, note, activeCh);
         }
-        setActiveRow((r) => (r + editStep) % PATTERN_ROWS);
+        if (editMode) {
+          const period = noteIndexToPeriod(note, sample?.finetune ?? 0);
+          updatePatternCell(activeRow, activeCh, {
+            note,
+            period,
+            sample: activeSlot,
+          });
+          setActiveRow((r) => (r + editStep) % PATTERN_ROWS);
+        } else {
+          setStatusMsg(sample?.buffer ? `AUDITION ${formatNote(note)}` : `NO SAMPLE #${formatSampleHex(activeSlot)}`);
+        }
       }
     };
 
@@ -587,7 +610,7 @@ export const ProTrackerPanel = memo(function ProTrackerPanel({
   const handleExportMod = () => {
     try {
       const buf = exportMODFile(song);
-      const cleanName = (song.title || 'pulsar16').replace(/[^a-zA-Z0-9_-]+/g, '_');
+      const cleanName = (song.title || 'pulsar_mod').replace(/[^a-zA-Z0-9_-]+/g, '_');
       triggerBinaryDownload(buf, `${cleanName}.mod`, 'audio/x-mod');
       window.dispatchEvent(new CustomEvent('pulsar:fdd-activity'));
       pushStatus(`Exported "${cleanName}.mod"`);
@@ -596,9 +619,34 @@ export const ProTrackerPanel = memo(function ProTrackerPanel({
     }
   };
 
+  const commitLibraryModSave = (
+    modName: string,
+    bpm: number,
+    dataUrl: string,
+    overwriteId?: string
+  ) => {
+    if (!onSaveAssetToLibrary) return;
+    const saved = onSaveAssetToLibrary({
+      ...(overwriteId ? { id: overwriteId } : {}),
+      kind: 'music',
+      name: modName,
+      folderId: SYSTEM_ASSETS_MUSIC_ID,
+      bpm,
+      audioDataUrl: dataUrl,
+    });
+    if (saved) {
+      window.dispatchEvent(new CustomEvent('pulsar:fdd-activity'));
+      pushStatus(
+        overwriteId
+          ? `Overwrote "${saved.name}" in ASSETS / MUSIC`
+          : `Saved "${saved.name}" to ASSETS / MUSIC`
+      );
+    }
+  };
+
   const handleSaveModToAssets = () => {
-    if (!onSaveToAssets) {
-      pushStatus('Asset library unavailable.');
+    if (!onSaveAssetToLibrary) {
+      pushStatus('Explorer Asset Library unavailable.');
       return;
     }
     try {
@@ -606,22 +654,62 @@ export const ProTrackerPanel = memo(function ProTrackerPanel({
       const dataUrl = arrayBufferToModDataUrl(buf);
       if (dataUrl.length > MAX_MOD_DATA_URL_LEN) {
         const kb = Math.round(buf.byteLength / 1024);
-        pushStatus(`.MOD too large for project asset (${kb} KB, max ~900 KB).`);
+        pushStatus(`.MOD too large for library asset (${kb} KB, max ~900 KB).`);
         return;
       }
-      const modName = (song.title || 'Module').trim().slice(0, 32) || 'Module';
-      onSaveToAssets({
-        ...(loadedModAssetIdRef.current ? { id: loadedModAssetIdRef.current } : {}),
-        kind: 'music',
-        name: modName,
-        bpm: Math.max(40, Math.min(260, song.bpm || 125)),
-        audioDataUrl: dataUrl,
-      });
-      window.dispatchEvent(new CustomEvent('pulsar:fdd-activity'));
-      pushStatus(`Saved "${modName}" (.MOD) to Project Assets`);
+      const rawTitle = (song.title || 'Untitled').trim().slice(0, 28) || 'Untitled';
+      const modName = /\.mod$/i.test(rawTitle) ? rawTitle : `${rawTitle}.MOD`;
+      const bpm = Math.max(40, Math.min(260, song.bpm || 125));
+      const needle = normalizeModAssetKey(modName);
+      const existing = (libraryAssets ?? []).find(
+        (a) =>
+          isModMusicAsset(a) &&
+          a.folderId === SYSTEM_ASSETS_MUSIC_ID &&
+          normalizeModAssetKey(a.name) === needle
+      );
+
+      if (existing && confirmAssetOverwrite) {
+        setDontAskAgainChecked(false);
+        setPendingOverwrite({ existingAsset: existing, modName: existing.name, bpm, dataUrl });
+        return;
+      }
+
+      commitLibraryModSave(existing ? existing.name : modName, bpm, dataUrl, existing?.id);
     } catch (err) {
-      pushStatus(err instanceof Error ? err.message : 'Failed to save .MOD to assets.');
+      pushStatus(err instanceof Error ? err.message : 'Failed to save .MOD to ASSETS / MUSIC.');
     }
+  };
+
+  const handleConfirmOverwrite = () => {
+    if (!pendingOverwrite) return;
+    if (dontAskAgainChecked && confirmAssetOverwrite && onToggleConfirmAssetOverwrite) {
+      onToggleConfirmAssetOverwrite();
+    }
+    commitLibraryModSave(
+      pendingOverwrite.modName,
+      pendingOverwrite.bpm,
+      pendingOverwrite.dataUrl,
+      pendingOverwrite.existingAsset.id
+    );
+    setPendingOverwrite(null);
+  };
+
+  const handleSaveOverwriteAsCopy = () => {
+    if (!pendingOverwrite) return;
+    const base = pendingOverwrite.modName.replace(/\.mod$/i, '').trim();
+    const existingKeys = new Set(
+      (libraryAssets ?? [])
+        .filter((a) => isModMusicAsset(a) && a.folderId === SYSTEM_ASSETS_MUSIC_ID)
+        .map((a) => normalizeModAssetKey(a.name))
+    );
+    let n = 2;
+    let candidate = `${base} ${n}.MOD`;
+    while (existingKeys.has(normalizeModAssetKey(candidate)) && n < 99) {
+      n += 1;
+      candidate = `${base} ${n}.MOD`;
+    }
+    commitLibraryModSave(candidate, pendingOverwrite.bpm, pendingOverwrite.dataUrl);
+    setPendingOverwrite(null);
   };
 
   const loadedModAssetIdRef = useRef<string | null>(null);
@@ -900,7 +988,7 @@ export const ProTrackerPanel = memo(function ProTrackerPanel({
       {/* === 1. UPPER PROTRACKER HARDWARE DECK === */}
       <div
         style={PT_BEVEL_PANEL}
-        className="grid shrink-0 grid-cols-1 gap-1.5 border-b-2 p-1.5 md:grid-cols-[232px_minmax(0,1fr)]"
+        className="grid shrink-0 grid-cols-1 gap-1.5 border-b-2 p-1.5 md:grid-cols-[184px_minmax(0,1fr)]"
       >
         {/* Left: Authentic ProTracker Numeric Readout Column */}
         <div className="flex flex-col gap-[2px]">
@@ -1010,8 +1098,8 @@ export const ProTrackerPanel = memo(function ProTrackerPanel({
                 type="button"
                 onClick={() => setEditMode((e) => !e)}
                 className={`h-[28px] w-[28px] ${editMode ? PT_BEVEL_BTN_REC : PT_BEVEL_BTN}`}
-                title={editMode ? 'Edit / Record ON (QWERTY Z–M / Q–I)' : 'Toggle Edit / Record mode (QWERTY Z–M / Q–I)'}
-                aria-label="Toggle edit mode"
+                title={editMode ? 'Record ON — keys play & write notes (Z–M / Q–I)' : 'Record OFF — keys audition active sample (Z–M / Q–I)'}
+                aria-label="Toggle record mode"
                 aria-pressed={editMode}
               >
                 <CircleDot size={13} strokeWidth={2.2} />
@@ -1048,7 +1136,7 @@ export const ProTrackerPanel = memo(function ProTrackerPanel({
                 type="button"
                 onClick={() => setDeckView((v) => (v === 'diskop' ? 'main' : 'diskop'))}
                 className={`h-[28px] w-[28px] ${deckView === 'diskop' ? PT_BEVEL_BTN_ACTIVE : PT_BEVEL_BTN}`}
-                title="Disk Op. — Load / Export .MOD & Pattern Clipboard"
+                title="Disk Op. — Load / Save .MOD (PULSAR) · Import / Export (DH0:)"
                 aria-label="Disk operations"
                 aria-pressed={deckView === 'diskop'}
               >
@@ -1087,12 +1175,12 @@ export const ProTrackerPanel = memo(function ProTrackerPanel({
               <button
                 type="button"
                 onClick={handleSaveModToAssets}
-                disabled={!onSaveToAssets}
+                disabled={!onSaveAssetToLibrary}
                 className={`h-[28px] w-[28px] ${PT_BEVEL_BTN} disabled:opacity-45`}
-                title="Save .MOD directly to Project Assets"
-                aria-label="Save MOD to project assets"
+                title="Save .MOD to Explorer → SYSTEM / ASSETS / MUSIC"
+                aria-label="Save MOD to Explorer Assets"
               >
-                <Plus size={14} strokeWidth={2.4} />
+                <Save size={14} strokeWidth={2.1} />
               </button>
               <button
                 type="button"
@@ -1105,29 +1193,113 @@ export const ProTrackerPanel = memo(function ProTrackerPanel({
               </button>
             </div>
 
-            {/* Animated Retro Cassette Tape Deck + Speaker Grilles */}
-            <CassetteDeck
-              title={song.title}
-              isPlaying={playSnap.isPlaying}
-              progress={
-                song.order.length > 1 ? activeOrderIdx / (song.order.length - 1) : 0
-              }
-              ledFilter={playSnap.ledFilter}
-              editMode={editMode}
-              activeOrderHex={activeOrderIdx.toString(16).toUpperCase().padStart(2, '0')}
-              activePatternHex={activePatternIdx.toString(16).toUpperCase().padStart(2, '0')}
-            />
+            {/* Retro PULSAR TRACKER Hardware Logo Marquee */}
+            <div
+              style={{
+                borderColor: 'var(--craft-ink-border)',
+                backgroundColor: 'var(--craft-bay-screen-bg)',
+                boxShadow:
+                  'inset 2px 2px 0 rgba(0,0,0,0.75), inset -1px -1px 0 var(--craft-bevel-hi)',
+              }}
+              className="relative hidden h-[59px] min-w-0 flex-1 items-center justify-between overflow-hidden border-2 px-3 sm:flex"
+            >
+              {/* Subtle CRT scanline sheen */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-20"
+                style={{
+                  backgroundImage:
+                    'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.08) 2px, rgba(255,255,255,0.08) 3px)',
+                }}
+              />
+              {/* Subtle glow accent behind star emblem */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -left-4 top-1/2 h-20 w-24 -translate-y-1/2 rounded-full opacity-25 blur-xl"
+                style={{ backgroundColor: 'var(--craft-bay-screen-trace)' }}
+              />
+              <div className="relative z-10 flex min-w-0 items-center gap-2.5">
+                <PulsarLogo
+                  size={34}
+                  pulse={playSnap.isPlaying ? 'active' : 'idle'}
+                  className="shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-baseline gap-1.5">
+                    <span
+                      style={{
+                        color: 'var(--craft-bay-screen-text)',
+                        textShadow: '0 0 10px color-mix(in srgb, var(--craft-bay-screen-trace) 45%, transparent)',
+                      }}
+                      className="truncate font-pixel text-[14px] font-bold tracking-[0.16em] leading-none"
+                    >
+                      PULSAR
+                    </span>
+                    <span
+                      style={{ color: 'var(--craft-bay-screen-trace)' }}
+                      className="truncate font-pixel text-[11px] font-bold tracking-[0.14em] leading-none"
+                    >
+                      TRACKER
+                    </span>
+                  </div>
+                  <p
+                    style={{
+                      color: 'color-mix(in srgb, var(--craft-bay-screen-grid) 82%, transparent)',
+                    }}
+                    className="mt-1 truncate font-tracker-mono text-[8.5px] font-bold tracking-[0.18em] leading-none"
+                  >
+                    4-CHANNEL · AMIGA .MOD AUDIO ENGINE
+                  </p>
+                </div>
+              </div>
+              <div className="relative z-10 hidden shrink-0 flex-col items-end gap-1 font-tracker-mono text-[8.5px] font-bold leading-none md:flex">
+                <span
+                  style={{
+                    borderColor: playSnap.isPlaying
+                      ? 'var(--craft-bay-screen-trace)'
+                      : 'color-mix(in srgb, var(--craft-bay-screen-text) 28%, transparent)',
+                    color: playSnap.isPlaying
+                      ? 'var(--craft-bay-screen-trace)'
+                      : 'color-mix(in srgb, var(--craft-bay-screen-text) 65%, transparent)',
+                  }}
+                  className="border px-1.5 py-[2px] tracking-widest"
+                >
+                  {playSnap.isPlaying ? 'ON AIR' : 'MK II'}
+                </span>
+                <span
+                  style={{ color: 'color-mix(in srgb, var(--craft-bay-screen-text) 52%, transparent)' }}
+                  className="tabular-nums tracking-wider"
+                >
+                  PAULA 4CH
+                </span>
+              </div>
+            </div>
           </div>
 
-          {/* Deck Content Area: Default = Iconic Quadrascope! */}
+          {/* Deck Content Area: Default = Narrower Quadrascope + Full-Proportion CassetteDeck */}
           {deckView === 'main' && (
-            <Quadrascope
-              muted={muted}
-              solo={solo}
-              isPlaying={playSnap.isPlaying}
-              onToggleMute={handleToggleMute}
-              onToggleSolo={handleToggleSolo}
-            />
+            <div className="flex min-h-0 flex-1 items-stretch gap-1.5">
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                <Quadrascope
+                  muted={muted}
+                  solo={solo}
+                  isPlaying={playSnap.isPlaying}
+                  onToggleMute={handleToggleMute}
+                  onToggleSolo={handleToggleSolo}
+                />
+              </div>
+              <CassetteDeck
+                title={song.title}
+                isPlaying={playSnap.isPlaying}
+                progress={
+                  song.order.length > 1 ? activeOrderIdx / (song.order.length - 1) : 0
+                }
+                ledFilter={playSnap.ledFilter}
+                editMode={editMode}
+                activeOrderHex={activeOrderIdx.toString(16).toUpperCase().padStart(2, '0')}
+                activePatternHex={activePatternIdx.toString(16).toUpperCase().padStart(2, '0')}
+              />
+            </div>
           )}
 
           {deckView === 'diskop' && (
@@ -1157,7 +1329,7 @@ export const ProTrackerPanel = memo(function ProTrackerPanel({
                   type="button"
                   onClick={() => setDeckView('modbrowser')}
                   className={`${PT_BEVEL_BTN_ACTIVE} h-8 min-w-[92px] flex-1 gap-1 px-2`}
-                  title="Browse and load .MOD modules saved inside PULSAR (ASSETS / MUSIC & Project)"
+                  title="Load a .MOD module from PULSAR (Explorer → SYSTEM / ASSETS / MUSIC)"
                 >
                   <FolderOpen size={11} />
                   <span>LOAD .MOD</span>
@@ -1166,7 +1338,7 @@ export const ProTrackerPanel = memo(function ProTrackerPanel({
                   type="button"
                   onClick={() => modInputRef.current?.click()}
                   className={`${PT_BEVEL_BTN} h-8 min-w-[98px] flex-1 gap-1 px-2`}
-                  title="Import a .MOD file from your computer's hard drive"
+                  title="Import a .MOD file from DH0: (your computer)"
                 >
                   <Upload size={11} />
                   <span>IMPORT .MOD</span>
@@ -1174,21 +1346,21 @@ export const ProTrackerPanel = memo(function ProTrackerPanel({
                 <button
                   type="button"
                   onClick={handleExportMod}
-                  className={`${PT_BEVEL_BTN} h-8 min-w-[88px] flex-1 gap-1 px-2`}
-                  title="Download the current song as an Amiga .MOD file"
+                  className={`${PT_BEVEL_BTN} h-8 min-w-[98px] flex-1 gap-1 px-2`}
+                  title="Export the current song as a .MOD file to DH0: (your computer)"
                 >
                   <Download size={11} />
-                  <span>SAVE .MOD</span>
+                  <span>EXPORT .MOD</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleSaveModToAssets}
-                  disabled={!onSaveToAssets}
-                  className={`${PT_BEVEL_BTN_ACTIVE} h-8 min-w-[90px] flex-1 gap-1 px-2 disabled:opacity-45`}
-                  title="Save this 4-channel ProTracker .MOD directly into Project Assets for Stage & Export"
+                  disabled={!onSaveAssetToLibrary}
+                  className={`${PT_BEVEL_BTN_ACTIVE} h-8 min-w-[88px] flex-1 gap-1 px-2 disabled:opacity-45`}
+                  title="Save this .MOD to PULSAR (Explorer → SYSTEM / ASSETS / MUSIC)"
                 >
-                  <Plus size={11} />
-                  <span>TO ASSETS</span>
+                  <Save size={11} />
+                  <span>SAVE .MOD</span>
                 </button>
                 <button
                   type="button"
@@ -1256,7 +1428,7 @@ export const ProTrackerPanel = memo(function ProTrackerPanel({
                     type="button"
                     onClick={() => modInputRef.current?.click()}
                     className={`${PT_BEVEL_BTN} h-5 gap-1 px-2`}
-                    title="Import a .MOD file from your computer's hard drive"
+                    title="Import a .MOD file from DH0: (your computer)"
                   >
                     <Upload size={10} />
                     <span>IMPORT .MOD</span>
@@ -1284,7 +1456,7 @@ export const ProTrackerPanel = memo(function ProTrackerPanel({
                     className={`${PT_BEVEL_BTN_ACTIVE} h-7 gap-1 px-3`}
                   >
                     <Upload size={11} />
-                    <span>IMPORT FROM COMPUTER</span>
+                    <span>IMPORT .MOD (DH0:)</span>
                   </button>
                 </div>
               ) : (
@@ -1591,6 +1763,56 @@ export const ProTrackerPanel = memo(function ProTrackerPanel({
           </div>
         </div>
       </div>
+
+      {/* Inline overwrite confirmation when saving same-name .MOD to Explorer → ASSETS / MUSIC */}
+      {pendingOverwrite && (
+        <div
+          data-esc-local="true"
+          style={{
+            backgroundColor: 'var(--craft-topbar)',
+            borderColor: 'var(--craft-danger)',
+          }}
+          className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 px-2.5 py-1.5"
+        >
+          <div className="min-w-0">
+            <p className="font-pixel text-[9px] font-bold text-[var(--craft-text)]">
+              &quot;{pendingOverwrite.existingAsset.name}&quot; ALREADY EXISTS IN ASSETS / MUSIC
+            </p>
+            <label className="mt-0.5 inline-flex items-center gap-1.5 font-mono-tech text-[10px] text-[var(--craft-text-muted)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={dontAskAgainChecked}
+                onChange={(e) => setDontAskAgainChecked(e.target.checked)}
+                className="h-3 w-3 accent-[var(--craft-accent)]"
+              />
+              <span>Don&apos;t ask again (re-enable in Preferences)</span>
+            </label>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleConfirmOverwrite}
+              className={`${PT_BEVEL_BTN_REC} h-6 px-2.5`}
+            >
+              OVERWRITE
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveOverwriteAsCopy}
+              className={`${PT_BEVEL_BTN_ACTIVE} h-6 px-2.5`}
+            >
+              SAVE COPY
+            </button>
+            <button
+              type="button"
+              onClick={() => setPendingOverwrite(null)}
+              className={`${PT_BEVEL_BTN} h-6 px-2`}
+            >
+              CANCEL
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* === 3. ICONIC PROTRACKER 4-TRACK PATTERN VIEW WITH CENTERED PLAYHEAD & VERTICAL LED VU === */}
       <div

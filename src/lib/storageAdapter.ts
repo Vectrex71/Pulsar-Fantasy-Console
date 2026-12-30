@@ -126,12 +126,14 @@ export function getDefaultShortcutPositions(): Record<string, ShortcutPosition> 
 export function getDefaultProfile(): DesktopProfileState {
   return {
     theme: 'graphite-dark',
+    uiFont: 'crisp',
     wallpaper: 'custom-image',
     customWallpaperUrl: DEFAULT_BUNDLED_WALLPAPER_URL,
     customWallpaperFit: 'cover',
     customWallpaperPixelated: false,
     gridSnap: true,
     soundEnabled: true,
+    confirmAssetOverwrite: true,
     installedToolIds: [],
     pinnedDesktopIds: [...DEFAULT_PINNED_DESKTOP_IDS],
     shortcutPositions: getDefaultShortcutPositions(),
@@ -510,6 +512,10 @@ export function sanitizeProfile(raw: Partial<DesktopProfileState>): DesktopProfi
 
   return {
     theme,
+    uiFont:
+      raw.uiFont === 'crisp' || raw.uiFont === 'tech' || raw.uiFont === 'pixel'
+        ? raw.uiFont
+        : (defaults.uiFont ?? 'crisp'),
     wallpaper,
     ...(customWallpaperUrl ? { customWallpaperUrl } : {}),
     ...(customWallpaperFit ? { customWallpaperFit } : {}),
@@ -517,6 +523,10 @@ export function sanitizeProfile(raw: Partial<DesktopProfileState>): DesktopProfi
     ...(customWallpaperPixelWidth !== undefined ? { customWallpaperPixelWidth } : {}),
     gridSnap: typeof raw.gridSnap === 'boolean' ? raw.gridSnap : defaults.gridSnap,
     soundEnabled: typeof raw.soundEnabled === 'boolean' ? raw.soundEnabled : defaults.soundEnabled,
+    confirmAssetOverwrite:
+      typeof raw.confirmAssetOverwrite === 'boolean'
+        ? raw.confirmAssetOverwrite
+        : (defaults.confirmAssetOverwrite ?? true),
     installedToolIds,
     pinnedDesktopIds,
     shortcutPositions: boundedPositions,

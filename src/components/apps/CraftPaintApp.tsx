@@ -53,6 +53,7 @@ import {
   type CartridgeBackdrop,
   type ColorCycleRange,
   type CraftCartridge,
+  type LibraryAsset,
   type ProjectAsset,
   type SavedPaintLayer,
   type SpriteAnimClip,
@@ -126,6 +127,10 @@ interface CraftPaintAppProps {
     input: Omit<ProjectAsset, 'id' | 'updatedAtMs'> & { id?: string }
   ) => ProjectAsset | null;
   onSaveToLibraryFolder?: (draft: AssetDraft) => void;
+  onSaveToExplorerLibrary?: (
+    draft: AssetDraft,
+    options?: { folderId?: string; forceCopy?: boolean }
+  ) => LibraryAsset | null;
   onSendTileToStage?: (assetId: string) => void;
   onNotify?: (msg: string) => void;
 }
@@ -160,6 +165,7 @@ export function CraftPaintApp({
   assetRequest,
   onSaveToAssets,
   onSaveToLibraryFolder,
+  onSaveToExplorerLibrary,
   onSendTileToStage,
   onNotify,
 }: CraftPaintAppProps) {
@@ -1604,7 +1610,7 @@ export function CraftPaintApp({
         setEditingAssetId(undefined);
         setEditingAssetName(baseName);
         onNotify?.(
-          `Loaded "${file.name}" (${quantized.width}×${quantized.height}) into Paint. Use File → Save to Project (Ctrl+S) to keep it.`
+          `Loaded "${file.name}" (${quantized.width}×${quantized.height}) into Paint. Use File → Save (Ctrl+S) to keep it.`
         );
       } catch {
         onNotify?.(`Could not load "${file.name}". Please use a valid PNG, JPG, WebP or GIF image.`);
@@ -3252,6 +3258,21 @@ export function CraftPaintApp({
           ? { animFps: animStates[0]?.fps ?? animFps }
           : {};
     const supportsFrames = inferredKind === 'sprite' || inferredKind === 'tile';
+    const existingProjectAsset = editingAssetId
+      ? cartridge.assets?.find((a) => a.id === editingAssetId)
+      : undefined;
+    const preservedMeta =
+      existingProjectAsset &&
+      (existingProjectAsset.kind === 'sprite' || existingProjectAsset.kind === 'tile') &&
+      existingProjectAsset.kind === inferredKind
+        ? {
+            ...(existingProjectAsset.hitbox ? { hitbox: existingProjectAsset.hitbox } : {}),
+            ...(existingProjectAsset.tileHitboxes
+              ? { tileHitboxes: existingProjectAsset.tileHitboxes }
+              : {}),
+            ...(existingProjectAsset.anchor ? { anchor: existingProjectAsset.anchor } : {}),
+          }
+        : {};
     return {
       kind: inferredKind,
       name: editingAssetName || defaultLabel,
@@ -3260,7 +3281,24 @@ export function CraftPaintApp({
       layers: savedLayers,
       ...(supportsFrames && serializedFrames.length > 1 ? { frames: serializedFrames } : {}),
       ...animMeta,
+      ...preservedMeta,
     };
+  };
+
+  const handleSaveToExplorer = (forceCopy = false) => {
+    if (onSaveToExplorerLibrary) {
+      const saved = onSaveToExplorerLibrary(buildCurrentPaintAssetDraft(), {
+        forceCopy,
+      });
+      if (saved) {
+        setEditingAssetName(saved.name);
+        if (saved.kind === 'sprite' || saved.kind === 'tile' || saved.kind === 'backdrop') {
+          setEditingAssetKind(saved.kind);
+        }
+      }
+      return;
+    }
+    saveCanvasToAssets(forceCopy);
   };
 
   const saveCanvasToAssets = (
@@ -3452,7 +3490,7 @@ export function CraftPaintApp({
     }
   };
 
-  saveToProjectRef.current = () => saveCanvasToAssets(false);
+  saveToProjectRef.current = () => handleSaveToExplorer(false);
 
   const handleExportPng = (nativeScale: boolean) => {
     const out = document.createElement('canvas');
@@ -3511,10 +3549,10 @@ export function CraftPaintApp({
         hasStageBackdrop={Boolean(cartridge.backdrop && cartridge.backdrop.layers.length > 0)}
         editingAssetName={editingAssetName}
         editingAssetKind={editingAssetKind}
-        onSaveToAssetsOnly={() => saveCanvasToAssets(false)}
-        onSaveAsNewAsset={() => saveCanvasToAssets(true)}
+        onSaveToAssetsOnly={() => handleSaveToExplorer(false)}
+        onSaveAsNewAsset={() => handleSaveToExplorer(true)}
         onSaveToLibraryFolder={
-          onSaveToLibraryFolder
+          !onSaveToExplorerLibrary && onSaveToLibraryFolder
             ? () => onSaveToLibraryFolder(buildCurrentPaintAssetDraft())
             : undefined
         }

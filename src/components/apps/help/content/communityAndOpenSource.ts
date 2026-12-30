@@ -129,12 +129,25 @@ export const COMMUNITY_AND_OPEN_SOURCE_CHAPTERS: HelpChapter[] = [
     id: 'open-source',
     category: 'community',
     title: 'Free & Open Source',
-    subtitle: 'Philosophy, portability & zero lock-in',
+    subtitle: 'MIT License, source code, philosophy & feedback',
     sections: [
       {
         id: 'oss-philosophy',
         title: 'Built Open & Subscription-Free',
-        tags: ['open source', 'free', 'license', 'no subscription', 'portable', 'support'],
+        tags: [
+          'open source',
+          'free',
+          'mit',
+          'license',
+          'github',
+          'pull request',
+          'issues',
+          'feedback',
+          'email',
+          'no subscription',
+          'portable',
+          'support',
+        ],
         blocks: [
           {
             type: 'paragraph',
@@ -143,9 +156,38 @@ export const COMMUNITY_AND_OPEN_SOURCE_CHAPTERS: HelpChapter[] = [
           {
             type: 'list',
             items: [
+              'MIT License: The full source code is open on GitHub — fork it, study it, modify it, and build whatever you like with it.',
               'Zero vendor lock-in: Export games as single-file .html, installable PWA .zip, or plain .pulsar.json / .zip archives.',
-              'Community-driven catalog hosted transparently on GitHub.',
+              'Community-driven Store & Arcade catalog hosted transparently on GitHub (Vectrex71/Pulsar-Store).',
               'Built with love for retro computing, 16-bit creativity, and accessible game making.',
+            ],
+          },
+          {
+            type: 'callout',
+            tone: 'note',
+            title: 'Source Code & Pull Request Policy',
+            text: 'While the codebase is completely open under the MIT License for everyone to use and fork freely, pull requests are intentionally disabled to keep PULSAR cohesive and true to a single clear vision. Bug reports, feature ideas, feedback, and wishes are warmly welcomed via GitHub Issues, the PULSAR BBS, or email (hj.wuethrich@gmail.com) — every message is read and handled personally.',
+          },
+          {
+            type: 'actions',
+            links: [
+              {
+                label: 'GitHub Source Repo',
+                href: 'https://github.com/Vectrex71/Pulsar-Fantasy-Console',
+              },
+              {
+                label: 'GitHub Store Repo',
+                href: 'https://github.com/Vectrex71/Pulsar-Store',
+              },
+              {
+                label: 'GitHub Issues',
+                href: 'https://github.com/Vectrex71/Pulsar-Fantasy-Console/issues',
+              },
+              { label: 'Open BBS', appId: 'craft-bbs' },
+              {
+                label: 'Email hj.wuethrich@gmail.com',
+                href: 'mailto:hj.wuethrich@gmail.com',
+              },
             ],
           },
         ],

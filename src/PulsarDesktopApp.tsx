@@ -44,6 +44,12 @@ import {
 } from './lib/systemAssets';
 import type { AssetDraft } from './lib/libraryImport';
 import {
+  buildUniqueCopyName,
+  findMatchingLibraryAsset,
+  getSystemAssetFolderForKind,
+} from './lib/librarySave';
+import { AssetOverwriteModal } from './components/os/AssetOverwriteModal';
+import {
   renderSpriteAssetCoverUrl,
   resolveProjectDiskCoverUrl,
 } from './lib/diskCoverPreview';
@@ -360,6 +366,12 @@ export default function PulsarDesktopApp({
   } | null>(null);
   const [storePublishRequestNonce, setStorePublishRequestNonce] = useState(0);
   const [saveToLibraryDraft, setSaveToLibraryDraft] = useState<AssetDraft | null>(null);
+  const [pendingOverwriteSave, setPendingOverwriteSave] = useState<{
+    draft: AssetDraft;
+    existing: LibraryAsset;
+    folderId: string;
+    folderLabel: string;
+  } | null>(null);
   const [previewWallpaperId, setPreviewWallpaperId] = useState<string | null>(null);
   const [desktopDropActive, setDesktopDropActive] = useState(false);
 
@@ -623,6 +635,7 @@ export default function PulsarDesktopApp({
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.setAttribute('data-theme', desktop.profile.theme);
+    root.setAttribute('data-ui-font', desktop.profile.uiFont ?? 'crisp');
     root.classList.toggle(
       'dark',
       desktop.profile.theme === 'dark-neumorph' ||
@@ -630,7 +643,7 @@ export default function PulsarDesktopApp({
         desktop.profile.theme === 'graphite-dark' ||
         desktop.profile.theme === 'nord-frost'
     );
-  }, [desktop.profile.theme]);
+  }, [desktop.profile.theme, desktop.profile.uiFont]);
 
   const selectedIconSet = useMemo(() => new Set<string>(selectedIconIds), [selectedIconIds]);
 
@@ -1406,6 +1419,59 @@ export default function PulsarDesktopApp({
       }
     },
     [saveToLibraryDraft, desktop, showToast]
+  );
+
+  const handleSaveAssetToExplorerLibrary = useCallback(
+    (draft: AssetDraft, options?: { folderId?: string; forceCopy?: boolean }) => {
+      const target = getSystemAssetFolderForKind(draft.kind);
+      const folderId = options?.folderId ?? target.folderId;
+      const folderLabel = target.label;
+      if (options?.forceCopy) {
+        const copyName = buildUniqueCopyName(desktop.libraryAssets, draft.kind, draft.name, folderId);
+        const saved = desktop.upsertLibraryAsset({
+          ...draft,
+          id: undefined,
+          name: copyName,
+          folderId,
+        });
+        if (saved) {
+          showToast(`Saved copy "${saved.name}" to Explorer (${folderLabel}).`);
+        }
+        return saved;
+      }
+      const existing = findMatchingLibraryAsset(
+        desktop.libraryAssets,
+        draft.kind,
+        draft.name,
+        folderId
+      );
+      if (existing) {
+        if (desktop.profile.confirmAssetOverwrite !== false) {
+          setPendingOverwriteSave({ draft, existing, folderId, folderLabel });
+          return null;
+        }
+        const saved = desktop.upsertLibraryAsset({
+          ...draft,
+          id: existing.id,
+          name: existing.name,
+          folderId,
+        });
+        if (saved) {
+          showToast(`Overwrote "${saved.name}" in Explorer (${folderLabel}).`);
+        }
+        return saved;
+      }
+      const saved = desktop.upsertLibraryAsset({
+        ...draft,
+        id: undefined,
+        folderId,
+      });
+      if (saved) {
+        showToast(`Saved "${saved.name}" to Explorer (${folderLabel}).`);
+      }
+      return saved;
+    },
+    [desktop, showToast]
   );
 
   const handleCreateInlineLibraryFolder = useCallback(
@@ -2411,6 +2477,7 @@ export default function PulsarDesktopApp({
   return (
     <div
       data-theme={desktop.profile.theme}
+      data-ui-font={desktop.profile.uiFont ?? 'crisp'}
       onContextMenu={handleRootContextMenu}
       className={`relative flex h-screen w-screen flex-col overflow-hidden ${
         chromeIntroPhase !== 'done' ? 'bg-black' : 'bg-[var(--craft-bg)]'
@@ -2774,6 +2841,8 @@ export default function PulsarDesktopApp({
           }}
           onUpdateCustomWallpaper={desktop.updateCustomWallpaper}
           onToggleGridSnap={desktop.toggleGridSnap}
+          onToggleConfirmAssetOverwrite={desktop.toggleConfirmAssetOverwrite}
+          onChangeUiFont={desktop.changeUiFont}
           starsEnabled={starsEnabled}
           onToggleStars={handleToggleStars}
           parallaxDirection={parallaxDirection}
@@ -2854,6 +2923,7 @@ export default function PulsarDesktopApp({
           onRecolorCartridge={desktop.recolorCartridge}
           libraryAssets={desktop.libraryAssets}
           onSaveToLibraryFolder={setSaveToLibraryDraft}
+          onSaveToExplorerLibrary={handleSaveAssetToExplorerLibrary}
           onMoveLibraryAsset={desktop.moveLibraryAsset}
           onSaveAssetToLibrary={desktop.upsertLibraryAsset}
           onDeleteLibraryAsset={desktop.deleteLibraryAsset}
@@ -2903,6 +2973,49 @@ export default function PulsarDesktopApp({
             />
           </Suspense>
         )}
+
+        <AssetOverwriteModal
+          open={Boolean(pendingOverwriteSave)}
+          assetName={pendingOverwriteSave?.existing.name ?? ''}
+          folderLabel={pendingOverwriteSave?.folderLabel ?? 'ASSETS'}
+          confirmEnabled={desktop.profile.confirmAssetOverwrite !== false}
+          onOverwrite={(dontAskAgain) => {
+            if (!pendingOverwriteSave) return;
+            if (dontAskAgain && desktop.profile.confirmAssetOverwrite !== false) {
+              desktop.toggleConfirmAssetOverwrite();
+            }
+            const saved = desktop.upsertLibraryAsset({
+              ...pendingOverwriteSave.draft,
+              id: pendingOverwriteSave.existing.id,
+              name: pendingOverwriteSave.existing.name,
+              folderId: pendingOverwriteSave.folderId,
+            });
+            if (saved) {
+              showToast(`Overwrote "${saved.name}" in Explorer (${pendingOverwriteSave.folderLabel}).`);
+            }
+            setPendingOverwriteSave(null);
+          }}
+          onSaveCopy={() => {
+            if (!pendingOverwriteSave) return;
+            const copyName = buildUniqueCopyName(
+              desktop.libraryAssets,
+              pendingOverwriteSave.draft.kind,
+              pendingOverwriteSave.existing.name,
+              pendingOverwriteSave.folderId
+            );
+            const saved = desktop.upsertLibraryAsset({
+              ...pendingOverwriteSave.draft,
+              id: undefined,
+              name: copyName,
+              folderId: pendingOverwriteSave.folderId,
+            });
+            if (saved) {
+              showToast(`Saved copy "${saved.name}" to Explorer (${pendingOverwriteSave.folderLabel}).`);
+            }
+            setPendingOverwriteSave(null);
+          }}
+          onCancel={() => setPendingOverwriteSave(null)}
+        />
 
         {openFolders.map((folder, stackIdx) => {
           const isTop = stackIdx === openFolders.length - 1;
@@ -2978,7 +3091,11 @@ export default function PulsarDesktopApp({
         )}
         {supportOpen && (
           <Suspense fallback={null}>
-            <LazySupportModal open={supportOpen} onClose={() => setSupportOpen(false)} />
+            <LazySupportModal
+              open={supportOpen}
+              onClose={() => setSupportOpen(false)}
+              wobblyWindows={wobblyWindows}
+            />
           </Suspense>
         )}
         <ContextMenu menu={contextMenu} onClose={() => setContextMenu(null)} />

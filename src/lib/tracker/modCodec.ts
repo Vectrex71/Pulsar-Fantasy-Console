@@ -248,7 +248,7 @@ export function exportMODFile(song: TrackerSong): ArrayBuffer {
   const out = new Uint8Array(totalSize);
   const view = new DataView(out.buffer);
 
-  writeAscii(out, 0, 20, song.title || 'PULSAR16 MOD');
+  writeAscii(out, 0, 20, song.title || 'PULSAR MOD');
 
   let pos = 20;
   for (let i = 0; i < MAX_MOD_SAMPLES; i += 1) {

@@ -9,7 +9,8 @@ import {
 } from 'lucide-react';
 import { SFX_PRESETS, SFX_SAMPLE_RATE, SFX_WAVEFORMS, mutateSfxParams, pcmFloatToWavBytes, randomizeSfxParams, renderSfxToPcmFloat, type SfxSynthParams } from '../../lib/sfxSynth';
 import { soundEngine } from '../../lib/soundEngine';
-import type { ProjectAsset, ProjectAssetSfxKind } from '../../types/craft';
+import type { AssetDraft } from '../../lib/libraryImport';
+import type { LibraryAsset, ProjectAsset, ProjectAssetSfxKind } from '../../types/craft';
 import { SfxSlotSelect } from './sound/SfxSlotSelect';
 import { WaveScopeCanvas } from './sound/WaveScopeCanvas';
 
@@ -17,6 +18,10 @@ interface CraftSfxAppProps {
   assets: ProjectAsset[];
   assetRequest?: { asset: ProjectAsset; nonce: number } | null;
   onSaveToAssets: (input: Omit<ProjectAsset, 'id' | 'updatedAtMs'> & { id?: string }) => ProjectAsset | null;
+  onSaveToExplorerLibrary?: (
+    draft: AssetDraft,
+    options?: { folderId?: string; forceCopy?: boolean }
+  ) => LibraryAsset | null;
   onSendToWaveEditor: (payload: {
     name: string;
     sfxKind: string;
@@ -119,6 +124,7 @@ export function CraftSfxApp({
   assets,
   assetRequest,
   onSaveToAssets,
+  onSaveToExplorerLibrary,
   onSendToWaveEditor,
   onNotify,
 }: CraftSfxAppProps) {
@@ -171,6 +177,15 @@ export function CraftSfxApp({
 
   const handleSave = () => {
     const cleanName = name.trim() || `SFX ${sfxKind.toUpperCase()}`;
+    if (onSaveToExplorerLibrary) {
+      onSaveToExplorerLibrary({
+        kind: 'sfx',
+        name: cleanName,
+        sfxKind,
+        sfxParams: params,
+      });
+      return;
+    }
     const saved = onSaveToAssets({
       id: editingId,
       kind: 'sfx',
@@ -251,11 +266,11 @@ export function CraftSfxApp({
             <button
               type="button"
               onClick={handleExportWav}
-              title="Download .WAV file"
+              title="Export .WAV file to DH0: (your computer)"
               className="flex h-6 items-center gap-1 rounded-[4px] border border-white/20 bg-white/10 px-2 text-[9.5px] font-bold hover:bg-white/20 cursor-pointer"
             >
               <Download size={10} />
-              <span>.WAV</span>
+              <span>Export .WAV</span>
             </button>
           </div>
         </div>
@@ -393,10 +408,11 @@ export function CraftSfxApp({
           <button
             type="button"
             onClick={handleSave}
+            title="Save SFX to Explorer → SYSTEM / ASSETS / SoundFX"
             className="flex h-8 items-center gap-1.5 rounded-[6px] border border-[color-mix(in_srgb,var(--craft-ink-border)_72%,transparent)] bg-[var(--craft-accent)] px-3.5 text-[11px] font-bold text-white hover:brightness-110 cursor-pointer"
           >
             <Save size={12} />
-            <span>Save to Assets</span>
+            <span>Save</span>
           </button>
         </div>
       </div>

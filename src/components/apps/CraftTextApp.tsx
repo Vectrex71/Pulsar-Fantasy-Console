@@ -25,6 +25,10 @@ interface CraftTextAppProps {
   ) => ProjectAsset | null;
   onDeleteAsset: (assetId: string) => void;
   onSaveToLibraryFolder?: (draft: AssetDraft) => void;
+  onSaveToExplorerLibrary?: (
+    draft: AssetDraft,
+    options?: { folderId?: string; forceCopy?: boolean }
+  ) => unknown;
   onNotify?: (msg: string) => void;
 }
 
@@ -36,7 +40,8 @@ export function CraftTextApp({
   assetRequest,
   onUpsertAsset,
   onDeleteAsset,
-  onSaveToLibraryFolder,
+  onSaveToLibraryFolder: _onSaveToLibraryFolder,
+  onSaveToExplorerLibrary,
   onNotify,
 }: CraftTextAppProps) {
   const textAssets = useMemo(
@@ -121,6 +126,16 @@ export function CraftTextApp({
 
   const handleSave = useCallback(() => {
     const cleanName = name.trim().slice(0, 48) || `Note ${textAssets.length + 1}`;
+    if (onSaveToExplorerLibrary) {
+      onSaveToExplorerLibrary({
+        kind: 'text',
+        name: cleanName,
+        textBody: body.slice(0, MAX_TEXT_LEN),
+      });
+      setName(cleanName);
+      setIsDirty(false);
+      return;
+    }
     const saved = onUpsertAsset({
       id: selectedId,
       kind: 'text',
@@ -134,7 +149,7 @@ export function CraftTextApp({
       setIsDirty(false);
       onNotify?.(`Saved "${saved.name}" to Project Assets.`);
     }
-  }, [name, body, selectedId, textAssets.length, onUpsertAsset, onNotify]);
+  }, [name, body, selectedId, textAssets.length, onSaveToExplorerLibrary, onUpsertAsset, onNotify]);
 
   const handleCreateNewNote = () => {
     if (isDirty && (body.trim().length > 0 || selectedId)) {
@@ -324,7 +339,7 @@ export function CraftTextApp({
             type="button"
             onClick={() => importInputRef.current?.click()}
             className="neu-btn flex items-center justify-center gap-1 py-1 font-mono-tech text-[10px] font-semibold text-[var(--craft-text)] cursor-pointer"
-            title="Import a .txt or .md file into Project Assets"
+            title="Import a .txt or .md file from DH0: (your computer)"
           >
             <Upload size={11} />
             <span>Import</span>
@@ -415,39 +430,21 @@ export function CraftTextApp({
             <button
               type="button"
               onClick={handleSave}
-              title="Save note to Project Assets (Ctrl+S)"
+              title="Save note to Explorer → SYSTEM / ASSETS / Text (Ctrl+S)"
               className="flex items-center gap-1 border-[1.5px] border-[var(--craft-ink-border)] bg-[var(--craft-accent)] px-2.5 py-1 font-pixel text-[9px] font-bold text-white hover:brightness-110 active:scale-95 transition-all cursor-pointer"
             >
               <Save size={11} />
-              <span>TO PROJECT</span>
+              <span>SAVE</span>
             </button>
-
-            {onSaveToLibraryFolder && (
-              <button
-                type="button"
-                onClick={() =>
-                  onSaveToLibraryFolder({
-                    kind: 'text',
-                    name: name.trim().slice(0, 48) || `Note ${textAssets.length + 1}`,
-                    textBody: body.slice(0, MAX_TEXT_LEN),
-                  })
-                }
-                title="Save note directly to a PULSAR Folder"
-                className="neu-btn flex items-center gap-1 px-2 py-1 font-pixel text-[9px] font-bold cursor-pointer"
-              >
-                <FolderPlus size={11} className="text-amber-500" />
-                <span>TO PULSAR</span>
-              </button>
-            )}
 
             <button
               type="button"
               onClick={handleExportTxt}
-              title="Download as .txt file"
+              title="Export as .txt file to DH0: (your computer)"
               className="neu-btn flex items-center gap-1 px-2 py-1 font-mono-tech text-[10px] font-semibold cursor-pointer"
             >
               <Download size={11} />
-              <span>.TXT</span>
+              <span>Export .TXT</span>
             </button>
 
             <button

@@ -46,6 +46,8 @@ interface DesktopPrefsAppProps {
   ) => LibraryAsset | null;
   onNotify?: (msg: string) => void;
   onToggleGridSnap: () => void;
+  onToggleConfirmAssetOverwrite?: () => void;
+  onChangeUiFont?: (font: 'crisp' | 'tech' | 'pixel') => void;
   starsEnabled: boolean;
   onToggleStars: () => void;
   parallaxDirection: ParallaxStarDirection;
@@ -84,6 +86,8 @@ export function DesktopPrefsApp({
   onSaveAssetToLibrary,
   onNotify,
   onToggleGridSnap,
+  onToggleConfirmAssetOverwrite,
+  onChangeUiFont,
   starsEnabled,
   onToggleStars,
   parallaxDirection,
@@ -703,6 +707,60 @@ export function DesktopPrefsApp({
             />
             <span>Snap desktop shortcuts to tile grid</span>
           </label>
+          {onChangeUiFont && (
+            <div className="space-y-1.5 border-t border-[var(--craft-divider)] pt-2">
+              <div className="font-mono-tech text-[11px] font-semibold text-[var(--craft-text)]">
+                UI Font Style
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    { id: 'crisp', label: 'Crisp Retro', sample: 'JetBrains Mono' },
+                    { id: 'tech', label: 'Tech Retro', sample: 'Chakra Petch' },
+                    { id: 'pixel', label: 'Classic Pixel', sample: 'Pixelify Sans' },
+                  ] as const
+                ).map((opt) => {
+                  const active = (profile.uiFont ?? 'crisp') === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => onChangeUiFont(opt.id)}
+                      className={`px-2 py-1.5 text-left transition-colors cursor-pointer ${
+                        active ? 'neu-btn-active' : 'neu-btn text-[var(--craft-text)]'
+                      }`}
+                    >
+                      <span className="block font-pixel text-[9px] font-bold">
+                        {opt.label}
+                      </span>
+                      <span className="block text-[9.5px] opacity-75">
+                        {opt.sample}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="neu-inset-sm px-2.5 py-1.5 font-mono-tech text-[11px] text-[var(--craft-text)]">
+                Free &amp; Open Source · 0123456789 · 6/8/9 · DH0:
+              </div>
+            </div>
+          )}
+          {onToggleConfirmAssetOverwrite && (
+            <label className="flex items-start gap-2 font-mono-tech text-[11px] text-[var(--craft-text)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={profile.confirmAssetOverwrite !== false}
+                onChange={onToggleConfirmAssetOverwrite}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--craft-accent)]"
+              />
+              <span className="leading-snug">
+                Ask before overwriting same-name assets
+                <span className="block text-[9.5px] text-[var(--craft-text-muted)]">
+                  Confirm when saving or replacing an existing asset with the same name
+                </span>
+              </span>
+            </label>
+          )}
           <label className="flex items-start gap-2 font-mono-tech text-[11px] text-[var(--craft-text)] cursor-pointer">
             <input
               type="checkbox"

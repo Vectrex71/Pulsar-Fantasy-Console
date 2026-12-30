@@ -303,7 +303,7 @@ export class ProTrackerEngine {
     const period = noteIndexToPeriod(Math.max(1, Math.min(36, note)), sample.finetune);
     const src = ctx.createBufferSource();
     src.buffer = sample.buffer;
-    src.playbackRate.value = computePlaybackRate(sample, period);
+    src.playbackRate.value = computePlaybackRate(sample, period, 0);
 
     if (sample.loopEnabled && sample.loopLength > 2 && sample.buffer.sampleRate > 0) {
       src.loop = true;

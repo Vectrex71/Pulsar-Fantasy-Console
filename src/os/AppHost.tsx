@@ -163,6 +163,8 @@ interface AppHostProps {
     activate?: boolean;
   }) => void;
   onToggleGridSnap: () => void;
+  onToggleConfirmAssetOverwrite?: () => void;
+  onChangeUiFont?: (font: 'crisp' | 'tech' | 'pixel') => void;
   starsEnabled: boolean;
   onToggleStars: () => void;
   parallaxDirection: ParallaxStarDirection;
@@ -228,6 +230,10 @@ interface AppHostProps {
   onRecolorCartridge: (cartridgeId: string, color: CartridgeShellColor) => void;
   libraryAssets?: LibraryAsset[];
   onSaveToLibraryFolder?: (draft: AssetDraft) => void;
+  onSaveToExplorerLibrary?: (
+    draft: AssetDraft,
+    options?: { folderId?: string; forceCopy?: boolean }
+  ) => LibraryAsset | null;
   onMoveLibraryAsset?: (assetId: string, targetFolderId?: string) => void;
   onSaveAssetToLibrary?: (
     asset: AssetDraft & { folderId?: string }
@@ -282,36 +288,6 @@ export function AppHost(props: AppHostProps) {
     syncStatus,
     storeCatalogStatus,
   } = props;
-
-  const upsertAssetRef = useRef(props.onUpsertAsset);
-  upsertAssetRef.current = props.onUpsertAsset;
-  const notifyRef = useRef(props.onNotify);
-  notifyRef.current = props.onNotify;
-
-  const assetsRef = useRef(cartridge.assets);
-  assetsRef.current = cartridge.assets;
-
-  const handleSoundSaveToAssets = useCallback(
-    (input: Omit<ProjectAsset, 'id' | 'updatedAtMs'> & { id?: string }) => {
-      let targetId = input.id;
-      if (!targetId && input.kind === 'music') {
-        const needle = input.name.trim().toLowerCase();
-        const existing = (assetsRef.current ?? []).find(
-          (a) => a.kind === 'music' && a.name.trim().toLowerCase() === needle
-        );
-        if (existing) targetId = existing.id;
-      }
-      const saved = upsertAssetRef.current(targetId ? { ...input, id: targetId } : input);
-      if (saved) {
-        notifyRef.current(
-          targetId
-            ? `Updated "${saved.name}" in Project Assets.`
-            : `Saved "${saved.name}" to Project Assets.`
-        );
-      }
-    },
-    []
-  );
 
   const getWindowIconKey = (id: AppId): string => {
     if (id === 'craft-trash') return 'trash';
@@ -431,6 +407,9 @@ export function AppHost(props: AppHostProps) {
             key={`assets-${cartridge.id}`}
             projectTitle={cartridge.title}
             assets={cartridge.assets ?? []}
+            libraryAssets={props.libraryAssets}
+            confirmAssetOverwrite={profile.confirmAssetOverwrite !== false}
+            onToggleConfirmAssetOverwrite={props.onToggleConfirmAssetOverwrite}
             coverAssetId={props.projectProps.iconSpriteAssetId}
             onUpsertAsset={props.onUpsertAsset}
             onDeleteAsset={props.onDeleteAsset}
@@ -546,6 +525,7 @@ export function AppHost(props: AppHostProps) {
             assetRequest={props.paintAssetRequest}
             onSaveToAssets={props.onUpsertAsset}
             onSaveToLibraryFolder={props.onSaveToLibraryFolder}
+            onSaveToExplorerLibrary={props.onSaveToExplorerLibrary}
             onSendTileToStage={props.onSendTileToStage}
             onNotify={props.onNotify}
           />
@@ -616,6 +596,8 @@ export function AppHost(props: AppHostProps) {
             onSaveAssetToLibrary={props.onSaveAssetToLibrary}
             onNotify={props.onNotify}
             onToggleGridSnap={props.onToggleGridSnap}
+            onToggleConfirmAssetOverwrite={props.onToggleConfirmAssetOverwrite}
+            onChangeUiFont={props.onChangeUiFont}
             starsEnabled={props.starsEnabled}
             onToggleStars={props.onToggleStars}
             parallaxDirection={props.parallaxDirection}
@@ -677,6 +659,7 @@ export function AppHost(props: AppHostProps) {
               return saved;
             }}
             onSaveToLibraryFolder={props.onSaveToLibraryFolder}
+            onSaveToExplorerLibrary={props.onSaveToExplorerLibrary}
             onNotify={props.onNotify}
           />
         );
@@ -687,7 +670,9 @@ export function AppHost(props: AppHostProps) {
             projectAssets={cartridge.assets ?? []}
             libraryAssets={props.libraryAssets}
             folders={profile.folders}
-            onSaveToAssets={handleSoundSaveToAssets}
+            confirmAssetOverwrite={profile.confirmAssetOverwrite !== false}
+            onToggleConfirmAssetOverwrite={props.onToggleConfirmAssetOverwrite}
+            onSaveAssetToLibrary={props.onSaveAssetToLibrary}
             onSaveToLibraryFolder={props.onSaveToLibraryFolder}
             onNotify={props.onNotify}
           />
@@ -698,6 +683,7 @@ export function AppHost(props: AppHostProps) {
             assets={cartridge.assets ?? []}
             assetRequest={props.sfxAssetRequest}
             onSaveToAssets={props.onUpsertAsset}
+            onSaveToExplorerLibrary={props.onSaveToExplorerLibrary}
             onSendToWaveEditor={(payload) => {
               props.onSendToWaveEditor?.(payload);
             }}
@@ -710,6 +696,7 @@ export function AppHost(props: AppHostProps) {
             assets={cartridge.assets ?? []}
             request={props.waveEditorRequest}
             onSaveToAssets={props.onUpsertAsset}
+            onSaveToExplorerLibrary={props.onSaveToExplorerLibrary}
             onNotify={props.onNotify}
           />
         );
@@ -761,6 +748,7 @@ export function AppHost(props: AppHostProps) {
               if (saved) props.onNotify(`Saved "${saved.name}" to Project Assets.`);
             }}
             onSaveToLibraryFolder={props.onSaveToLibraryFolder}
+            onSaveToExplorerLibrary={props.onSaveToExplorerLibrary}
             onNotify={props.onNotify}
           />
         );
@@ -774,6 +762,7 @@ export function AppHost(props: AppHostProps) {
             onUpsertAsset={props.onUpsertAsset}
             onDeleteAsset={props.onDeleteAsset}
             onSaveToLibraryFolder={props.onSaveToLibraryFolder}
+            onSaveToExplorerLibrary={props.onSaveToExplorerLibrary}
             onNotify={props.onNotify}
           />
         );

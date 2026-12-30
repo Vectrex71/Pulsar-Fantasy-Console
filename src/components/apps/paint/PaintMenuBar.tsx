@@ -200,7 +200,7 @@ export function PaintMenuBar(props: PaintMenuBarProps) {
                         className={itemClass}
                       >
                         <span>Import Image...</span>
-                        <span className="text-[9px] opacity-65">PNG</span>
+                        <span className="text-[9px] opacity-65">DH0: · PNG</span>
                       </button>
                       <div className="my-1 h-px bg-[var(--craft-divider)]" />
                       <button
@@ -208,7 +208,7 @@ export function PaintMenuBar(props: PaintMenuBarProps) {
                         onClick={() => run(props.onSaveToAssetsOnly)}
                         className={itemClass}
                       >
-                        <span>Save to Project</span>
+                        <span>Save</span>
                         <span className="text-[9px] opacity-65">Ctrl+S</span>
                       </button>
                       <button
@@ -261,6 +261,7 @@ export function PaintMenuBar(props: PaintMenuBarProps) {
                         className={itemClass}
                       >
                         <span>Export PNG (Scaled)</span>
+                        <span className="text-[9px] opacity-65">DH0:</span>
                       </button>
                     </>
                   )}
@@ -673,7 +674,7 @@ export function PaintMenuBar(props: PaintMenuBarProps) {
                         </div>
                         {[
                           ['New Canvas', ['Ctrl + N']],
-                          ['Save to Project', ['Ctrl + S']],
+                          ['Save', ['Ctrl + S']],
                           ['Pixel Grid', ['G']],
                           ['Split Magnifier', ['M']],
                           ['Undo / Redo', ['Ctrl + Z', 'Ctrl + Y']],

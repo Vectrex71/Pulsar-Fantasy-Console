@@ -158,7 +158,7 @@ export function OsTopBar({
                             onClick={() => runAction(onOpenLandingPage)}
                             className={menuItemCls}
                           >
-                            <span>Overview / Landing Page</span>
+                            <span>Back to Landing Page</span>
                           </button>
                         )}
                         <div className="my-1 h-px bg-[var(--craft-divider)]" />
