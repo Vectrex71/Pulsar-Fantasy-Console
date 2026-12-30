@@ -63,6 +63,8 @@ interface CraftProjectPropsAppProps {
   onClearStage: () => void;
   onOpenStage: () => void;
   onOpenPaint?: () => void;
+  onPaintCover?: () => void;
+  onEditCoverAsset?: (asset: ProjectAsset) => void;
   onOpenBlocks?: () => void;
   onPublishToStore?: () => void;
   onNotify: (msg: string) => void;
@@ -120,6 +122,8 @@ export function CraftProjectPropsApp({
   onClearStage,
   onOpenStage,
   onOpenPaint,
+  onPaintCover,
+  onEditCoverAsset,
   onOpenBlocks,
   onPublishToStore,
   onNotify,
@@ -1188,18 +1192,30 @@ export function CraftProjectPropsApp({
                     3.5&quot; Disk Cover Artwork
                   </h3>
                   <p className="text-[11px] text-[var(--craft-text-muted)]">
-                    Assign any painted Sprite or Backdrop from Assets, or upload a custom cover image for the floppy sticker.
+                    Assign a painted cover/asset or upload an image — 4:3 (48×36 px) fills the floppy sticker edge-to-edge with zero white borders.
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  {onOpenPaint && (
+                  {(onPaintCover || onOpenPaint || (selectedCoverAsset && onEditCoverAsset)) && (
                     <button
                       type="button"
-                      onClick={onOpenPaint}
+                      onClick={() => {
+                        if (selectedCoverAsset && onEditCoverAsset) {
+                          onEditCoverAsset(selectedCoverAsset);
+                        } else if (onPaintCover) {
+                          onPaintCover();
+                        } else {
+                          onOpenPaint?.();
+                        }
+                      }}
                       className="neu-btn flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-[var(--craft-accent)] cursor-pointer"
                     >
                       <Paintbrush size={12} />
-                      <span>Paint Cover</span>
+                      <span>
+                        {selectedCoverAsset && onEditCoverAsset
+                          ? 'Edit Cover in Paint'
+                          : 'Paint Cover (48×36)'}
+                      </span>
                     </button>
                   )}
                   <button
@@ -1241,18 +1257,18 @@ export function CraftProjectPropsApp({
                   size="xl"
                 />
                 <div className="flex flex-col items-center gap-1 shrink-0">
-                  <div className="flex h-[76px] w-[102px] items-center justify-center overflow-hidden rounded-lg border border-[var(--craft-divider)] bg-[var(--craft-elevated)] p-1">
+                  <div className="flex h-[76px] w-[102px] items-center justify-center overflow-hidden rounded-lg border border-[var(--craft-divider)] bg-[var(--craft-elevated)]">
                     {selectedCoverAsset ? (
                       <VisualAssetCoverCanvas
                         asset={selectedCoverAsset}
-                        maxWidth={92}
-                        maxHeight={66}
+                        maxWidth={102}
+                        maxHeight={76}
                       />
                     ) : projectProps.iconDataUrl ? (
                       <img
                         src={projectProps.iconDataUrl}
                         alt="Active disk cover"
-                        className="pixelated h-full w-full object-contain"
+                        className="pixelated h-full w-full object-cover"
                       />
                     ) : (
                       <div className="flex flex-col items-center gap-1 text-center text-[var(--craft-text-muted)]/60">

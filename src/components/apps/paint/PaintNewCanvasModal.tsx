@@ -299,6 +299,20 @@ export function PaintNewCanvasModal({
                       );
                     })}
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWidthInput('48');
+                      setHeightInput('36');
+                      setAssetRole('backdrop');
+                    }}
+                    className={`${
+                      parsedW === 48 && parsedH === 36 ? 'neu-btn-active' : 'neu-btn'
+                    } mt-1.5 flex w-full items-center justify-between px-2.5 py-1.5 font-mono-tech text-[10px] font-bold cursor-pointer`}
+                  >
+                    <span>Disk Cover · 48×36 px</span>
+                    <span className="text-[8.5px] opacity-80">Exact 4:3 Floppy Label</span>
+                  </button>
                 </div>
               )}
 

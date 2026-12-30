@@ -2628,7 +2628,7 @@ export function CraftSystemApp({
                       </div>
                     )}
                     {entry.kind === 'active-cart' && !isRenamingThis && (
-                      <span className="pointer-events-none absolute left-1.5 top-1.5 border border-[var(--craft-ink-border)] bg-emerald-600 px-1 py-[1px] font-pixel text-[7px] font-bold leading-none text-white">
+                      <span className="pointer-events-none absolute left-1 top-1 z-10 border border-[var(--craft-ink-border)] bg-emerald-600 px-1 py-[1px] font-mono-tech text-[8px] font-bold leading-none tracking-wide text-white shadow-sm">
                         ACTIVE
                       </span>
                     )}

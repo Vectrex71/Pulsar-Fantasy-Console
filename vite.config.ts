@@ -21,7 +21,7 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'Pulsar — Virtual Home Computer & Game OS',
+          name: 'Pulsar',
           short_name: 'Pulsar',
           description:
             'Standalone virtual home computer & game workstation with EHB-64 graphics, Pixel Editor, Visual Blocks, 4-Channel Tracker, DH0: Local Drive, and Cartridge Store.',

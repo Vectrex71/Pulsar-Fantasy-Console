@@ -118,7 +118,7 @@ interface AppHostProps {
   onTogglePlayStage?: () => void;
   onResetStage?: () => void;
   onLoadStarterDemo?: () => void;
-  paintTargetRequest?: { target: 'sprite' | 'tile' | 'backdrop'; nonce: number } | null;
+  paintTargetRequest?: { target: 'sprite' | 'tile' | 'backdrop' | 'cover'; nonce: number } | null;
   paintAssetRequest?: { asset: ProjectAsset; nonce: number } | null;
   stageTileSelectRequest?: { assetId: string; nonce: number } | null;
   soundAssetRequest?: { asset: ProjectAsset; nonce: number } | null;
@@ -143,7 +143,7 @@ interface AppHostProps {
   onDropAssetIdToStage: (assetId: string) => void;
   onEditAssetInTool: (asset: ProjectAsset) => void;
   onEditAssetHitbox?: (asset: ProjectAsset) => void;
-  onCreateAssetInPaint?: (kind: 'sprite' | 'tile' | 'backdrop') => void;
+  onCreateAssetInPaint?: (kind: 'sprite' | 'tile' | 'backdrop' | 'cover') => void;
   onSendTileToStage?: (assetId: string) => void;
   onInstallStoreTool: (item: StoreCatalogItem) => void;
   onRemixStoreItem: (item: StoreCatalogItem) => void;
@@ -463,6 +463,8 @@ export function AppHost(props: AppHostProps) {
             onClearStage={props.onClearStage}
             onOpenStage={() => props.onOpenApp('craft-stage')}
             onOpenPaint={() => props.onOpenApp('craft-paint')}
+            onPaintCover={() => props.onCreateAssetInPaint?.('cover')}
+            onEditCoverAsset={props.onEditAssetInTool}
             onOpenBlocks={() => props.onOpenApp('craft-blocks')}
             onPublishToStore={props.onPublishProjectToStore}
             onNotify={props.onNotify}

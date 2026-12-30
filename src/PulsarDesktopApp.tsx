@@ -302,7 +302,7 @@ export default function PulsarDesktopApp({
   const [renamingAssetId, setRenamingAssetId] = useState<string | null>(null);
   const [dockRevealTrigger, setDockRevealTrigger] = useState<number>(0);
   const [paintTargetRequest, setPaintTargetRequest] = useState<{
-    target: 'sprite' | 'tile' | 'backdrop';
+    target: 'sprite' | 'tile' | 'backdrop' | 'cover';
     nonce: number;
   } | null>(null);
   const [paintAssetRequest, setPaintAssetRequest] = useState<{
@@ -1160,7 +1160,7 @@ export default function PulsarDesktopApp({
   );
 
   const handleCreateAssetInPaint = useCallback(
-    (kind: 'sprite' | 'tile' | 'backdrop') => {
+    (kind: 'sprite' | 'tile' | 'backdrop' | 'cover') => {
       setPaintTargetRequest({ target: kind, nonce: Date.now() });
       routeToolTarget('craft-paint');
     },

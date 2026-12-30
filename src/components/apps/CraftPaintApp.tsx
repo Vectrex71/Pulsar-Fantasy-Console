@@ -120,7 +120,7 @@ interface CraftPaintAppProps {
   onUpdatePixels: (pixels: number[], size?: SpriteSize, spriteLayers?: SavedPaintLayer[]) => void;
   onUpdateBackdrop: (backdrop: CartridgeBackdrop | undefined) => void;
   onUpdateColorCycles?: (cycles: ColorCycleRange[]) => void;
-  targetRequest?: { target: 'sprite' | 'tile' | 'backdrop'; nonce: number } | null;
+  targetRequest?: { target: 'sprite' | 'tile' | 'backdrop' | 'cover'; nonce: number } | null;
   assetRequest?: { asset: ProjectAsset; nonce: number } | null;
   onSaveToAssets?: (
     input: Omit<ProjectAsset, 'id' | 'updatedAtMs'> & { id?: string }
@@ -164,13 +164,22 @@ export function CraftPaintApp({
   onNotify,
 }: CraftPaintAppProps) {
   const initialMode: 'sprite' | 'backdrop' | 'studio' =
-    targetRequest?.target === 'tile'
+    targetRequest?.target === 'tile' || targetRequest?.target === 'cover'
       ? 'studio'
       : targetRequest?.target === 'backdrop' && cartridge.backdrop
         ? 'backdrop'
         : 'sprite';
 
   const initialDoc = useMemo(() => {
+    if (targetRequest?.target === 'cover') {
+      const coverLayer: PaintLayer = {
+        id: nextLayerId(),
+        name: 'Cover Art',
+        visible: true,
+        pixels: createPixelBuffer(48, 36, -1),
+      };
+      return { w: 48, h: 36, layers: [coverLayer] };
+    }
     if (targetRequest?.target === 'tile') {
       const tileLayer: PaintLayer = {
         id: nextLayerId(),
@@ -208,11 +217,13 @@ export function CraftPaintApp({
   const [editingLayerId, setEditingLayerId] = useState<string | null>(null);
   const [editingLayerName, setEditingLayerName] = useState<string>('');
   const [editingAssetId, setEditingAssetId] = useState<string | undefined>(undefined);
-  const [editingAssetName, setEditingAssetName] = useState<string | null>(null);
+  const [editingAssetName, setEditingAssetName] = useState<string | null>(() =>
+    targetRequest?.target === 'cover' ? 'Disk Cover' : null
+  );
   const [editingAssetKind, setEditingAssetKind] = useState<PaintAssetRole | null>(() =>
     targetRequest?.target === 'tile'
       ? 'tile'
-      : targetRequest?.target === 'backdrop'
+      : targetRequest?.target === 'backdrop' || targetRequest?.target === 'cover'
         ? 'backdrop'
         : 'sprite'
   );
@@ -415,6 +426,35 @@ export function CraftPaintApp({
         panOffsetRef.current = { x: 0, y: 0 };
         clearHistory();
         onNotify?.('New Tile Sheet (4×4 = 16 tiles of 16×16) ready. Paint any tile and save with Ctrl+S.');
+        return;
+      }
+      if (targetRequest.target === 'cover') {
+        const coverLayerId = nextLayerId();
+        const freshCoverLayers: PaintLayer[] = [
+          {
+            id: coverLayerId,
+            name: 'Cover Art',
+            visible: true,
+            pixels: createPixelBuffer(48, 36, -1),
+          },
+        ];
+        setStageTarget('studio');
+        setEditingAssetKind('backdrop');
+        setEditingAssetId(undefined);
+        setEditingAssetName('Disk Cover');
+        setCanvasW(48);
+        setCanvasH(36);
+        setLayers(freshCoverLayers);
+        setAnimFrames([freshCoverLayers]);
+        setAnimStates([{ id: 'idle', name: 'Idle', startFrame: 0, endFrame: 0, fps: 8, loop: true }]);
+        setActiveStateId('idle');
+        setActiveFrameIndex(0);
+        setIsPlayingAnim(false);
+        setActiveLayerId(coverLayerId);
+        setManualZoom(null);
+        panOffsetRef.current = { x: 0, y: 0 };
+        clearHistory();
+        onNotify?.('Disk Cover mode (48×36 · exact 4:3 floppy label). Save to Assets & assign in Project.');
         return;
       }
       hydrateFromCartridge(targetRequest.target, cartridge);

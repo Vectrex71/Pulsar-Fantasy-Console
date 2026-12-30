@@ -83,6 +83,10 @@ export function resolveProjectDiskCoverUrl(
   if (uploadedCoverUrl && uploadedCoverUrl.startsWith('data:image/')) {
     return uploadedCoverUrl;
   }
+  const savedConfigCover = project.projectConfig?.iconDataUrl;
+  if (savedConfigCover && savedConfigCover.startsWith('data:image/')) {
+    return savedConfigCover;
+  }
   const coverAssetId =
     overrideCoverAssetId !== undefined
       ? overrideCoverAssetId
