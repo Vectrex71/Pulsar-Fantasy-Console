@@ -1,3 +1,4 @@
+import { BUILTIN_RADIO_STATIONS } from '../../../lib/radioStations';
 import { HELP_CHAPTERS, HELP_KEYWORD_INDEX, HELP_TUTORIAL_STEPS } from './content';
 import type { HelpContentBlock, HelpSearchResult } from './types';
 
@@ -15,6 +16,10 @@ function extractBlockText(block: HelpContentBlock): string {
       return block.links.map((l) => l.label).join(' ');
     case 'shortcuts':
       return block.items.map((i) => `${i.keys} ${i.description}`).join(' ');
+    case 'radioCards':
+      return BUILTIN_RADIO_STATIONS.map((s) => `${s.name} ${s.genre} ${s.subtitle} ${s.bandLabel}`).join(' ');
+    case 'image':
+      return `${block.alt} ${block.caption ?? ''}`;
   }
 }
 

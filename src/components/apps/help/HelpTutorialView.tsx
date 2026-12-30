@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { CheckSquare, Lightbulb, Play, RotateCcw, Square } from 'lucide-react';
+import { CheckSquare, Lightbulb, RotateCcw, Square } from 'lucide-react';
 import type { AppId } from '../../../types/craft';
+import { HelpAppIcon } from './HelpAppIcon';
 import { HELP_TUTORIAL_STEPS } from './content';
 
 const TUTORIAL_PROGRESS_KEY = 'pulsar_help_tutorial_done_v1';
@@ -119,9 +120,9 @@ export function HelpTutorialView({ onOpenApp }: HelpTutorialViewProps) {
                   <button
                     type="button"
                     onClick={() => onOpenApp(step.appId!)}
-                    className="neu-btn inline-flex shrink-0 items-center gap-1 px-2.5 py-1 font-mono-tech text-[10.5px] font-semibold cursor-pointer"
+                    className="neu-btn inline-flex shrink-0 items-center gap-1.5 px-2.5 py-1 font-mono-tech text-[10.5px] font-semibold cursor-pointer"
                   >
-                    <Play size={10} className="text-[var(--craft-accent)]" />
+                    <HelpAppIcon appId={step.appId} size="xs" />
                     <span>{step.actionLabel ?? 'Open'}</span>
                   </button>
                 )}

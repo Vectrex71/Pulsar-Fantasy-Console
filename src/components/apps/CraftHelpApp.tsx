@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { BookOpen, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import type { AppId } from '../../types/craft';
+import { CraftAppIcon } from '../os/CraftIcons';
 import { HELP_CHAPTERS } from './help/content';
 import { searchHelpContent } from './help/helpSearch';
 import { HelpSidebar } from './help/HelpSidebar';
@@ -56,9 +57,9 @@ export function CraftHelpApp({ onOpenApp }: CraftHelpAppProps) {
   return (
     <div className="flex h-full min-h-0 flex-col bg-[var(--craft-surface)] text-[var(--craft-text)]">
       {/* Top Search Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--craft-divider)] bg-[var(--craft-surface-alt)] px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#CBB792]/55 bg-[var(--craft-surface-alt)] px-3 py-2">
         <div className="flex items-center gap-2">
-          <BookOpen size={15} className="text-[var(--craft-accent)]" />
+          <CraftAppIcon iconKey="help" size={18} />
           <span className="font-pixel text-[11px] font-bold tracking-wide">
             PULSAR MANUAL &amp; HELP
           </span>

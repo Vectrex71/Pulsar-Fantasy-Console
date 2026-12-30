@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, Coffee, Copy, Disc3, Gamepad2, Heart, MessageSquare, Play } from 'lucide-react';
+import { ArrowRight, Check, Coffee, Copy, Disc3, Gamepad2, Heart, MessageSquare, Play, X } from 'lucide-react';
 import { EHB_PALETTE, getHalfbriteIndex } from '../../lib/ehbPalette';
 import { BUNDLED_WALLPAPERS } from '../../lib/systemAssets';
 import type { CraftTheme } from '../../types/craft';
@@ -43,9 +43,61 @@ const INTEGRATED_TOOLS: Array<{ appId: string; name: string; role: string }> = [
   { appId: 'craft-bbs', name: 'PULSAR BBS', role: 'Community message board' },
 ];
 
-const HERO_SCREENSHOT_SRC = '/assets/aistudio/Screenshot_2026-12-21_12.47.31_f2674113.png';
-const FULL_SCREENSHOT_SRC = '/assets/aistudio/Screenshot_2026-12-21_12.47.21_e4225c9b.png';
+const HERO_SCREENSHOT_SRC = '/LandingPageObenRechtsBild1.png';
+const FULL_SCREENSHOT_SRC = '/LandingPageBigUltrawideImage.png';
+const MENU_SCREENSHOT_SRC = '/LandingPageMenu.png';
 const LANDING_BG_WALLPAPER_SRC = BUNDLED_WALLPAPERS[0].url;
+
+const TOOL_SCREENSHOT_HIGHLIGHTS: Array<{
+  src: string;
+  appId: string;
+  title: string;
+  caption: string;
+  alt: string;
+}> = [
+  {
+    src: '/Stage.png',
+    appId: 'craft-stage',
+    title: 'Stage',
+    caption: 'Live 60 FPS preview running Pixel Runner',
+    alt: 'PULSAR Stage running the Pixel Runner platformer demo at 60 FPS',
+  },
+  {
+    src: '/Paint.png',
+    appId: 'craft-paint',
+    title: 'Paint',
+    caption: '64-color EHB sprites, frames & onion skinning',
+    alt: 'PULSAR Paint editor showing a 16x16 robot sprite and the 64-color EHB palette',
+  },
+  {
+    src: '/MapEditor.png',
+    appId: 'craft-map',
+    title: 'Map Editor',
+    caption: 'Tile layers, zones, triggers & live minimap',
+    alt: 'PULSAR Map Editor displaying collision zones, actors, triggers, and minimap',
+  },
+  {
+    src: '/CodeBlockEditor.png',
+    appId: 'craft-blocks',
+    title: 'Blocks',
+    caption: 'Visual scripting with multi-tab scene logic',
+    alt: 'PULSAR Blocks visual scripting workspace with event, motion, and HUD scripts',
+  },
+  {
+    src: '/MusicEditor.png',
+    appId: 'craft-sound',
+    title: 'Music Tracker',
+    caption: '4-channel .MOD player & Quadrascope meters',
+    alt: 'PULSAR 4-Channel Music Tracker playing SPACE_DEBRIS with live Quadrascope',
+  },
+  {
+    src: '/Store.png',
+    appId: 'craft-store',
+    title: 'App Store',
+    caption: 'Community games & disks via GitHub',
+    alt: 'PULSAR Store showcasing community games and downloadable disks',
+  },
+];
 
 const CHASSIS_THEMES: ChassisThemeOption[] = [
   {
@@ -138,11 +190,13 @@ function MediaFrame({
   alt,
   className = '',
   fallbackTitle,
+  loading = 'eager',
 }: {
   src: string;
   alt: string;
   className?: string;
   fallbackTitle: string;
+  loading?: 'lazy' | 'eager';
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -163,6 +217,7 @@ function MediaFrame({
     <img
       src={src}
       alt={alt}
+      loading={loading}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={className}
@@ -180,6 +235,16 @@ export function LandingPage({
   const [selectedColorIndex, setSelectedColorIndex] = useState<number>(2); // Pure White / Studio Blue highlight
   const [copiedHex, setCopiedHex] = useState<string | null>(null);
   const [bgFailed, setBgFailed] = useState(false);
+  const [lightboxShot, setLightboxShot] = useState<{ src: string; title: string; caption: string; alt: string } | null>(null);
+
+  useEffect(() => {
+    if (!lightboxShot) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setLightboxShot(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lightboxShot]);
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const bgImageRef = useRef<HTMLImageElement | null>(null);
@@ -365,7 +430,7 @@ export function LandingPage({
                 A classic desktop built to make retro games in the browser.
               </h1>
 
-              <p className="relative z-10 mt-6 max-w-[44ch] text-base leading-[1.65] text-[#a0acb8]">
+              <p className="relative z-10 mt-6 max-w-[44ch] text-base leading-[1.65] font-medium text-[#e6edf5] drop-shadow-[0_2px_12px_rgba(6,10,18,0.95)]">
                 Draw 64-color sprites, wire visual logic, compose 4-channel soundtracks, and run
                 inside a crisp 320×180 retro console.
               </p>
@@ -387,7 +452,7 @@ export function LandingPage({
                       ? onPlayStarterDemo()
                       : onLaunchOs({ theme: selectedTheme, startDemo: true })
                   }
-                  className="landing-transition inline-flex h-12 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap text-sm font-semibold text-[#f2f4f8] underline decoration-white/30 underline-offset-4 transition-colors duration-150 hover:decoration-[#60a5fa] hover:text-[#93c5fd] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#60a5fa]"
+                  className="landing-transition inline-flex h-12 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap text-sm font-semibold text-[#f8fafc] underline decoration-white/45 underline-offset-4 drop-shadow-[0_2px_10px_rgba(6,10,18,0.95)] transition-colors duration-150 hover:decoration-[#60a5fa] hover:text-[#93c5fd] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#60a5fa]"
                 >
                   <Play size={14} aria-hidden="true" />
                   <span>Try Pixel Runner Demo</span>
@@ -395,14 +460,14 @@ export function LandingPage({
               </div>
             </div>
 
-            {/* Right Dominant 16:9 Cropped Live Workstation Screenshot (Pixel Slate) */}
+            {/* Right Dominant 16:9 Live Workstation Screenshot (Graphite Steel & Pulsar Robot) */}
             <div className="relative z-10 flex flex-col lg:col-span-7">
               <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-white/15 bg-[#171c26] shadow-2xl shadow-black/40">
                 <MediaFrame
                   src={HERO_SCREENSHOT_SRC}
-                  alt="Cropped view of the PULSAR workstation in Pixel Slate showing Stage with Pixel Runner, Explorer, Preferences, and Notes"
-                  fallbackTitle="PULSAR — Pixel Slate Desktop"
-                  className="pointer-events-none absolute left-0 top-0 block h-auto w-[156%] max-w-none select-none"
+                  alt="PULSAR workstation in Graphite Steel showing Explorer with all 17 tools and the waving Pulsar Robot wallpaper"
+                  fallbackTitle="PULSAR — Graphite Steel Desktop"
+                  className="pointer-events-none block h-full w-full select-none object-cover object-center"
                 />
               </div>
 
@@ -411,7 +476,7 @@ export function LandingPage({
                   href="#full-desktop"
                   className="landing-transition shrink-0 whitespace-nowrap font-medium text-[#93c5fd] underline-offset-4 transition-colors duration-150 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#60a5fa]"
                 >
-                  View full Retro Beige desktop
+                  View full Graphite Steel desktop
                 </a>
               </div>
             </div>
@@ -482,33 +547,74 @@ export function LandingPage({
               </p>
             </div>
 
-            {/* 16 Built-in Tools Grid using native CraftToolIcon pixel-art components */}
-            <div className="mt-9 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {INTEGRATED_TOOLS.map((tool) => (
-                <div
-                  key={tool.appId}
-                  className="group flex items-center gap-3 rounded-xl border border-white/10 bg-[#141a26]/85 p-3 transition-colors duration-150 hover:border-[#38bdf8]/40 hover:bg-[#192132]"
-                >
-                  <CraftToolIcon appId={tool.appId} size="sm" />
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-semibold text-[#f2f4f8]">{tool.name}</div>
-                    <div className="truncate text-[11.5px] text-[#98a6ba]">{tool.role}</div>
+            {/* Built-in Tools Grid paired with the authentic APPS Start Menu screenshot */}
+            <div className="mt-9 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:col-span-9 lg:grid-cols-4">
+                {INTEGRATED_TOOLS.map((tool) => (
+                  <div
+                    key={tool.appId}
+                    className="group flex items-center gap-3 rounded-xl border border-white/10 bg-[#141a26]/85 p-3 transition-colors duration-150 hover:border-[#38bdf8]/40 hover:bg-[#192132]"
+                  >
+                    <CraftToolIcon appId={tool.appId} size="sm" />
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-semibold text-[#f2f4f8]">{tool.name}</div>
+                      <div className="truncate text-[11.5px] text-[#98a6ba]">{tool.role}</div>
+                    </div>
                   </div>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setLightboxShot({
+                    src: MENU_SCREENSHOT_SRC,
+                    title: 'PULSAR Apps Menu',
+                    caption: '20 integrated apps grouped by Pulsar Apps, System & Community',
+                    alt: 'PULSAR start menu listing all 20 integrated apps grouped into Pulsar Apps, System, and Community',
+                  })
+                }
+                className="group mx-auto flex w-full max-w-[260px] cursor-zoom-in flex-col overflow-hidden rounded-xl border border-white/12 bg-[#141a26]/90 text-left transition-colors duration-150 hover:border-[#38bdf8]/45 lg:col-span-3 lg:max-w-none"
+              >
+                <div className="h-[268px] w-full overflow-hidden border-b border-white/10 bg-[#0d121d]">
+                  <MediaFrame
+                    src={MENU_SCREENSHOT_SRC}
+                    alt="PULSAR start menu listing all 20 integrated apps grouped into Pulsar Apps, System, and Community"
+                    fallbackTitle="PULSAR Apps Menu"
+                    loading="lazy"
+                    className="block h-full w-full object-cover object-top transition-transform duration-200 group-hover:scale-[1.03]"
+                  />
                 </div>
-              ))}
+                <div className="px-3 py-2">
+                  <div className="text-xs font-semibold text-[#f2f4f8]">APPS Start Menu</div>
+                  <div className="text-[11px] text-[#98a6ba]">Click to enlarge all 20 apps</div>
+                </div>
+              </button>
             </div>
 
             <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-12">
               {/* 01. Wide Card */}
               <article className="flex flex-col overflow-hidden rounded-xl border border-white/12 bg-[#171c26] lg:col-span-7">
-                <div className="w-full overflow-hidden border-b border-white/10 bg-[#14121d]">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxShot({
+                      src: '/LandingPagePaint.png',
+                      title: 'Paint — Tile Sheet & EHB-64',
+                      caption: 'Draw animated world tiles, sprites, and backdrops with live Stage reload',
+                      alt: 'PULSAR Paint editor displaying an animated 6-tile world sheet and the 64-color EHB palette',
+                    })
+                  }
+                  className="group block h-[300px] w-full cursor-zoom-in overflow-hidden border-b border-white/10 bg-[#14121d]"
+                >
                   <MediaFrame
-                    src="/assets/aistudio/image_da9c6849__1__da9c6849.png"
-                    alt="PULSAR Paint window displaying the Twilight Mountains layered backdrop with drawing tools and the EHB-64 color palette"
+                    src="/LandingPagePaint.png"
+                    alt="PULSAR Paint editor displaying an animated 6-tile world sheet and the 64-color EHB palette"
                     fallbackTitle="PULSAR Paint"
-                    className="block h-auto w-full"
+                    loading="lazy"
+                    className="block h-full w-full object-cover object-center transition-transform duration-200 group-hover:scale-[1.02]"
                   />
-                </div>
+                </button>
                 <div className="flex flex-1 flex-col justify-between p-6 lg:p-7">
                   <div>
                     <h3 className="landing-display text-xl font-semibold text-[#f2f4f8]">
@@ -528,14 +634,26 @@ export function LandingPage({
 
               {/* 02. Narrow Card */}
               <article className="flex flex-col overflow-hidden rounded-xl border border-white/12 bg-[#171c26] lg:col-span-5">
-                <div className="relative aspect-[880/529] w-full overflow-hidden border-b border-white/10 bg-[#0d1422]">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxShot({
+                      src: '/LandingpageRadio.png',
+                      title: 'Live Retro Radio Deck',
+                      caption: 'Radio PARALAX & Classic Videogames Radio built right into the taskbar',
+                      alt: 'PULSAR taskbar hardware deck showing Radio PARALAX, Classic Videogames Radio, equalizer bars, FDD, and DH0: HDD bays',
+                    })
+                  }
+                  className="group block h-[300px] w-full cursor-zoom-in overflow-hidden border-b border-white/10 bg-[#0d1422]"
+                >
                   <MediaFrame
-                    src="/assets/aistudio/Screenshot_2026-12-21_13.02.59_e7521f08.png"
-                    alt="PULSAR lower taskbar hardware deck with expanded Radio PARALAX and Classic Videogames Radio station banners, VFD equalizer, FPS oscilloscope, FDD, and HDD bays"
+                    src="/LandingpageRadio.png"
+                    alt="PULSAR taskbar hardware deck showing Radio PARALAX, Classic Videogames Radio, equalizer bars, FDD, and DH0: HDD bays"
                     fallbackTitle="PULSAR Radio Deck"
-                    className="pointer-events-none block h-auto w-full select-none"
+                    loading="lazy"
+                    className="block h-full w-full object-cover object-bottom transition-transform duration-200 group-hover:scale-[1.02]"
                   />
-                </div>
+                </button>
                 <div className="flex flex-1 flex-col justify-between p-6 lg:p-7">
                   <div>
                     <h3 className="landing-display text-xl font-semibold text-[#f2f4f8]">
@@ -555,14 +673,26 @@ export function LandingPage({
 
               {/* 03. Narrow Card */}
               <article className="flex flex-col overflow-hidden rounded-xl border border-white/12 bg-[#171c26] lg:col-span-5">
-                <div className="w-full overflow-hidden border-b border-white/10 bg-[#0b101b]">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxShot({
+                      src: '/LandingPage_Disks.png',
+                      title: 'Explorer & Portable Disks',
+                      caption: 'Manage project cartridges, SYSTEM / ASSETS, and mounted DH0: drive',
+                      alt: 'PULSAR Explorer window showing the PULSAR > DISKS view with the active Pixel Runner floppy disk in Graphite Steel',
+                    })
+                  }
+                  className="group block w-full cursor-zoom-in overflow-hidden border-b border-white/10 bg-[#0b101b]"
+                >
                   <MediaFrame
-                    src="/assets/aistudio/Screenshot_2026-12-21_13.04.23_756f21c1.png"
-                    alt="PULSAR Explorer window showing the PULSAR > DISKS view with the active Pixel Runner floppy disk and Boing spheres wallpaper"
+                    src="/LandingPage_Disks.png"
+                    alt="PULSAR Explorer window showing the PULSAR > DISKS view with the active Pixel Runner floppy disk in Graphite Steel"
                     fallbackTitle="PULSAR Explorer & Disks"
-                    className="block h-auto w-full"
+                    loading="lazy"
+                    className="block h-auto w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
                   />
-                </div>
+                </button>
                 <div className="flex flex-1 flex-col justify-between p-6 lg:p-7">
                   <div>
                     <h3 className="landing-display text-xl font-semibold text-[#f2f4f8]">
@@ -652,7 +782,7 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* Full Uncropped Ultrawide Desktop Showcase (Retro Beige '87) */}
+        {/* Full Uncropped Ultrawide Desktop Showcase (Graphite Steel) */}
         <section
           id="full-desktop"
           className="scroll-mt-16 border-t border-white/10 bg-[#0f1218]/50 py-20 lg:py-24"
@@ -664,29 +794,124 @@ export function LandingPage({
                   The complete desktop at a glance.
                 </h2>
                 <p className="mt-3 text-base leading-[1.65] text-[#a0acb8]">
-                  Every window open together in Retro Beige &rsquo;87: live Stage, Explorer,
-                  Preferences, Paint, Blocks, Notes, and the bottom hardware deck with Radio, FPS,
-                  FDD, and HDD.
+                  Every window open together in Graphite Steel: Explorer, Map Editor, Paint,
+                  Assets, Project Properties, Blocks, Hitbox, Music, Bitmap Fonts, Preferences,
+                  and the bottom hardware deck with Radio, FPS, FDD, and HDD.
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => onLaunchOs({ theme: 'retro-beige' })}
+                onClick={() => onLaunchOs({ theme: 'graphite-dark' })}
                 className="landing-transition inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 self-start whitespace-nowrap text-sm font-semibold text-[#93c5fd] underline-offset-4 transition-colors duration-150 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#60a5fa] sm:self-auto"
               >
-                <span>Boot in Retro Beige &rsquo;87</span>
+                <span>Boot in Graphite Steel</span>
                 <ArrowRight size={15} aria-hidden="true" />
               </button>
             </div>
 
-            <div className="mt-8 overflow-hidden rounded-xl border border-white/15 bg-[#171c26] shadow-2xl shadow-black/40">
+            <button
+              type="button"
+              onClick={() =>
+                setLightboxShot({
+                  src: FULL_SCREENSHOT_SRC,
+                  title: 'Full PULSAR Desktop — Graphite Steel',
+                  caption: 'Explorer, Map, Paint, Assets, Project Properties, Blocks, Hitbox, Music, Fonts & Preferences',
+                  alt: 'Full uncropped ultrawide screenshot of PULSAR in Graphite Steel showing all tools open together on the Pulsar Horizon grid',
+                })
+              }
+              className="group mt-8 block w-full cursor-zoom-in overflow-hidden rounded-xl border border-white/15 bg-[#171c26] shadow-2xl shadow-black/40"
+            >
               <MediaFrame
                 src={FULL_SCREENSHOT_SRC}
-                alt="Full uncropped ultrawide screenshot of PULSAR in Retro Beige '87 showing Stage, Explorer, Preferences, Paint, Blocks, Notes, Boing sphere wallpaper, and bottom taskbar"
-                fallbackTitle="PULSAR — Full Retro Beige '87 Desktop"
-                className="block h-auto w-full"
+                alt="Full uncropped ultrawide screenshot of PULSAR in Graphite Steel showing all tools open together on the Pulsar Horizon grid"
+                fallbackTitle="PULSAR — Full Graphite Steel Desktop"
+                loading="lazy"
+                className="block h-auto w-full transition-transform duration-200 group-hover:scale-[1.01]"
               />
+            </button>
+
+            {/* Lazy-loaded 3×2 highlight gallery of individual built-in tools */}
+            <div className="mt-12">
+              <div className="flex items-end justify-between gap-4">
+                <div>
+                  <h3 className="landing-display text-xl font-semibold text-[#f2f4f8]">
+                    Inside the built-in tools
+                  </h3>
+                  <p className="mt-1 text-sm text-[#a0acb8]">
+                    Click any screenshot to inspect it full size.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {TOOL_SCREENSHOT_HIGHLIGHTS.map((shot) => (
+                  <button
+                    key={shot.src}
+                    type="button"
+                    onClick={() => setLightboxShot(shot)}
+                    className="group flex cursor-zoom-in flex-col overflow-hidden rounded-xl border border-white/12 bg-[#141a26]/90 text-left transition-colors duration-150 hover:border-[#38bdf8]/45 hover:bg-[#192132] focus-visible:outline-2 focus-visible:outline-[#60a5fa]"
+                  >
+                    <div className="aspect-[16/10] w-full overflow-hidden border-b border-white/10 bg-[#0d121d]">
+                      <MediaFrame
+                        src={shot.src}
+                        alt={shot.alt}
+                        fallbackTitle={shot.title}
+                        loading="lazy"
+                        className="block h-full w-full object-cover object-top transition-transform duration-200 group-hover:scale-[1.03]"
+                      />
+                    </div>
+                    <div className="flex items-center gap-3 p-3.5">
+                      <CraftToolIcon appId={shot.appId} size="xs" />
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-semibold text-[#f2f4f8]">
+                          {shot.title}
+                        </div>
+                        <div className="truncate text-xs text-[#98a6ba]">{shot.caption}</div>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
             </div>
+
+            {lightboxShot && (
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label={lightboxShot.alt}
+                onClick={() => setLightboxShot(null)}
+                className="fixed inset-0 z-[100] flex items-center justify-center bg-black/82 p-4 backdrop-blur-sm"
+              >
+                <div
+                  onClick={(event) => event.stopPropagation()}
+                  className="flex max-h-[92vh] max-w-[94vw] flex-col overflow-hidden rounded-xl border border-white/20 bg-[#10151e] shadow-2xl"
+                >
+                  <div className="flex items-center justify-between gap-4 border-b border-white/10 px-4 py-2.5">
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-[#f2f4f8]">
+                        {lightboxShot.title}
+                      </div>
+                      <div className="truncate text-xs text-[#98a6ba]">{lightboxShot.caption}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setLightboxShot(null)}
+                      aria-label="Close preview"
+                      className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-white/15 bg-white/5 text-[#f2f4f8] hover:bg-white/12"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                  <div className="overflow-auto p-3">
+                    <img
+                      src={lightboxShot.src}
+                      alt={lightboxShot.alt}
+                      className="max-h-[80vh] w-auto max-w-full rounded-md object-contain"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </section>
 

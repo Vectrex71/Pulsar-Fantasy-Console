@@ -28,12 +28,15 @@ export type HelpContentBlock =
   | { type: 'specs'; rows: HelpSpecRow[] }
   | { type: 'callout'; tone: 'info' | 'tip' | 'note'; title: string; text: string }
   | { type: 'actions'; links: HelpActionLink[] }
-  | { type: 'shortcuts'; items: Array<{ keys: string; description: string }> };
+  | { type: 'shortcuts'; items: Array<{ keys: string; description: string }> }
+  | { type: 'radioCards' }
+  | { type: 'image'; src: string; alt: string; caption?: string };
 
 export interface HelpSection {
   id: string;
   title: string;
   summary?: string;
+  appId?: AppId;
   tags: string[];
   blocks: HelpContentBlock[];
 }
@@ -44,6 +47,7 @@ export interface HelpChapter {
   title: string;
   subtitle: string;
   appId?: AppId;
+  heroLogo?: 'pulsar';
   sections: HelpSection[];
 }
 

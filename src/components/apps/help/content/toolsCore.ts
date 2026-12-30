@@ -6,15 +6,23 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
     category: 'tools',
     title: 'Game Creation Tools',
     subtitle: 'Project, Stage, Map, Paint, Hitbox, Assets & Blocks',
+    appId: 'craft-stage',
     sections: [
       {
         id: 'tool-project',
         title: 'Project Properties',
+        appId: 'craft-project',
         tags: ['project', 'properties', 'resolution', 'video mode', 'scenes', 'icon', 'metadata'],
         blocks: [
           {
             type: 'paragraph',
             text: 'Configure your game title, author name, description, disk icon artwork, cartridge shell color, video mode (MODE 0–3), tile size, and multi-scene setup.',
+          },
+          {
+            type: 'image',
+            src: '/ProjectManager.png',
+            alt: 'Project Properties window showing resolution, metadata, and scene settings',
+            caption: 'Project Properties — configure disk metadata, icon artwork & video mode',
           },
           {
             type: 'actions',
@@ -25,11 +33,18 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
       {
         id: 'tool-stage',
         title: 'Stage (Live Preview & Play)',
+        appId: 'craft-stage',
         tags: ['stage', 'preview', 'play', 'pause', 'reset', 'parallax', 'gamepad', 'touch', 'hud'],
         blocks: [
           {
             type: 'paragraph',
             text: 'Stage executes your active project in real time at 60 FPS with live updates whenever you edit sprites, maps, hitboxes, or logic. It supports parallax background layers (including continuous drifting clouds), animated tiles, HUD counters, keyboard controls, connected USB/Bluetooth gamepads, and automatic touch controls on mobile & tablet devices.',
+          },
+          {
+            type: 'image',
+            src: '/Stage.png',
+            alt: 'PULSAR Stage running the Pixel Runner platformer demo at 60 FPS',
+            caption: 'Stage — live 60 FPS preview running Pixel Runner',
           },
           {
             type: 'actions',
@@ -40,11 +55,18 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
       {
         id: 'tool-paint',
         title: 'Paint (64-Color EHB Studio)',
+        appId: 'craft-paint',
         tags: ['paint', 'sprite', 'tile', 'backdrop', 'pixel art', 'animation', 'ehb', 'layers', 'color cycle'],
         blocks: [
           {
             type: 'paragraph',
             text: 'Draw crisp sprites, tile sheets, animated frames, and backdrops using the authentic 64-color Extra-Halfbrite palette. Includes layers, animation previews, mirror tools, fill/line/shape tools, and live color cycling ranges.',
+          },
+          {
+            type: 'image',
+            src: '/Paint.png',
+            alt: 'PULSAR Paint editor showing a 16x16 robot sprite and the 64-color EHB palette',
+            caption: 'Paint — sprite animation frames, onion skinning & EHB-64 palette',
           },
           {
             type: 'actions',
@@ -55,11 +77,18 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
       {
         id: 'tool-map',
         title: 'Map Editor',
+        appId: 'craft-map',
         tags: ['map', 'tilemap', 'level', 'collision', 'solid', 'layers', 'tiles'],
         blocks: [
           {
             type: 'paragraph',
             text: 'Assemble multi-screen levels from your tile sheets, paint solid walls, hazards, water, platforms, and spawn markers, and switch between scenes seamlessly.',
+          },
+          {
+            type: 'image',
+            src: '/MapEditor.png',
+            alt: 'PULSAR Map Editor displaying collision zones, actors, triggers, and minimap',
+            caption: 'Map Editor — tile layers, collision zones, triggers & live minimap',
           },
           {
             type: 'actions',
@@ -70,11 +99,18 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
       {
         id: 'tool-hitbox',
         title: 'Hitbox Editor',
+        appId: 'craft-hitbox',
         tags: ['hitbox', 'collision', 'bounds', 'physics', 'sprites', 'tiles'],
         blocks: [
           {
             type: 'paragraph',
             text: 'Fine-tune exact collision boxes for sprites and tiles so platforming, jumping, walls, and pickups feel tight and never glitch or clip.',
+          },
+          {
+            type: 'image',
+            src: '/HitBoxEditor.png',
+            alt: 'PULSAR Hitbox Editor adjusting sprite collision bounds and anchors',
+            caption: 'Hitbox Editor — precise per-sprite collision bounds and anchors',
           },
           {
             type: 'actions',
@@ -85,11 +121,18 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
       {
         id: 'tool-assets',
         title: 'Assets (Project Bin)',
+        appId: 'craft-assets',
         tags: ['assets', 'bin', 'sprites', 'tiles', 'music', 'sfx', 'import', 'export'],
         blocks: [
           {
             type: 'paragraph',
             text: 'Inspect and manage every asset inside the currently active project disk—sprites, backdrops, tilemaps, scripts, fonts, music, and sound effects—and drag them to or from the global SYSTEM / ASSETS library.',
+          },
+          {
+            type: 'image',
+            src: '/Assets.png',
+            alt: 'PULSAR Assets bin listing sprites, tiles, music, and SFX inside a project disk',
+            caption: 'Assets Bin — manage every sprite, backdrop, font & audio file in your project',
           },
           {
             type: 'actions',
@@ -100,11 +143,18 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
       {
         id: 'tool-blocks',
         title: 'Blocks (Visual Scripting)',
+        appId: 'craft-blocks',
         tags: ['blocks', 'blockly', 'code', 'logic', 'scripting', 'events', 'variables', 'physics'],
         blocks: [
           {
             type: 'paragraph',
             text: 'Build game logic visually by snapping together event, movement, physics, tile collision, audio, UI, and scene-switching blocks—no boilerplate setup needed.',
+          },
+          {
+            type: 'image',
+            src: '/CodeBlockEditor.png',
+            alt: 'PULSAR Blocks visual scripting workspace with event, motion, and HUD scripts',
+            caption: 'Blocks — visual scripting organized by Global, Controls, Enemies & HUD tabs',
           },
           {
             type: 'actions',
@@ -119,15 +169,23 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
     category: 'tools',
     title: 'Utility & System Tools',
     subtitle: 'Fonts, Notes, Monitor, Preferences & Trash',
+    appId: 'desktop-prefs',
     sections: [
       {
         id: 'tool-fonts',
         title: 'Fonts (Bitmap Font Forge)',
+        appId: 'craft-fonts',
         tags: ['fonts', 'bitmap font', 'typography', 'text', 'hud', 'glyphs'],
         blocks: [
           {
             type: 'paragraph',
             text: 'Create custom pixel bitmap fonts for crisp retro scores, menus, dialogs, and in-game HUD text, then save them right into your Project Assets or shared Fonts folder.',
+          },
+          {
+            type: 'image',
+            src: '/Fonts.png',
+            alt: 'PULSAR Bitmap Font editor for creating custom retro HUD glyphs',
+            caption: 'Fonts — craft crisp pixel bitmap fonts for HUDs, scores & menus',
           },
           {
             type: 'actions',
@@ -138,11 +196,18 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
       {
         id: 'tool-notes',
         title: 'Notes (Project Text)',
+        appId: 'craft-text',
         tags: ['notes', 'text', 'docs', 'todo', 'design document', 'readme'],
         blocks: [
           {
             type: 'paragraph',
             text: 'Keep design notes, level ideas, credits, or changelogs embedded right inside your project disk.',
+          },
+          {
+            type: 'image',
+            src: '/Notes.png',
+            alt: 'PULSAR Notes editor storing design documents and credits inside a project disk',
+            caption: 'Notes — store design docs, TODO lists & credits right inside the cartridge',
           },
           {
             type: 'actions',
@@ -153,11 +218,18 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
       {
         id: 'tool-monitor',
         title: 'Monitor (FPS & State Profiler)',
+        appId: 'craft-monitor',
         tags: ['monitor', 'fps', 'memory', 'performance', 'profiler', 'debug', 'export'],
         blocks: [
           {
             type: 'paragraph',
             text: 'Track live frame rate, active disk stats, copper stops, memory usage, and quick export actions while testing your game.',
+          },
+          {
+            type: 'image',
+            src: '/Monitor.png',
+            alt: 'PULSAR Monitor profiler displaying live FPS, memory, and disk telemetry',
+            caption: 'Monitor — live FPS, disk telemetry & performance profiler',
           },
           {
             type: 'actions',
@@ -168,11 +240,24 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
       {
         id: 'tool-prefs',
         title: 'Preferences & Trash',
+        appId: 'desktop-prefs',
         tags: ['preferences', 'settings', 'theme', 'wallpaper', 'grid snap', 'crt', 'wobbly', 'trash'],
         blocks: [
           {
             type: 'paragraph',
             text: 'Customize all 9 hardware chassis themes, built-in or uploaded wallpapers, tile-grid snapping, CRT scanlines, Wobbly Windows, Compiz Window Dodge, sound toggle, screensaver, DH0: sync, and ZIP backups. Trash safely holds deleted folders and Store cartridges until restored or permanently emptied.',
+          },
+          {
+            type: 'image',
+            src: '/Preferences.png',
+            alt: 'PULSAR Preferences showing chassis themes, wallpapers, parallax starfield, screensaver, and CRT settings',
+            caption: 'Preferences — themes, wallpapers, starfield effects, screensaver & display options',
+          },
+          {
+            type: 'image',
+            src: '/Trashbin.png',
+            alt: 'PULSAR Trash window with Restore All and Empty Trash controls',
+            caption: 'Trash — safely recover deleted folders and Store cartridges before emptying',
           },
           {
             type: 'actions',

@@ -1,16 +1,31 @@
-import { BookOpen, Compass, ListOrdered } from 'lucide-react';
+import { BookOpen, Compass, ListOrdered, Radio, Sparkles } from 'lucide-react';
+import { PulsarLogo } from '../../os/PulsarLogo';
+import { HelpAppIcon } from './HelpAppIcon';
 import {
   HELP_CATEGORY_LABELS,
   HELP_CATEGORY_ORDER,
   HELP_CHAPTERS,
 } from './content';
-import type { HelpViewMode } from './types';
+import type { HelpChapter, HelpViewMode } from './types';
 
 interface HelpSidebarProps {
   mode: HelpViewMode;
   activeChapterId: string;
   onChangeMode: (mode: HelpViewMode) => void;
   onSelectChapter: (chapterId: string) => void;
+}
+
+function renderChapterIcon(chapter: HelpChapter) {
+  if (chapter.heroLogo === 'pulsar') {
+    return <PulsarLogo size={18} pulse="off" className="shrink-0" />;
+  }
+  if (chapter.appId) {
+    return <HelpAppIcon appId={chapter.appId} size="xs" />;
+  }
+  if (chapter.id === 'live-radio') {
+    return <Radio size={15} className="shrink-0 text-[#D95D11]" />;
+  }
+  return <Sparkles size={14} className="shrink-0 text-[#C8B28B]" />;
 }
 
 export function HelpSidebar({
@@ -38,7 +53,7 @@ export function HelpSidebar({
               onClick={() => onChangeMode(btn.id)}
               className={`flex items-center gap-2 rounded px-2.5 py-1.5 text-left font-mono-tech text-[11px] font-semibold transition-colors cursor-pointer ${
                 active
-                  ? 'bg-[var(--craft-accent)] text-white'
+                  ? 'bg-[#D8C8A8] text-[#2A2118] ring-1 ring-[#9C8A68]'
                   : 'text-[var(--craft-text)] hover:bg-[var(--craft-surface)]'
               }`}
             >
@@ -68,13 +83,14 @@ export function HelpSidebar({
                       onChangeMode('manual');
                       onSelectChapter(chapter.id);
                     }}
-                    className={`block w-full rounded px-2 py-1 text-left font-mono-tech text-[11px] leading-snug transition-colors cursor-pointer ${
+                    className={`flex w-full items-center gap-2 rounded px-2 py-1 text-left font-mono-tech text-[11px] leading-snug transition-colors cursor-pointer ${
                       isActive
-                        ? 'bg-[var(--craft-surface)] font-bold text-[var(--craft-accent)] ring-1 ring-[var(--craft-accent)]/40'
+                        ? 'bg-[#D8C8A8]/30 font-bold text-[var(--craft-text)] ring-1 ring-[#9C8A68]'
                         : 'text-[var(--craft-text)] hover:bg-[var(--craft-surface)]/80'
                     }`}
                   >
-                    {chapter.title}
+                    {renderChapterIcon(chapter)}
+                    <span className="min-w-0 flex-1">{chapter.title}</span>
                   </button>
                 );
               })}

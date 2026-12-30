@@ -6,6 +6,7 @@ export const OVERVIEW_AND_SPECS_CHAPTERS: HelpChapter[] = [
     category: 'overview',
     title: 'Welcome to PULSAR',
     subtitle: 'Virtual retro workstation, game OS & fantasy console',
+    heroLogo: 'pulsar',
     sections: [
       {
         id: 'welcome-intro',
@@ -21,6 +22,12 @@ export const OVERVIEW_AND_SPECS_CHAPTERS: HelpChapter[] = [
             tone: 'tip',
             title: 'Local-first & Open',
             text: 'You can build, paint, compose, test, and export complete games completely offline with zero account required. Sign-in is only needed when you post in the BBS or publish disks to the public Store.',
+          },
+          {
+            type: 'image',
+            src: '/Help.png',
+            alt: 'PULSAR Help Manual window with chapters, tutorials, and searchable A-Z index',
+            caption: 'Built-in PULSAR Manual & Help — click any screenshot to enlarge',
           },
           {
             type: 'actions',
@@ -66,6 +73,7 @@ export const OVERVIEW_AND_SPECS_CHAPTERS: HelpChapter[] = [
     category: 'overview',
     title: 'Hardware Specifications',
     subtitle: 'Video modes, 64-color EHB palette, audio & display contract',
+    heroLogo: 'pulsar',
     sections: [
       {
         id: 'video-modes',

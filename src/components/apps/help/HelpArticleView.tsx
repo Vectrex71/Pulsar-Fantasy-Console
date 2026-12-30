@@ -1,6 +1,10 @@
-import { useEffect, useRef } from 'react';
-import { ExternalLink, Info, Lightbulb, Play } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ExternalLink, Info, Lightbulb, Radio, Sparkles, X } from 'lucide-react';
+import { getAppColorIdentity } from '../../../lib/appColorIdentity';
+import { BUILTIN_RADIO_STATIONS } from '../../../lib/radioStations';
 import type { AppId } from '../../../types/craft';
+import { PulsarLogo } from '../../os/PulsarLogo';
+import { HelpAppIcon } from './HelpAppIcon';
 import type { HelpChapter, HelpContentBlock } from './types';
 
 interface HelpArticleViewProps {
@@ -9,10 +13,27 @@ interface HelpArticleViewProps {
   onOpenApp?: (id: AppId) => void;
 }
 
+const RADIO_STATION_HOMEPAGES: Record<string, string> = {
+  'radio-paralax': 'https://www.radio-paralax.de',
+  'videogames-classic': 'https://www.classic-videogames.de/radio',
+};
+
+const RADIO_STATION_HANDBOOK_LOGOS: Record<string, string> = {
+  'radio-paralax': '/assets/aistudio/paralaxLOGO4Handbook_d1c3b517.jpg',
+  'videogames-classic': '/assets/aistudio/ClassicVideoGamesRadioLogoManual_3daf4408.jpg',
+};
+
+interface PreviewImage {
+  src: string;
+  alt: string;
+  caption?: string;
+}
+
 function renderBlock(
   block: HelpContentBlock,
   key: string,
-  onOpenApp?: (id: AppId) => void
+  onOpenApp?: (id: AppId) => void,
+  onPreviewImage?: (image: PreviewImage) => void
 ) {
   switch (block.type) {
     case 'paragraph':
@@ -53,7 +74,7 @@ function renderBlock(
                 {row.label}
               </span>
               <div className="min-w-0">
-                <div className="font-mono-tech text-[11.5px] font-semibold text-[var(--craft-accent)]">
+                <div className="font-mono-tech text-[11.5px] font-semibold text-[var(--craft-text)]">
                   {row.value}
                 </div>
                 {row.detail && (
@@ -67,14 +88,87 @@ function renderBlock(
         </div>
       );
 
+    case 'radioCards':
+      return (
+        <div key={key} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {BUILTIN_RADIO_STATIONS.map((station) => {
+            const homepage = RADIO_STATION_HOMEPAGES[station.id];
+            const logoUrl = RADIO_STATION_HANDBOOK_LOGOS[station.id] ?? station.artworkUrl;
+            return (
+              <a
+                key={station.id}
+                href={homepage}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ borderTopColor: station.accentColor }}
+                className="neu-inset-sm group flex items-center gap-3 border-t-[3px] p-3 transition-colors hover:bg-[var(--craft-elevated)]/80 cursor-pointer"
+              >
+                <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden border border-[var(--craft-ink-border)] bg-black">
+                  {logoUrl ? (
+                    <img
+                      src={logoUrl}
+                      alt={station.name}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <Radio size={24} className="text-[var(--craft-text-muted)]" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate font-pixel text-[10.5px] font-bold text-[var(--craft-text)]">
+                      {station.name}
+                    </span>
+                    <ExternalLink
+                      size={12}
+                      className="shrink-0 text-[var(--craft-text-muted)] group-hover:text-[var(--craft-text)]"
+                    />
+                  </div>
+                  <div className="font-mono-tech text-[10.5px] font-semibold text-[var(--craft-accent-ink)]">
+                    {station.bandLabel} · {station.genre}
+                  </div>
+                  <div className="truncate font-mono-tech text-[10px] text-[var(--craft-text-muted)]">
+                    {homepage?.replace(/^https?:\/\//, '')}
+                  </div>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      );
+
+    case 'image':
+      return (
+        <figure key={key} className="neu-inset-sm overflow-hidden p-1.5 space-y-1.5">
+          <button
+            type="button"
+            onClick={() => onPreviewImage?.({ src: block.src, alt: block.alt, caption: block.caption })}
+            className="group relative block aspect-[16/10] max-h-[400px] w-full cursor-zoom-in overflow-hidden border border-[var(--craft-ink-border)]"
+            title="Click to enlarge"
+          >
+            <img
+              src={block.src}
+              alt={block.alt}
+              loading="lazy"
+              className="block h-full w-full object-cover object-top transition-transform duration-150 group-hover:scale-[1.015]"
+            />
+          </button>
+          {block.caption && (
+            <figcaption className="text-center font-mono-tech text-[10.5px] text-[var(--craft-text-muted)]">
+              {block.caption}
+            </figcaption>
+          )}
+        </figure>
+      );
+
     case 'callout': {
       const Icon = block.tone === 'tip' ? Lightbulb : Info;
       return (
         <div
           key={key}
-          className="neu-inset-sm flex items-start gap-2.5 border-l-4 border-[var(--craft-accent)] px-3 py-2.5"
+          className="neu-inset-sm flex items-start gap-2.5 border-l-4 border-[#9C8A68] bg-[#D8C8A8]/12 px-3 py-2.5"
         >
-          <Icon size={14} className="mt-0.5 shrink-0 text-[var(--craft-accent)]" />
+          <Icon size={14} className="mt-0.5 shrink-0 text-[#9C8A68]" />
           <div className="space-y-0.5">
             <div className="font-pixel text-[10px] font-bold text-[var(--craft-text)]">
               {block.title}
@@ -98,7 +192,7 @@ function renderBlock(
               key={idx}
               className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5"
             >
-              <kbd className="rounded border border-[var(--craft-divider)] bg-[var(--craft-surface)] px-2 py-0.5 font-mono-tech text-[10.5px] font-bold text-[var(--craft-text)]">
+              <kbd className="rounded border border-[#9C8A68]/60 bg-[#D8C8A8]/20 px-2 py-0.5 font-mono-tech text-[10.5px] font-bold text-[var(--craft-text)]">
                 {item.keys}
               </kbd>
               <span className="font-mono-tech text-[11px] text-[var(--craft-text-muted)]">
@@ -119,7 +213,7 @@ function renderBlock(
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="neu-btn inline-flex items-center gap-1.5 px-2.5 py-1 font-mono-tech text-[11px] font-semibold text-[var(--craft-accent)] cursor-pointer"
+                className="neu-btn inline-flex items-center gap-1.5 px-2.5 py-1 font-mono-tech text-[11px] font-semibold text-[var(--craft-accent-ink)] cursor-pointer"
               >
                 <span>{link.label}</span>
                 <ExternalLink size={12} />
@@ -129,9 +223,9 @@ function renderBlock(
                 key={idx}
                 type="button"
                 onClick={() => onOpenApp(link.appId!)}
-                className="neu-btn inline-flex items-center gap-1.5 px-2.5 py-1 font-mono-tech text-[11px] font-semibold text-[var(--craft-text)] hover:text-[var(--craft-accent)] cursor-pointer"
+                className="neu-btn inline-flex items-center gap-2 px-2.5 py-1 font-mono-tech text-[11px] font-semibold text-[var(--craft-text)] hover:text-[var(--craft-accent-ink)] cursor-pointer"
               >
-                <Play size={11} className="text-[var(--craft-accent)]" />
+                <HelpAppIcon appId={link.appId} size="xs" />
                 <span>{link.label}</span>
               </button>
             ) : null
@@ -147,8 +241,23 @@ export function HelpArticleView({
   onOpenApp,
 }: HelpArticleViewProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [previewImage, setPreviewImage] = useState<PreviewImage | null>(null);
+  const accentStrip = chapter.appId ? getAppColorIdentity(chapter.appId).strip : '#C8B28B';
 
   useEffect(() => {
+    if (!previewImage) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setPreviewImage(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [previewImage]);
+
+  useEffect(() => {
+    setPreviewImage(null);
     if (!targetSectionId) {
       scrollRef.current?.scrollTo({ top: 0 });
       return;
@@ -161,35 +270,115 @@ export function HelpArticleView({
     }
   }, [chapter.id, targetSectionId]);
 
+  const renderHeroBadge = () => {
+    if (chapter.heroLogo === 'pulsar') {
+      return (
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[var(--craft-ink-border)] bg-[#0f172a] shadow-[2px_2px_0_rgba(0,0,0,0.4)]">
+          <PulsarLogo size={34} pulse="idle" />
+        </div>
+      );
+    }
+    if (chapter.appId) {
+      return (
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center">
+          <HelpAppIcon appId={chapter.appId} size="sm" />
+        </div>
+      );
+    }
+    if (chapter.id === 'live-radio') {
+      return (
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[var(--craft-ink-border)] bg-[#1e293b] shadow-[2px_2px_0_rgba(0,0,0,0.4)]">
+          <Radio size={26} className="text-[#F59E0B]" />
+        </div>
+      );
+    }
+    return (
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[var(--craft-ink-border)] bg-[#3B2F20] shadow-[2px_2px_0_rgba(0,0,0,0.4)]">
+        <Sparkles size={24} className="text-[#E5D7BA]" />
+      </div>
+    );
+  };
+
   return (
     <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
-      <header className="border-b border-[var(--craft-divider)] pb-3">
-        <h1 className="font-pixel text-[14px] font-bold tracking-wide text-[var(--craft-text)]">
-          {chapter.title}
-        </h1>
-        <p className="mt-1 font-mono-tech text-[11.5px] text-[var(--craft-text-muted)]">
-          {chapter.subtitle}
-        </p>
+      <header
+        style={{ borderLeftColor: accentStrip }}
+        className="neu-inset-sm flex items-center gap-3.5 border-l-4 px-3.5 py-3"
+      >
+        {renderHeroBadge()}
+        <div className="min-w-0">
+          <h1 className="font-pixel text-[14px] font-bold tracking-wide text-[var(--craft-text)]">
+            {chapter.title}
+          </h1>
+          <p className="mt-0.5 font-mono-tech text-[11.5px] text-[var(--craft-text-muted)]">
+            {chapter.subtitle}
+          </p>
+        </div>
       </header>
 
       <div className="space-y-5">
-        {chapter.sections.map((section) => (
-          <section
-            key={section.id}
-            data-help-section={section.id}
-            className="space-y-2.5 scroll-mt-4"
-          >
-            <h2 className="font-pixel text-[11.5px] font-bold text-[var(--craft-accent)]">
-              {section.title}
-            </h2>
-            <div className="space-y-2.5">
-              {section.blocks.map((block, idx) =>
-                renderBlock(block, `${section.id}-b-${idx}`, onOpenApp)
-              )}
-            </div>
-          </section>
-        ))}
+        {chapter.sections.map((section) => {
+          const sectionAccent = section.appId ? getAppColorIdentity(section.appId).strip : null;
+          return (
+            <section
+              key={section.id}
+              data-help-section={section.id}
+              className="space-y-2.5 scroll-mt-4"
+            >
+              <div
+                style={{ borderBottomColor: sectionAccent ?? '#C8B28B' }}
+                className="flex items-center gap-2 border-b-2 pb-1.5"
+              >
+                {section.appId && <HelpAppIcon appId={section.appId} size="xs" />}
+                <h2 className="font-pixel text-[11.5px] font-bold text-[var(--craft-text)]">
+                  {section.title}
+                </h2>
+              </div>
+              <div className="space-y-2.5">
+                {section.blocks.map((block, idx) =>
+                  renderBlock(block, `${section.id}-b-${idx}`, onOpenApp, setPreviewImage)
+                )}
+              </div>
+            </section>
+          );
+        })}
       </div>
+
+      {previewImage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={previewImage.alt}
+          onClick={() => setPreviewImage(null)}
+          className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/82 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(event) => event.stopPropagation()}
+            className="relative flex max-h-[92vh] max-w-[94vw] flex-col overflow-hidden border-2 border-[#9C8A68] bg-[#0f172a] shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-[#1a1814] px-3 py-2">
+              <span className="truncate font-mono-tech text-[11px] font-semibold text-[#E5D7BA]">
+                {previewImage.caption ?? previewImage.alt}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewImage(null)}
+                aria-label="Close preview"
+                className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center border border-[#9C8A68]/60 bg-[#2a251c] text-[#E5D7BA] hover:bg-[#3b3326]"
+              >
+                <X size={14} />
+              </button>
+            </div>
+            <div className="overflow-auto p-2">
+              <img
+                src={previewImage.src}
+                alt={previewImage.alt}
+                className="max-h-[80vh] w-auto max-w-full object-contain"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -27,6 +27,12 @@ export const COMMUNITY_AND_OPEN_SOURCE_CHAPTERS: HelpChapter[] = [
             ],
           },
           {
+            type: 'image',
+            src: '/Store.png',
+            alt: 'PULSAR Store showcasing community games and downloadable disks',
+            caption: 'PULSAR Store — browse, install & fork community disks from GitHub',
+          },
+          {
             type: 'actions',
             links: [
               { label: 'Open Store', appId: 'craft-store' },
@@ -52,6 +58,12 @@ export const COMMUNITY_AND_OPEN_SOURCE_CHAPTERS: HelpChapter[] = [
           {
             type: 'paragraph',
             text: 'Use the Publish app to prepare and submit your cartridge or shared asset pack directly to the community catalog. Submissions go through a pre-filled GitHub Issue and automated validation workflow before appearing live in Store and Arcade.',
+          },
+          {
+            type: 'image',
+            src: '/Publish.png',
+            alt: 'PULSAR Publish tool preparing a disk submission for Store and Arcade',
+            caption: 'Publish — submit your cartridge or asset pack straight to the Store',
           },
           {
             type: 'actions',
@@ -98,6 +110,12 @@ export const COMMUNITY_AND_OPEN_SOURCE_CHAPTERS: HelpChapter[] = [
             tone: 'note',
             title: 'When Do You Need an Account?',
             text: 'Building, painting, composing, playing, and backing up to DH0: require zero accounts. You only need to sign in when posting on the PULSAR BBS or publishing to the community Store.',
+          },
+          {
+            type: 'image',
+            src: '/BBS.png',
+            alt: 'PULSAR BBS retro bulletin board system with community channels',
+            caption: 'PULSAR BBS — discuss builds, ask for help & share progress',
           },
           {
             type: 'actions',

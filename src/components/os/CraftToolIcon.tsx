@@ -259,14 +259,14 @@ export function CraftToolIcon({ appId, size = 'md', selected = false }: CraftToo
       case 'craft-help':
         return (
           <g>
-            <rect x="6" y="7" width="14" height="14" fill="#181E29" />
-            <rect x="7" y="8" width="12" height="12" fill="#0F766E" />
-            <rect x="8" y="8" width="2" height="12" fill="#115E59" />
-            <rect x="11" y="10" width="5" height="2" fill="#F0FDFA" />
-            <rect x="15" y="11" width="2" height="3" fill="#F0FDFA" />
-            <rect x="12" y="13" width="3" height="2" fill="#F0FDFA" />
-            <rect x="12" y="15" width="2" height="1" fill="#F0FDFA" />
-            <rect x="12" y="17" width="2" height="2" fill="#FDE68A" />
+            <rect x="6" y="7" width="14" height="14" fill="#2A2118" />
+            <rect x="7" y="8" width="12" height="12" fill="#E6D9BE" />
+            <rect x="7" y="8" width="3" height="12" fill="#9C8460" />
+            <rect x="11" y="10" width="5" height="2" fill="#3B2F20" />
+            <rect x="15" y="11" width="2" height="3" fill="#3B2F20" />
+            <rect x="12" y="13" width="3" height="2" fill="#3B2F20" />
+            <rect x="12" y="15" width="2" height="1" fill="#3B2F20" />
+            <rect x="12" y="17" width="2" height="2" fill="#B45309" />
           </g>
         );
 

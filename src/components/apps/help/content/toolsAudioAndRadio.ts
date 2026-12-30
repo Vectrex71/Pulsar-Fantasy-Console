@@ -24,6 +24,12 @@ export const TOOLS_AUDIO_AND_RADIO_CHAPTERS: HelpChapter[] = [
             text: 'A classic demo track (SPACE DEBRIS.MOD) is pre-seeded inside SYSTEM / ASSETS / MUSIC so you can explore real tracker patterns right away.',
           },
           {
+            type: 'image',
+            src: '/MusicEditor.png',
+            alt: 'PULSAR 4-Channel Music Tracker playing SPACE_DEBRIS with live Quadrascope',
+            caption: 'Music Tracker — SPACE_DEBRIS.MOD playing with 4-channel Quadrascope & VU meters',
+          },
+          {
             type: 'actions',
             links: [{ label: 'Open Music Tracker', appId: 'craft-sound' }],
           },
@@ -56,10 +62,12 @@ export const TOOLS_AUDIO_AND_RADIO_CHAPTERS: HelpChapter[] = [
     category: 'audio',
     title: 'SFX Generator & Wave Editor',
     subtitle: 'Retro sound effects and custom waveforms',
+    appId: 'craft-sfx',
     sections: [
       {
         id: 'sfx-wave-overview',
         title: 'Sound Effects & Waveform Crafting',
+        appId: 'craft-wave',
         tags: ['sfx', 'sound effects', 'wave', 'waveform', 'jump', 'coin', 'explosion', 'synth'],
         blocks: [
           {
@@ -68,6 +76,18 @@ export const TOOLS_AUDIO_AND_RADIO_CHAPTERS: HelpChapter[] = [
               'SFX Generator: Quickly dial in crisp jumps, coins, lasers, hits, power-ups, and explosions and save them straight into your project.',
               'Wave Editor: Draw, edit, preview, and trim raw waveforms and audio samples for custom tracker instruments or unique game effects.',
             ],
+          },
+          {
+            type: 'image',
+            src: '/SFXEditor.png',
+            alt: 'PULSAR SFX Generator for procedural retro sound effects',
+            caption: 'SFX Generator — dial in jumps, coins, lasers, power-ups & explosions',
+          },
+          {
+            type: 'image',
+            src: '/WaveEditor.png',
+            alt: 'PULSAR Wave Editor displaying raw waveform sculpting tools',
+            caption: 'Wave Editor — draw, trim & sculpt custom waveforms and samples',
           },
           {
             type: 'actions',
@@ -116,26 +136,7 @@ export const TOOLS_AUDIO_AND_RADIO_CHAPTERS: HelpChapter[] = [
             text: 'Live audio is streamed directly from dedicated community retro radio stations. Big thanks to both broadcasters for keeping classic video game and computer music alive:',
           },
           {
-            type: 'specs',
-            rows: [
-              {
-                label: 'Radio PARALAX',
-                value: 'FM 64.0 · Chiptune & C64/16-Bit',
-                detail: 'https://www.radio-paralax.de',
-              },
-              {
-                label: 'Classic Videogames Radio',
-                value: 'FM 92.4 · Retro Game Soundtracks',
-                detail: 'https://www.classic-videogames.de/radio',
-              },
-            ],
-          },
-          {
-            type: 'actions',
-            links: [
-              { label: 'Visit Radio PARALAX', href: 'https://www.radio-paralax.de' },
-              { label: 'Visit Classic Videogames Radio', href: 'https://www.classic-videogames.de/radio' },
-            ],
+            type: 'radioCards',
           },
         ],
       },
