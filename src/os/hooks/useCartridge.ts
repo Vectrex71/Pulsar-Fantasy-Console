@@ -1021,7 +1021,7 @@ export function useCartridge(onNotify?: (msg: string) => void) {
         const prepared = mergeCartridgeWithLocalBlockly(cartridge);
         const { downloadCartridgeV1File } = await import('../pwaExporter');
         const file = downloadCartridgeV1File(prepared, copperStops, authorName);
-        onNotify?.(`Exported ${file} (PULSAR 16 v1 RLE).`);
+        onNotify?.(`Exported ${file} (PULSAR v1 RLE).`);
       } catch {
         onNotify?.('Could not export disk file.');
       }

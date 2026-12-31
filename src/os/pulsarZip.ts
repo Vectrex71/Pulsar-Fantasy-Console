@@ -753,7 +753,7 @@ export async function exportProjectAsStructuredZip(
 
   // 5. Human-Readable Disk Guide
   const readme = [
-    `${fileV1.meta.title} — PULSAR 16 Structured Project Disk (.pulsar.zip)`,
+    `${fileV1.meta.title} — PULSAR Structured Project Disk (.pulsar.zip)`,
     `====================================================================`,
     `Author   : ${fileV1.meta.author}`,
     `Exported : ${fileV1.meta.exportedAt}`,
@@ -761,7 +761,7 @@ export async function exportProjectAsStructuredZip(
     `Assets   : ${assets.length} item(s)`,
     '',
     'Folder Layout:',
-    '  cartridge.pulsar.json     Lossless PULSAR 16 master cartridge (all layers, tiles, blocks)',
+    '  cartridge.pulsar.json     Lossless PULSAR master cartridge (all layers, tiles, blocks)',
     '  Assets/Graphics/Sprites/  Editable EHB-64 PNG sprites (+ _frames for animations)',
     '  Assets/Graphics/Backdrops/Editable EHB-64 PNG backdrops',
     '  Assets/Audio/             Standard 22.05kHz PCM .wav files for SFX, Samples & Music',
@@ -770,9 +770,9 @@ export async function exportProjectAsStructuredZip(
     '  Assets/Scripts/           Stage config scripts (.txt)',
     '  Assets/Blocks/            Visual Blockly scene logic (.json)',
     '',
-    'Tip: You can edit PNGs or .txt notes outside PULSAR 16, re-zip the folder,',
+    'Tip: You can edit PNGs or .txt notes outside PULSAR, re-zip the folder,',
     'and import it back via Project -> Import Disk (.pulsar.zip / .pulsar.json),',
-    'or drop any PNG directly into PULSAR 16 Paint!',
+    'or drop any PNG directly into PULSAR Paint!',
     '',
   ].join('\n');
 

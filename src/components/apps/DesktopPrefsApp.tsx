@@ -696,7 +696,7 @@ export function DesktopPrefsApp({
         <section className="neu-inset-sm space-y-2 p-3">
           <h3 className="font-pixel text-[11px] font-bold text-[var(--craft-text)]">Workspace &amp; Display</h3>
           <p className="font-tracker-mono text-[10.5px] text-[var(--craft-text-muted)]">
-            Hardware Cap: 640×360 · 60Hz VBlank · 64 Colors · 4 Video Modes
+            Hardware Cap: 512×384 · 60Hz VBlank · 64 Colors · 4 Video Modes
           </p>
           <label className="flex items-center gap-2 font-mono-tech text-[11px] text-[var(--craft-text)] cursor-pointer">
             <input

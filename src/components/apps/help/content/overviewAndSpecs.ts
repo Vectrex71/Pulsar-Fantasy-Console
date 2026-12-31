@@ -78,21 +78,22 @@ export const OVERVIEW_AND_SPECS_CHAPTERS: HelpChapter[] = [
       {
         id: 'video-modes',
         title: 'Display & Video Modes',
-        tags: ['hardware', 'specs', 'resolution', '320x180', '240x180', '320x240', '480x270', 'mode', 'fps', '60hz'],
+        tags: ['hardware', 'specs', 'resolution', '320x240', '256x192', '256x256', '512x384', '4:3', '1:1', 'mode', 'fps', '60hz'],
         blocks: [
           {
             type: 'paragraph',
-            text: 'PULSAR renders pixel-crisp integer-scaled stages at 60 Hz VBlank. Projects can switch between four authentic virtual video modes inside Project Properties.',
+            text: 'PULSAR renders pixel-crisp tile-aligned stages at 60 Hz VBlank. Every video mode divides evenly by both 8 and 16 pixels and can be selected inside Project Properties.',
           },
           {
             type: 'specs',
             rows: [
-              { label: 'MODE 0 (Default)', value: '320×180 (16:9)', detail: 'Widescreen retro standard' },
-              { label: 'MODE 1', value: '240×180 (4:3)', detail: 'Compact retro CRT frame' },
-              { label: 'MODE 2', value: '320×240 (4:3)', detail: 'Classic arcade resolution' },
-              { label: 'MODE 3', value: '480×270 (16:9)', detail: 'Hi-Res 16:9 widescreen' },
+              { label: 'MODE 0 (Default)', value: '320×240 (4:3)', detail: '20×15 tiles (16px) — classic retro standard' },
+              { label: 'MODE 1', value: '256×192 (4:3)', detail: '16×12 tiles (16px) — compact 8-bit frame' },
+              { label: 'MODE 2', value: '256×256 (1:1)', detail: '16×16 tiles (16px) — square pocket & CRT frame' },
+              { label: 'MODE 3', value: '512×384 (4:3)', detail: '32×24 tiles (16px) — Hi-Res retro stage' },
               { label: 'Refresh Rate', value: '60 Hz VBlank', detail: 'Fixed-timestep simulation loop' },
-              { label: 'Window Scaling', value: 'Integer 1× / 2×', detail: '640×360 or 1280×720 desktop frame' },
+              { label: 'Draw & Pseudo-3D', value: '2,400 cmds / frame', detail: '1×1 pixels, draw ring, 3D dot sphere, pseudo-3D road & mini 3D raycast' },
+              { label: 'Fullscreen Bezel', value: 'Hardware Framing', detail: 'Exact aspect ratio with metallic PULSAR side rails on 16:9 / ultrawide monitors' },
             ],
           },
         ],
@@ -128,7 +129,7 @@ export const OVERVIEW_AND_SPECS_CHAPTERS: HelpChapter[] = [
               { label: 'Sample Archive', value: '10,000+ Samples', detail: 'Classic Amiga ST-00 to ST-115 floppy disk library' },
               { label: 'SFX & Wave', value: 'Built-in Synths', detail: 'Retro procedural sound effects & custom waveform editor' },
               { label: 'Live Radio', value: 'Web Streams', detail: 'Chiptune & retro game stations + custom stream URLs' },
-              { label: 'Input Devices', value: 'Keyboard · Gamepad · Touch', detail: 'Touch deck automatically shown on mobile & tablet only' },
+              { label: 'Input Devices', value: 'Keyboard · Gamepad · Touch', detail: 'Portrait & landscape handheld deck on mobile/tablet with RESET / PAUSE / PLAY and ON/OFF power switch' },
             ],
           },
         ],

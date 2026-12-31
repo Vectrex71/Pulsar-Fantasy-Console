@@ -38,7 +38,7 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
         blocks: [
           {
             type: 'paragraph',
-            text: 'Stage executes your active project in real time at 60 FPS with live updates whenever you edit sprites, maps, hitboxes, or logic. It supports parallax background layers (including continuous drifting clouds), animated tiles, HUD counters, keyboard controls, connected USB/Bluetooth gamepads, and automatic touch controls on mobile & tablet devices.',
+            text: 'Stage executes your active project in real time at 60 FPS with live updates whenever you edit sprites, maps, hitboxes, or logic. It supports parallax background layers (including continuous drifting clouds), animated tiles, HUD counters, keyboard controls, connected USB/Bluetooth gamepads, and adaptive portrait/landscape touch controls with RESET / PAUSE / PLAY on mobile & tablet devices. Keyboard input only goes to the currently focused window so background editors like Paint or Map stay still while playtesting.',
           },
           {
             type: 'image',
@@ -144,11 +144,18 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
         id: 'tool-blocks',
         title: 'Blocks (Visual Scripting)',
         appId: 'craft-blocks',
-        tags: ['blocks', 'blockly', 'code', 'logic', 'scripting', 'events', 'variables', 'physics'],
+        tags: ['blocks', 'blockly', 'code', 'logic', 'scripting', 'events', 'variables', 'physics', 'draw', 'pixel', 'ring', 'dot sphere', 'pseudo-3d', 'road', 'raycast', '2400'],
         blocks: [
           {
             type: 'paragraph',
-            text: 'Build game logic visually by snapping together event, movement, physics, tile collision, audio, UI, and scene-switching blocks—no boilerplate setup needed.',
+            text: 'Build game logic visually by snapping together event, movement, physics, tile collision, audio, UI, drawing, and scene-switching blocks—no boilerplate setup needed.',
+          },
+          {
+            type: 'list',
+            items: [
+              'Fast Draw Engine: Up to 2,400 draw commands per frame with crisp 1×1 pixel plotting and low memory overhead for 60 FPS even on modest Chromebooks.',
+              'Demoscene & Pseudo-3D Blocks: Built-in draw ring, 3D dot sphere (with rotating equator text & beacons), pseudo-3D road (OutRun/Lotus scanline style), and mini 3D raycast (DDA room renderer reading your live tilemap).',
+            ],
           },
           {
             type: 'image',

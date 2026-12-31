@@ -20,7 +20,7 @@ export default function CopperLabTool({ copperStops, onApplyCopperStops }: Coppe
   return (
     <div className="space-y-3">
       <p className="text-xs text-[var(--craft-text-muted)]">
-        Design classic retro Copper sky bands and push them straight to PULSAR 16 Stage.
+        Design classic retro Copper sky bands and push them straight to PULSAR Stage.
       </p>
 
       <div className="neu-inset overflow-hidden rounded-lg p-1">

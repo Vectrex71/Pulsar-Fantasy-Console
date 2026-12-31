@@ -9,7 +9,7 @@ export const HELP_TUTORIAL_STEPS: HelpTutorialStep[] = [
     instructions: [
       'Open Project from the Desktop or Start Menu.',
       'Give your game a memorable title and author name.',
-      'Choose a Video Mode (default MODE 0 is 320×180 16:9 widescreen).',
+      'Choose a Video Mode (default MODE 0 is 320×240 4:3 retro standard).',
       'Optionally pick a cartridge shell color and disk cover icon.',
     ],
     tip: 'You can keep multiple separate projects inside DISKS and switch between them anytime from the top Project menu.',

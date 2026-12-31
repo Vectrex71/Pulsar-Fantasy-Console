@@ -2,7 +2,7 @@ import type { HelpKeywordEntry } from '../types';
 
 export const HELP_KEYWORD_INDEX: HelpKeywordEntry[] = [
   { term: 'Amiga ST-00..ST-115', summary: '10,000+ classic retro tracker sample archive', chapterId: 'music-tracker', sectionId: 'st-disk-library', keywords: ['samples', 'disks', 'soundtracker', 'syn-tracker'] },
-  { term: 'Arcade', summary: 'Playable handheld game hub synced with GitHub Store', chapterId: 'store-and-arcade', sectionId: 'store-overview', keywords: ['games', 'mobile', 'portrait', 'play'] },
+  { term: 'Arcade', summary: 'Playable portrait & landscape handheld game hub synced with GitHub Store', chapterId: 'store-and-arcade', sectionId: 'store-overview', keywords: ['games', 'mobile', 'tablet', 'portrait', 'landscape', 'power switch', 'reset', 'pause', 'play'] },
   { term: 'Assets (Project Bin)', summary: 'Manage sprites, tiles, music, fonts & SFX inside a project', chapterId: 'tools-creation', sectionId: 'tool-assets', keywords: ['bin', 'resources', 'import'] },
   { term: 'Auto-Sync (DH0:)', summary: 'Automatic 1.5-second debounced mirror to your real disk', chapterId: 'storage-architecture', sectionId: 'dh0-auto-sync', keywords: ['autosave', 'backup', 'mirror', '1.5s'] },
   { term: 'BBS (Message Board)', summary: 'Community forum, help board & live threads (account required)', chapterId: 'bbs-and-community', sectionId: 'bbs-overview', keywords: ['forum', 'chat', 'community', 'firestore', 'account'] },
@@ -16,6 +16,7 @@ export const HELP_KEYWORD_INDEX: HelpKeywordEntry[] = [
   { term: 'DEV Mode', summary: 'Edit any downloaded Store game as your own project', chapterId: 'store-and-arcade', sectionId: 'store-overview', keywords: ['fork', 'edit disk', 'store'] },
   { term: 'DH0: Local Hard Disk', summary: 'Optional mirror folder on your real computer', chapterId: 'storage-architecture', sectionId: 'three-layers', keywords: ['drive', 'hard disk', 'folder', 'sync', 'backup'] },
   { term: 'DISKS:/Games', summary: 'Organizing downloaded Store games inside Explorer folders', chapterId: 'storage-architecture', sectionId: 'store-games-dh0', keywords: ['folders', 'installed', 'store'] },
+  { term: 'Draw & Pseudo-3D Blocks', summary: '2,400 cmds/frame, 1×1 pixels, ring, 3D dot sphere, road & mini raycast', chapterId: 'tools-creation', sectionId: 'tool-blocks', keywords: ['draw ring', 'dot sphere', 'pseudo-3d road', 'mini raycast', 'demoscene', '2400'] },
   { term: 'EHB (Extra-Halfbrite)', summary: '64-color palette: 32 master + 32 halved shadow tones', chapterId: 'hardware-specs', sectionId: 'ehb-palette', keywords: ['colors', 'palette', '64'] },
   { term: 'Explorer', summary: 'Central file browser for DESKTOP, ASSETS, DISKS & Trash', chapterId: 'explorer-guide', sectionId: 'explorer-layout', keywords: ['files', 'folders', 'tree'] },
   { term: 'Export (.html / .zip / PWA)', summary: 'Run games offline or archive your workspace', chapterId: 'publish-and-exports', sectionId: 'export-options', keywords: ['standalone', 'download', 'backup'] },
@@ -42,9 +43,9 @@ export const HELP_KEYWORD_INDEX: HelpKeywordEntry[] = [
   { term: 'SFX Generator', summary: 'Create retro jumps, coins, hits & explosions', chapterId: 'sfx-and-wave', sectionId: 'sfx-wave-overview', keywords: ['sound effects', 'synth'] },
   { term: 'Sidebar Dock', summary: 'Auto-packing left dock that keeps icons neatly aligned', chapterId: 'welcome', sectionId: 'desktop-navigation', keywords: ['dock', 'arrange', 'left'] },
   { term: 'Stage', summary: 'Live 60 FPS preview & runtime with parallax & HUD', chapterId: 'tools-creation', sectionId: 'tool-stage', keywords: ['run', 'play', 'test', 'parallax'] },
-  { term: 'Touch Controls', summary: 'Shown automatically on mobile & tablet devices only', chapterId: 'hardware-specs', sectionId: 'audio-specs', keywords: ['mobile', 'tablet', 'dpad'] },
+  { term: 'Touch Controls', summary: 'Portrait & landscape handheld deck with RESET / PAUSE / PLAY & ON/OFF switch', chapterId: 'store-and-arcade', sectionId: 'store-overview', keywords: ['mobile', 'tablet', 'dpad', 'landscape', 'power switch'] },
   { term: 'Trash', summary: 'Restore soft-deleted folders & Store cartridges safely', chapterId: 'explorer-guide', sectionId: 'explorer-layout', keywords: ['delete', 'restore', 'empty'] },
-  { term: 'Video Modes (MODE 0–3)', summary: '320×180, 240×180, 320×240, and 480×270 presets', chapterId: 'hardware-specs', sectionId: 'video-modes', keywords: ['resolution', '16:9', '4:3', 'hires'] },
+  { term: 'Video Modes (MODE 0–3)', summary: '320×240, 256×192, 256×256, and 512×384 presets', chapterId: 'hardware-specs', sectionId: 'video-modes', keywords: ['resolution', '4:3', '1:1', 'hires', 'tiles'] },
   { term: 'Wallpaper (01–05)', summary: '5 bundled Robot Wallpapers + local custom uploads', chapterId: 'storage-architecture', sectionId: 'store-games-dh0', keywords: ['background', 'robot', 'v2'] },
   { term: 'Wave Editor', summary: 'Draw and trim raw waveforms & audio samples', chapterId: 'sfx-and-wave', sectionId: 'sfx-wave-overview', keywords: ['audio', 'waveform', 'sample'] },
   { term: 'Wobbly Windows', summary: 'Classic elastic desktop window physics & dodge', chapterId: 'welcome', sectionId: 'desktop-navigation', keywords: ['compiz', 'dodge', 'windows'] },

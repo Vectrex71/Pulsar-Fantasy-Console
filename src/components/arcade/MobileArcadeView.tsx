@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Gamepad2,
   Loader2,
   Menu,
   Monitor,
   Play,
-  RefreshCw,
   Search,
+  Share,
   Star,
   WifiOff,
   X,
@@ -42,8 +41,30 @@ import type {
 } from '../../types/craft';
 
 const BUILTIN_PIXEL_RUNNER_ID = 'builtin-pixel-runner';
-const ARCADE_BG_WALLPAPER_SRC = '/assets/aistudio/PulsarArcadeBackground3_d42ba66e.jpg';
+const ARCADE_BG_WALLPAPER_SRC = '/ArcadeBack001.jpg';
 const RATINGS_STORAGE_KEY = 'pulsar_store_ratings_v1';
+const IOS_PWA_HINT_DISMISSED_KEY = 'pulsar_ios_pwa_hint_dismissed_v1';
+
+function shouldShowIosPwaHint(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  try {
+    if (localStorage.getItem(IOS_PWA_HINT_DISMISSED_KEY) === '1') return false;
+  } catch {
+    // Ignore storage read errors
+  }
+  const ua = navigator.userAgent || '';
+  const isIos =
+    /iPad|iPhone|iPod/.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!isIos) return false;
+  const standaloneDisplay =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(display-mode: standalone)').matches;
+  const iosStandalone = Boolean(
+    (navigator as Navigator & { standalone?: boolean }).standalone
+  );
+  return !standaloneDisplay && !iosStandalone;
+}
 
 function loadUserRatings(): Record<string, number> {
   try {
@@ -116,14 +137,25 @@ export function MobileArcadeView({
 }: MobileArcadeViewProps) {
   const [communityGames, setCommunityGames] = useState<StoreCatalogItem[]>([]);
   const [catalogStatus, setCatalogStatus] = useState<GitHubStoreFetchStatus>('loading');
+  const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [genreFilter, setGenreFilter] = useState<'all' | GameGenreId>('all');
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState('');
   const [bgFailed, setBgFailed] = useState(false);
   const [mobileGenreMenuOpen, setMobileGenreMenuOpen] = useState(false);
+  const [showIosPwaHint, setShowIosPwaHint] = useState<boolean>(shouldShowIosPwaHint);
   const [userRatings, setUserRatings] = useState<Record<string, number>>(() => loadUserRatings());
-  const { isLandscapeLocked } = usePortraitLock({ unlockOnUnmount: true });
+  const { isLandscapeLocked, isPhoneLandscape } = usePortraitLock({ unlockOnUnmount: true });
+
+  const dismissIosPwaHint = () => {
+    setShowIosPwaHint(false);
+    try {
+      localStorage.setItem(IOS_PWA_HINT_DISMISSED_KEY, '1');
+    } catch {
+      // Ignore storage write errors
+    }
+  };
 
   const handleRateGame = (itemId: string, stars: number) => {
     setUserRatings((prev) => {
@@ -135,6 +167,7 @@ export function MobileArcadeView({
 
   // Active playing game state
   const [activeCartridge, setActiveCartridge] = useState<CraftCartridge | null>(null);
+  const [activeAuthorName, setActiveAuthorName] = useState<string | undefined>(undefined);
   const [activeSceneId, setActiveSceneId] = useState<string | undefined>(undefined);
   const [isPlaying, setIsPlaying] = useState(true);
   const [resetNonce, setResetNonce] = useState(0);
@@ -323,6 +356,7 @@ export function MobileArcadeView({
       }
 
       setActiveCartridge(cart);
+      setActiveAuthorName(item.authorName);
       setActiveSceneId(startSceneId);
       setIsPlaying(true);
       setResetNonce((n) => n + 1);
@@ -369,6 +403,7 @@ export function MobileArcadeView({
     craftBlockRuntime.clearStage();
     setIsPlaying(false);
     setActiveCartridge(null);
+    setActiveAuthorName(undefined);
     setActiveSceneId(undefined);
   };
 
@@ -383,6 +418,7 @@ export function MobileArcadeView({
     return (
       <HandheldArcadePlayer
         cartridge={activeCartridge}
+        authorName={activeAuthorName}
         activeSceneId={activeSceneId}
         isPlaying={isPlaying}
         resetNonce={resetNonce}
@@ -427,8 +463,8 @@ export function MobileArcadeView({
   // --- Mobile-First Arcade Browser ---
   return (
     <div
-      className={`relative min-h-[100dvh] w-full overflow-x-hidden bg-[#0a0f1c] text-[#f2f4f8] ${
-        isLandscapeLocked ? 'h-[100dvh] overflow-hidden' : ''
+      className={`relative h-[100dvh] w-full overflow-x-hidden bg-[#0a0f1c] text-[#f2f4f8] ${
+        isLandscapeLocked ? 'overflow-hidden' : 'overflow-y-auto overscroll-y-contain'
       }`}
     >
       {/* Desktop/Tablet fixed non-zooming backdrop matching LandingPage brightness & scrim values */}
@@ -441,21 +477,27 @@ export function MobileArcadeView({
             src={ARCADE_BG_WALLPAPER_SRC}
             alt=""
             onError={() => setBgFailed(true)}
-            className="h-full w-full object-cover object-right-bottom opacity-[0.62] brightness-[0.95] saturate-[1.05]"
+            className="h-full w-full object-cover object-center opacity-[0.72] brightness-[0.86] saturate-[1.05]"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0b0f18]/30 via-[#0d121d]/40 to-[#0b0f18]/58" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#070b14]/56 via-[#070b14]/64 to-[#070b14]/82" />
         </div>
       )}
 
       {/* Sticky Arcade Header */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0a101d]/82 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+        <div
+          className={`mx-auto flex max-w-6xl items-center justify-between gap-3 ${
+            isPhoneLandscape
+              ? 'h-11 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]'
+              : 'h-14 px-4 sm:px-6'
+          }`}
+        >
           <button
             type="button"
             onClick={onOpenLandingPage}
             className="inline-flex shrink-0 items-center gap-2 cursor-pointer"
           >
-            <PulsarLogo size={26} pulse="idle" />
+            <PulsarLogo size={isPhoneLandscape ? 22 : 26} pulse="idle" />
             <div className="text-left leading-none">
               <div className="font-pixel text-[11px] font-bold tracking-[0.14em] text-[#f2f4f8]">
                 PULSAR ARCADE
@@ -467,14 +509,18 @@ export function MobileArcadeView({
             <button
               type="button"
               onClick={onOpenLandingPage}
-              className="hidden sm:inline-flex h-8 items-center rounded border border-white/15 bg-white/8 px-2.5 font-mono-tech text-[11px] font-medium text-[#e2e8f0] hover:bg-white/15 cursor-pointer"
+              className={`hidden sm:inline-flex items-center rounded border border-white/15 bg-white/8 px-2.5 font-mono-tech text-[11px] font-medium text-[#e2e8f0] hover:bg-white/15 cursor-pointer ${
+                isPhoneLandscape ? 'h-7' : 'h-8'
+              }`}
             >
-              Overview
+              Back
             </button>
             <button
               type="button"
               onClick={onLaunchWorkstation}
-              className="inline-flex h-8 items-center gap-1.5 rounded bg-[#2563eb] px-2.5 font-mono-tech text-[11px] font-semibold text-white shadow-[0_2px_12px_rgba(37,99,235,0.32)] hover:bg-[#1d4ed8] cursor-pointer"
+              className={`inline-flex items-center gap-1.5 rounded bg-[#2563eb] px-2.5 font-mono-tech text-[11px] font-semibold text-white shadow-[0_2px_12px_rgba(37,99,235,0.32)] hover:bg-[#1d4ed8] cursor-pointer ${
+                isPhoneLandscape ? 'h-7' : 'h-8'
+              }`}
               title="Open the full PULSAR desktop workstation (best on larger screens)"
             >
               <Monitor size={13} />
@@ -484,9 +530,21 @@ export function MobileArcadeView({
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto max-w-6xl space-y-4 px-4 pt-0 pb-12 sm:px-6 sm:py-5 lg:pr-[280px] xl:pr-[340px]">
+      <main
+        className={`relative z-10 mx-auto max-w-6xl ${
+          isPhoneLandscape
+            ? 'space-y-2.5 py-2.5 pb-6 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]'
+            : 'space-y-4 px-4 pt-0 pb-12 sm:px-6 sm:py-5'
+        }`}
+      >
         {/* Mobile-only top hero band behind ARCADE, Refresh, and Search */}
-        <div className="relative -mx-4 space-y-4 overflow-hidden px-4 pt-5 pb-3.5 sm:mx-0 sm:overflow-visible sm:px-0 sm:pt-0 sm:pb-0">
+        <div
+          className={`relative ${
+            isPhoneLandscape
+              ? 'mx-0 overflow-visible px-0 pt-0 pb-0'
+              : '-mx-4 space-y-4 overflow-hidden px-4 pt-5 pb-3.5 sm:mx-0 sm:overflow-visible sm:px-0 sm:pt-0 sm:pb-0'
+          }`}
+        >
           {!bgFailed && (
             <div
               aria-hidden="true"
@@ -496,45 +554,47 @@ export function MobileArcadeView({
                 src={ARCADE_BG_WALLPAPER_SRC}
                 alt=""
                 onError={() => setBgFailed(true)}
-                className="absolute right-0 bottom-0 h-full w-auto max-w-none opacity-[0.68] brightness-[0.95] saturate-[1.05]"
+                className="h-full w-full object-cover object-top opacity-[0.62] brightness-[0.88] saturate-[1.05]"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0a0f1c] via-[#0a0f1c]/55 to-transparent" />
-              <div className="absolute inset-0 bg-gradient-to-b from-[#0b0f18]/25 via-[#0d121d]/25 to-[#0a0f1c]" />
+              <div className="absolute inset-0 bg-gradient-to-b from-[#070b14]/45 via-[#070b14]/58 to-[#0a0f1c]" />
             </div>
           )}
 
-          {/* Compact Header Row */}
-          <div className="relative z-10 flex items-center justify-between gap-3">
-            <h1 className="inline-flex items-center gap-2 font-pixel text-[13px] font-bold text-[#f8fafc] sm:text-[15px]">
-              <Gamepad2 size={18} className="text-[#38bdf8]" />
-              <span>ARCADE</span>
-            </h1>
-            <button
-              type="button"
-              onClick={() => void loadArcadeCatalog(true)}
-              disabled={catalogStatus === 'loading'}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-[#10182a]/80 px-3 font-mono-tech text-[11px] font-semibold text-[#e2e8f0] backdrop-blur-sm hover:bg-[#16223a] disabled:opacity-50 cursor-pointer"
+          {/* Search Bar + SEARCH Button + Mobile/Phone-Landscape Genre Hamburger Toggle */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setSearchQuery(searchInput);
+            }}
+            className={`relative z-10 flex items-center gap-2 ${isPhoneLandscape ? '' : 'sm:pt-1'}`}
+          >
+            <div
+              className={`flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-white/14 bg-[#10182a]/82 px-3 shadow-[0_6px_20px_rgba(0,0,0,0.28)] backdrop-blur-sm focus-within:border-[#38bdf8]/60 sm:max-w-[340px] ${
+                isPhoneLandscape ? 'h-[34px] py-0' : 'py-2'
+              }`}
             >
-              <RefreshCw
-                size={12}
-                className={catalogStatus === 'loading' ? 'animate-spin' : ''}
-              />
-              <span>Refresh</span>
-            </button>
-          </div>
-
-          {/* Search + Mobile Genre Hamburger Toggle */}
-          <div className="relative z-10 flex items-center gap-2">
-            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-white/14 bg-[#10182a]/82 px-3 py-2 shadow-[0_6px_20px_rgba(0,0,0,0.28)] backdrop-blur-sm focus-within:border-[#38bdf8]/60">
               <Search size={14} className="shrink-0 text-[#7dd3fc]/80" />
               <input
                 type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                value={searchInput}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setSearchInput(next);
+                  if (next === '') setSearchQuery('');
+                }}
                 placeholder="Search games, genres, or authors..."
                 className="w-full min-w-0 bg-transparent font-mono-tech text-[12px] text-[#f2f4f8] placeholder:text-[#7c8da5] outline-none"
               />
             </div>
+
+            <button
+              type="submit"
+              className={`inline-flex shrink-0 items-center justify-center rounded-lg border border-[#38bdf8]/50 bg-[#2563eb] px-3.5 font-pixel text-[8px] font-bold tracking-wider text-white shadow-[0_6px_20px_rgba(0,0,0,0.28)] hover:bg-[#1d4ed8] active:translate-y-[1px] cursor-pointer ${
+                isPhoneLandscape ? 'h-[34px]' : 'h-[38px]'
+              }`}
+            >
+              SEARCH
+            </button>
 
             <button
               type="button"
@@ -542,22 +602,76 @@ export function MobileArcadeView({
               aria-expanded={mobileGenreMenuOpen}
               aria-controls="mobile-genre-menu"
               aria-label={mobileGenreMenuOpen ? 'Close genre filter menu' : 'Open genre filter menu'}
-              className={`relative inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-lg border shadow-[0_6px_20px_rgba(0,0,0,0.28)] backdrop-blur-sm transition-colors cursor-pointer sm:hidden ${
+              className={`relative inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border shadow-[0_6px_20px_rgba(0,0,0,0.28)] backdrop-blur-sm transition-colors cursor-pointer ${
+                isPhoneLandscape ? 'h-[34px] px-2.5' : 'h-[38px] w-[38px] sm:hidden'
+              } ${
                 mobileGenreMenuOpen || genreFilter !== 'all'
                   ? 'border-[#38bdf8] bg-[#2563eb] text-white'
                   : 'border-white/14 bg-[#10182a]/82 text-[#e2e8f0] hover:bg-[#16223a]'
               }`}
             >
-              {mobileGenreMenuOpen ? <X size={16} /> : <Menu size={16} />}
-              {genreFilter !== 'all' && !mobileGenreMenuOpen && (
+              {mobileGenreMenuOpen ? <X size={15} /> : <Menu size={15} />}
+              {isPhoneLandscape && (
+                <span className="font-mono-tech text-[10.5px] font-semibold">
+                  {genreFilter === 'all' ? 'Genres' : getGameGenreLabel(genreFilter)}
+                </span>
+              )}
+              {genreFilter !== 'all' && !mobileGenreMenuOpen && !isPhoneLandscape && (
                 <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full border border-[#0a0f1c] bg-[#7dd3fc]" />
               )}
             </button>
-          </div>
+          </form>
         </div>
 
+        {/* Dismissible iOS-only Fullscreen / Add to Home Screen Tip */}
+        {showIosPwaHint && (
+          <div
+            className={`flex items-center gap-2.5 rounded-xl border border-[#38bdf8]/35 bg-[#0e192d]/90 shadow-[0_8px_24px_rgba(0,0,0,0.38)] backdrop-blur-md ${
+              isPhoneLandscape ? 'px-2.5 py-1.5' : 'items-start px-3.5 py-2.5'
+            }`}
+          >
+            <span
+              className={`flex shrink-0 items-center justify-center rounded-lg border border-[#38bdf8]/30 bg-[#162a4a] text-[#7dd3fc] ${
+                isPhoneLandscape ? 'h-6 w-6' : 'mt-0.5 h-7 w-7'
+              }`}
+            >
+              <Share size={isPhoneLandscape ? 12 : 14} />
+            </span>
+            <div className="min-w-0 flex-1 text-[11px] leading-snug text-[#cbd5e1]">
+              {isPhoneLandscape ? (
+                <p className="truncate font-mono-tech text-[10.5px] text-[#cbd5e1]">
+                  <span className="font-pixel text-[7.5px] font-bold tracking-[0.1em] text-[#e0f2fe]">
+                    FULLSCREEN:
+                  </span>{' '}
+                  Tap <span className="font-semibold text-[#f1f5f9]">Share</span> →{' '}
+                  <span className="font-semibold text-[#f1f5f9]">Add to Home Screen</span>
+                </p>
+              ) : (
+                <>
+                  <p className="font-pixel text-[8px] font-bold tracking-[0.12em] text-[#e0f2fe]">
+                    PLAY IN FULLSCREEN
+                  </p>
+                  <p className="mt-0.5 font-mono-tech text-[10.5px] text-[#94a3b8]">
+                    On iOS, tap <span className="font-semibold text-[#f1f5f9]">Share</span> and{' '}
+                    <span className="font-semibold text-[#f1f5f9]">Add to Home Screen</span> to launch
+                    PULSAR Arcade without browser bars.
+                  </p>
+                </>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={dismissIosPwaHint}
+              aria-label="Dismiss fullscreen tip"
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-white/10 text-[#94a3b8] hover:bg-white/10 hover:text-white cursor-pointer"
+            >
+              <X size={13} />
+            </button>
+          </div>
+        )}
+
         {/* Mobile Active Filter Indicator (shown only when a genre filter is selected & menu is closed) */}
-        {!mobileGenreMenuOpen && genreFilter !== 'all' && (
+        {!mobileGenreMenuOpen && genreFilter !== 'all' && !isPhoneLandscape && (
           <div className="flex items-center justify-between gap-2 sm:hidden">
             <span className="inline-flex items-center gap-1.5 rounded-md border border-[#38bdf8]/45 bg-[#122644]/90 px-2.5 py-1 font-mono-tech text-[11px] font-semibold text-[#bae6fd]">
               <span>Genre: {getGameGenreLabel(genreFilter)}</span>
@@ -573,12 +687,14 @@ export function MobileArcadeView({
           </div>
         )}
 
-        {/* Mobile Collapsible Genre Hamburger Menu */}
+        {/* Mobile / Phone-Landscape Collapsible Genre Hamburger Menu */}
         {mobileGenreMenuOpen && (
           <nav
             id="mobile-genre-menu"
             aria-label="Game genre filter"
-            className="rounded-xl border border-white/14 bg-[#0e1628]/95 p-3 shadow-[0_14px_30px_rgba(0,0,0,0.45)] backdrop-blur-md sm:hidden"
+            className={`rounded-xl border border-white/14 bg-[#0e1628]/95 p-3 shadow-[0_14px_30px_rgba(0,0,0,0.45)] backdrop-blur-md ${
+              isPhoneLandscape ? '' : 'sm:hidden'
+            }`}
           >
             <div className="mb-2 flex items-center justify-between">
               <span className="font-pixel text-[8.5px] font-bold tracking-[0.14em] text-[#94a3b8]">
@@ -593,7 +709,7 @@ export function MobileArcadeView({
                 <X size={12} />
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className={`grid gap-1.5 ${isPhoneLandscape ? 'grid-cols-4' : 'grid-cols-2'}`}>
               <button
                 type="button"
                 onClick={() => {
@@ -653,6 +769,7 @@ export function MobileArcadeView({
         )}
 
         {/* Desktop / Tablet Wrapped Game Genre Filter Menu */}
+        {!isPhoneLandscape && (
         <nav
           aria-label="Game genre filter"
           className="hidden sm:flex sm:flex-wrap sm:items-center sm:gap-1.5"
@@ -706,6 +823,7 @@ export function MobileArcadeView({
             );
           })}
         </nav>
+        )}
 
         {loadError && (
           <div className="rounded-lg border border-rose-500/40 bg-rose-500/12 px-3 py-2 font-mono-tech text-[11.5px] text-rose-200">
@@ -722,7 +840,13 @@ export function MobileArcadeView({
 
         {/* Games Grid */}
         {filteredGames.length > 0 ? (
-          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <section
+            className={
+              isPhoneLandscape
+                ? 'grid grid-cols-3 gap-2.5'
+                : 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3'
+            }
+          >
             {filteredGames.map((game) => {
               const isBusy = loadingId === game.id;
               const isBuiltIn = game.id === BUILTIN_PIXEL_RUNNER_ID;
@@ -741,12 +865,12 @@ export function MobileArcadeView({
                   key={game.id}
                   className="flex flex-col justify-between overflow-hidden rounded-xl border border-white/14 bg-[#0e1628]/90 shadow-[0_12px_30px_rgba(0,0,0,0.38)] backdrop-blur-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-[#38bdf8]/60 hover:shadow-[0_14px_34px_rgba(37,99,235,0.22)]"
                 >
-                  {/* 16:9 Cover Screenshot Banner */}
+                  {/* 4:3 Cover Screenshot Banner */}
                   <button
                     type="button"
                     disabled={isBusy}
                     onClick={() => void handlePlayGame(game, true)}
-                    className="group relative aspect-[16/9] w-full overflow-hidden border-b border-white/10 bg-[#090d16] cursor-pointer text-left"
+                    className="group relative aspect-[4/3] w-full overflow-hidden border-b border-white/10 bg-[#090d16] cursor-pointer text-left"
                     aria-label={`Play ${game.title}`}
                   >
                     {game.coverDataUrl ? (
@@ -778,10 +902,14 @@ export function MobileArcadeView({
                     )}
                   </button>
 
-                  <div className="flex flex-1 flex-col justify-between gap-2.5 p-3">
-                    <div className="space-y-1.5">
+                  <div
+                    className={`flex flex-1 flex-col justify-between ${
+                      isPhoneLandscape ? 'gap-1.5 p-2' : 'gap-2.5 p-3'
+                    }`}
+                  >
+                    <div className={isPhoneLandscape ? 'space-y-1' : 'space-y-1.5'}>
                       <div className="flex items-start gap-2">
-                        {game.coverDataUrl && (
+                        {game.coverDataUrl && !isPhoneLandscape && (
                           <div className="shrink-0 pt-0.5">
                             <CraftCartridgeIcon
                               iconKey={game.iconKey}
@@ -797,12 +925,20 @@ export function MobileArcadeView({
                           </div>
                         )}
                         <div className="min-w-0 flex-1 space-y-0.5">
-                          <h2 className="truncate font-pixel text-[10px] font-bold text-[#f8fafc]">
+                          <h2
+                            className={`truncate font-pixel font-bold text-[#f8fafc] ${
+                              isPhoneLandscape ? 'text-[8.5px]' : 'text-[10px]'
+                            }`}
+                          >
                             {game.title}
                           </h2>
-                          <p className="font-mono-tech text-[10px] font-medium text-[#7dd3fc]">
+                          <p
+                            className={`truncate font-mono-tech font-medium text-[#7dd3fc] ${
+                              isPhoneLandscape ? 'text-[9px]' : 'text-[10px]'
+                            }`}
+                          >
                             by {game.authorName}
-                            {game.version ? ` · v${game.version}` : ''}
+                            {!isPhoneLandscape && game.version ? ` · v${game.version}` : ''}
                           </p>
                           <div className="flex items-center gap-1.5 pt-0.5">
                             <div
@@ -825,7 +961,7 @@ export function MobileArcadeView({
                                     className="cursor-pointer transition-transform hover:scale-115"
                                   >
                                     <Star
-                                      size={11}
+                                      size={isPhoneLandscape ? 10 : 11}
                                       className={
                                         filled
                                           ? 'fill-amber-400 text-amber-400'
@@ -843,7 +979,7 @@ export function MobileArcadeView({
                         </div>
                       </div>
 
-                      {gameGenres.length > 0 && (
+                      {!isPhoneLandscape && gameGenres.length > 0 && (
                         <div className="flex flex-wrap gap-1 pt-0.5">
                           {gameGenres.map((gid) => (
                             <span
@@ -856,18 +992,26 @@ export function MobileArcadeView({
                         </div>
                       )}
 
-                      <p className="line-clamp-2 font-mono-tech text-[10.5px] leading-snug text-[#94a3b8]">
-                        {game.description}
-                      </p>
+                      {!isPhoneLandscape && (
+                        <p className="line-clamp-2 font-mono-tech text-[10.5px] leading-snug text-[#94a3b8]">
+                          {game.description}
+                        </p>
+                      )}
                     </div>
 
                     <button
                       type="button"
                       disabled={isBusy}
                       onClick={() => void handlePlayGame(game, true)}
-                      className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#2563eb] font-pixel text-[9px] font-bold tracking-wider text-white shadow-[0_3px_14px_rgba(37,99,235,0.34)] transition-colors hover:bg-[#1d4ed8] disabled:opacity-60 cursor-pointer"
+                      className={`inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#2563eb] font-pixel font-bold tracking-wider text-white shadow-[0_3px_14px_rgba(37,99,235,0.34)] transition-colors hover:bg-[#1d4ed8] disabled:opacity-60 cursor-pointer ${
+                        isPhoneLandscape ? 'h-7 text-[7.5px]' : 'h-9 gap-2 text-[9px]'
+                      }`}
                     >
-                      {isBusy ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}
+                      {isBusy ? (
+                        <Loader2 size={isPhoneLandscape ? 11 : 13} className="animate-spin" />
+                      ) : (
+                        <Play size={isPhoneLandscape ? 11 : 13} />
+                      )}
                       <span>{isBusy ? 'LOADING...' : 'PLAY NOW'}</span>
                     </button>
                   </div>
@@ -889,6 +1033,7 @@ export function MobileArcadeView({
               type="button"
               onClick={() => {
                 setGenreFilter('all');
+                setSearchInput('');
                 setSearchQuery('');
               }}
               className="mt-3 inline-flex h-8 items-center rounded-md border border-white/20 bg-white/8 px-3 font-mono-tech text-[11px] font-semibold text-[#e2e8f0] hover:bg-white/15 cursor-pointer"

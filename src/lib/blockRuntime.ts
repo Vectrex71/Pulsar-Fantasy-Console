@@ -281,6 +281,13 @@ export interface StageRuntimeApi {
   drawRect: (x: number, y: number, w: number, h: number, colorIdx: number) => void;
   drawRectOutline: (x: number, y: number, w: number, h: number, colorIdx: number) => void;
   drawCircle: (x: number, y: number, r: number, colorIdx: number) => void;
+  drawCircleOutline: (
+    x: number,
+    y: number,
+    r: number,
+    colorIdx: number,
+    lineWidth?: number
+  ) => void;
   drawLine: (x1: number, y1: number, x2: number, y2: number, colorIdx: number, lineWidth: number) => void;
   drawLightning: (
     x1: number,
@@ -292,7 +299,34 @@ export interface StageRuntimeApi {
     jitterPx: number,
     durationSec: number
   ) => void;
-  drawPixel: (x: number, y: number, colorIdx: number) => void;
+  drawPixel: (x: number, y: number, colorIdx: number, size?: number) => void;
+  drawDotSphere: (
+    x: number,
+    y: number,
+    r: number,
+    colorIdx: number,
+    accentColorIdx?: number,
+    label?: string,
+    speed?: number
+  ) => void;
+  drawPseudo3dRoad: (
+    horizonY: number,
+    scroll: number,
+    curve: number,
+    offset: number,
+    roadColorIdx?: number,
+    grassColorIdx?: number,
+    curbColorIdx?: number
+  ) => void;
+  drawMiniRaycast: (
+    x: number,
+    y: number,
+    angleDeg: number,
+    fovDeg?: number,
+    wallColorIdx?: number,
+    floorColorIdx?: number,
+    ceilColorIdx?: number
+  ) => void;
   drawBar: (
     x: number,
     y: number,

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
-import { MAX_CANVAS_H, MAX_CANVAS_W, MIN_CANVAS_DIM } from './paintEngine';
+import { MAX_CANVAS_H, MAX_CANVAS_W, MAX_SPRITE_DIM, MIN_CANVAS_DIM } from './paintEngine';
 import { isValidSpriteSize } from '../../../types/craft';
 
 export type PaintAssetRole = 'sprite' | 'tile' | 'backdrop';
@@ -33,15 +33,22 @@ interface PaintNewCanvasModalProps {
   onResize?: (opts: ResizeCanvasOptions) => void;
 }
 
-const QUICK_SIZES: { label: string; tag: string; w: number; h: number }[] = [
+const SPRITE_PRESETS: { label: string; tag: string; w: number; h: number }[] = [
   { label: '4×4', tag: 'Micro', w: 4, h: 4 },
-  { label: '8×8', tag: 'Mini Spr', w: 8, h: 8 },
-  { label: '16×16', tag: 'Tile / Spr', w: 16, h: 16 },
-  { label: '32×32', tag: 'Big Spr', w: 32, h: 32 },
-  { label: '64×64', tag: 'Boss Spr', w: 64, h: 64 },
-  { label: '128×128', tag: 'Mega Spr', w: 128, h: 128 },
-  { label: '320×180', tag: 'Default 16:9', w: 320, h: 180 },
-  { label: '480×270', tag: 'Hi-Res 16:9', w: 480, h: 270 },
+  { label: '8×8', tag: 'Mini', w: 8, h: 8 },
+  { label: '16×16', tag: 'Classic', w: 16, h: 16 },
+  { label: '24×24', tag: 'Medium', w: 24, h: 24 },
+  { label: '32×32', tag: 'Big', w: 32, h: 32 },
+  { label: '48×48', tag: 'Hero', w: 48, h: 48 },
+  { label: '64×64', tag: 'Boss', w: 64, h: 64 },
+  { label: '128×128', tag: 'Max Spr', w: 128, h: 128 },
+];
+
+const BACKDROP_PRESETS: { label: string; tag: string; w: number; h: number }[] = [
+  { label: '256×192', tag: 'Retro 4:3', w: 256, h: 192 },
+  { label: '256×256', tag: 'Square 1:1', w: 256, h: 256 },
+  { label: '320×240', tag: 'Default 4:3', w: 320, h: 240 },
+  { label: '512×384', tag: 'Hi-Res 4:3', w: 512, h: 384 },
 ];
 
 const TILE_SHEET_PRESETS: { label: string; tag: string; w: number; h: number }[] = [
@@ -105,10 +112,47 @@ export function PaintNewCanvasModal({
     }
   }, [open, isResize, currentWidth, currentHeight, currentAssetRole, forcedRole]);
 
-  const clampW = (val: number) =>
-    Math.max(MIN_CANVAS_DIM, Math.min(MAX_CANVAS_W, Math.round(val || 16)));
-  const clampH = (val: number) =>
-    Math.max(MIN_CANVAS_DIM, Math.min(MAX_CANVAS_H, Math.round(val || 16)));
+  const minW = assetRole === 'tile' ? 16 : MIN_CANVAS_DIM;
+  const minH = assetRole === 'tile' ? 16 : MIN_CANVAS_DIM;
+  const maxW = assetRole === 'sprite' ? MAX_SPRITE_DIM : MAX_CANVAS_W;
+  const maxH = assetRole === 'sprite' ? MAX_SPRITE_DIM : MAX_CANVAS_H;
+
+  const clampDim = (val: number, min: number, max: number, snap16 = false) => {
+    const raw = Math.round(Number.isFinite(val) ? val : 16);
+    const snapped = snap16 ? Math.round(raw / 16) * 16 : raw;
+    return Math.max(min, Math.min(max, snapped));
+  };
+
+  const clampW = (val: number) => clampDim(val, minW, maxW, assetRole === 'tile');
+  const clampH = (val: number) => clampDim(val, minH, maxH, assetRole === 'tile');
+
+  const handleWidthInputChange = (raw: string) => {
+    if (raw === '') {
+      setWidthInput('');
+      return;
+    }
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return;
+    if (n > maxW) {
+      setWidthInput(String(maxW));
+      return;
+    }
+    setWidthInput(raw);
+  };
+
+  const handleHeightInputChange = (raw: string) => {
+    if (raw === '') {
+      setHeightInput('');
+      return;
+    }
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return;
+    if (n > maxH) {
+      setHeightInput(String(maxH));
+      return;
+    }
+    setHeightInput(raw);
+  };
 
   const parsedW = clampW(Number(widthInput));
   const parsedH = clampH(Number(heightInput));
@@ -124,14 +168,14 @@ export function PaintNewCanvasModal({
         setHeightInput('64');
       }
     } else if (nextRole === 'sprite') {
-      if (parsedW > 128 || parsedH > 128) {
-        setWidthInput('16');
-        setHeightInput('16');
+      if (parsedW > MAX_SPRITE_DIM || parsedH > MAX_SPRITE_DIM) {
+        setWidthInput(String(Math.min(MAX_SPRITE_DIM, parsedW > MAX_SPRITE_DIM ? 16 : parsedW)));
+        setHeightInput(String(Math.min(MAX_SPRITE_DIM, parsedH > MAX_SPRITE_DIM ? 16 : parsedH)));
       }
     } else if (nextRole === 'backdrop') {
-      if (parsedW <= 128 && parsedH <= 128) {
-        setWidthInput('640');
-        setHeightInput('360');
+      if (parsedW <= MAX_SPRITE_DIM && parsedH <= MAX_SPRITE_DIM) {
+        setWidthInput('320');
+        setHeightInput('240');
       }
     }
   };
@@ -191,8 +235,10 @@ export function PaintNewCanvasModal({
                     ? 'Resize Tile Sheet (Keep Artwork)'
                     : 'Resize Canvas (Keep Artwork)'
                   : assetRole === 'tile'
-                    ? 'New Tile Sheet (16×16 Grid)'
-                    : 'New Canvas (2×2 – 640×360)'}
+                    ? `New Tile Sheet (16×16 – ${MAX_CANVAS_W}×${MAX_CANVAS_H})`
+                    : assetRole === 'sprite'
+                      ? `New Sprite (2×2 – ${MAX_SPRITE_DIM}×${MAX_SPRITE_DIM})`
+                      : `New Backdrop (2×2 – ${MAX_CANVAS_W}×${MAX_CANVAS_H})`}
               </span>
               <button
                 type="button"
@@ -264,13 +310,13 @@ export function PaintNewCanvasModal({
                     })}
                   </div>
                 </div>
-              ) : (
+              ) : assetRole === 'sprite' ? (
                 <div className="space-y-1">
                   <span className="block font-mono-tech text-[10px] font-bold text-[var(--craft-text-muted)]">
-                    Quick Presets
+                    Sprite Presets (Custom 2–{MAX_SPRITE_DIM} px allowed)
                   </span>
                   <div className="grid grid-cols-4 gap-1.5">
-                    {QUICK_SIZES.map((preset) => {
+                    {SPRITE_PRESETS.map((preset) => {
                       const isSelected = parsedW === preset.w && parsedH === preset.h;
                       return (
                         <button
@@ -279,11 +325,37 @@ export function PaintNewCanvasModal({
                           onClick={() => {
                             setWidthInput(String(preset.w));
                             setHeightInput(String(preset.h));
-                            if (preset.w >= 320) {
-                              setAssetRole('backdrop');
-                            } else if (assetRole === 'backdrop') {
-                              setAssetRole('sprite');
-                            }
+                          }}
+                          className={`${
+                            isSelected ? 'neu-btn-active' : 'neu-btn'
+                          } flex flex-col items-center px-1 py-1 text-center cursor-pointer`}
+                        >
+                          <span className="font-mono-tech text-[10px] font-bold leading-tight">
+                            {preset.label}
+                          </span>
+                          <span className="text-[8px] opacity-75 leading-tight">
+                            {preset.tag}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  <span className="block font-mono-tech text-[10px] font-bold text-[var(--craft-text-muted)]">
+                    Video Mode Presets (4:3 &amp; 1:1)
+                  </span>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {BACKDROP_PRESETS.map((preset) => {
+                      const isSelected = parsedW === preset.w && parsedH === preset.h;
+                      return (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          onClick={() => {
+                            setWidthInput(String(preset.w));
+                            setHeightInput(String(preset.h));
                           }}
                           className={`${
                             isSelected ? 'neu-btn-active' : 'neu-btn'
@@ -316,34 +388,36 @@ export function PaintNewCanvasModal({
                 </div>
               )}
 
-              {/* Manual Width × Height Entry */}
+              {/* Manual Width × Height Entry (Hard-clamped to role max on input & blur) */}
               <div className="grid grid-cols-2 gap-2.5">
                 <label className="space-y-1">
                   <span className="block font-mono-tech text-[10px] font-bold text-[var(--craft-text-muted)]">
-                    Width ({assetRole === 'tile' ? '16px step' : '2–640 px'})
+                    Width ({assetRole === 'tile' ? `16–${maxW} px · 16px step` : `${minW}–${maxW} px`})
                   </span>
                   <input
                     type="number"
-                    min={assetRole === 'tile' ? 16 : MIN_CANVAS_DIM}
-                    max={MAX_CANVAS_W}
+                    min={minW}
+                    max={maxW}
                     step={assetRole === 'tile' ? 16 : 1}
                     value={widthInput}
-                    onChange={(e) => setWidthInput(e.target.value)}
+                    onChange={(e) => handleWidthInputChange(e.target.value)}
+                    onBlur={() => setWidthInput(String(clampW(Number(widthInput))))}
                     className="neu-inset-sm w-full px-2.5 py-1.5 font-mono-tech text-[12px] font-bold text-[var(--craft-text)] focus:outline-none"
                   />
                 </label>
 
                 <label className="space-y-1">
                   <span className="block font-mono-tech text-[10px] font-bold text-[var(--craft-text-muted)]">
-                    Height ({assetRole === 'tile' ? '16px step' : '2–360 px'})
+                    Height ({assetRole === 'tile' ? `16–${maxH} px · 16px step` : `${minH}–${maxH} px`})
                   </span>
                   <input
                     type="number"
-                    min={assetRole === 'tile' ? 16 : MIN_CANVAS_DIM}
-                    max={MAX_CANVAS_H}
+                    min={minH}
+                    max={maxH}
                     step={assetRole === 'tile' ? 16 : 1}
                     value={heightInput}
-                    onChange={(e) => setHeightInput(e.target.value)}
+                    onChange={(e) => handleHeightInputChange(e.target.value)}
+                    onBlur={() => setHeightInput(String(clampH(Number(heightInput))))}
                     className="neu-inset-sm w-full px-2.5 py-1.5 font-mono-tech text-[12px] font-bold text-[var(--craft-text)] focus:outline-none"
                   />
                 </label>
@@ -421,7 +495,7 @@ export function PaintNewCanvasModal({
                         : `Single Tile (${parsedW}×${parsedH}) — saved as one TILE asset for Stage Tilemaps.`
                       : canStageSync
                         ? `Sprite Asset (${parsedW}×${parsedH}) — Stage Live Sync enabled.`
-                        : `Studio Asset (${parsedW}×${parsedH}) — ideal for multi-layer backdrops up to 640×360.`}
+                        : `Studio Asset (${parsedW}×${parsedH}) — ideal for multi-layer backdrops up to 512×384.`}
               </div>
 
               {/* Action Row */}

@@ -107,7 +107,7 @@ export function registerMediaControlBlocks(): void {
       this.setPreviousStatement(true, null);
       this.setNextStatement(true, null);
       this.setColour('#C83596');
-      this.setTooltip('Set PULSAR 16 audio engine output volume (0–100%).');
+      this.setTooltip('Set PULSAR audio engine output volume (0–100%).');
     },
   };
 

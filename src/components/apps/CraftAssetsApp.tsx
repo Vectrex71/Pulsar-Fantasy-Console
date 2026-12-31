@@ -250,7 +250,7 @@ interface InlineEditorDraft {
 
 function BitmapFontCardPreview({ asset }: { asset: ProjectAsset }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const sample = (asset.fontText || asset.name || 'PULSAR 16').slice(0, 16);
+  const sample = (asset.fontText || asset.name || 'PULSAR').slice(0, 16);
   const gw = asset.fontGlyphW ?? DEFAULT_FONT_W;
   const gh = asset.fontGlyphH ?? DEFAULT_FONT_H;
   const idx = asset.fontColorIndex ?? 9;

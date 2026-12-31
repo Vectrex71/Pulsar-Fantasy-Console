@@ -47,7 +47,7 @@ describe('Explorer Demo double-click launch & player spawn regression', () => {
     const props = mergeProjectConfigIntoProps(getDefaultProjectProperties(), demo.projectConfig);
 
     expect(props.stageWidth).toBe(320);
-    expect(props.stageHeight).toBe(180);
+    expect(props.stageHeight).toBe(240);
     expect(props.startSceneId).toBe('scene_1');
 
     const tm = decodeSceneTilemap(demo.tilemaps?.scene_1, props.stageWidth, props.stageHeight);
@@ -57,7 +57,7 @@ describe('Explorer Demo double-click launch & player spawn regression', () => {
       name: 'player',
       assetId: 'ast-demo-hero',
       x: 48,
-      y: 152,
+      y: 200,
       size: 16,
       tag: 'player',
     });
@@ -118,7 +118,7 @@ describe('Explorer Demo double-click launch & player spawn regression', () => {
     expect(playerActor.opacity).toBe(100);
     expect(playerActor.grounded).toBe(true);
     expect(playerActor.x).toBe(48);
-    expect(playerActor.y).toBe(152);
+    expect(playerActor.y).toBe(200);
   });
 
   it('replays queued run-start after clear-stage when Stage mounts asynchronously', () => {

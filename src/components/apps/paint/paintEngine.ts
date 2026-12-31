@@ -61,10 +61,11 @@ export interface BuiltinBrushDef {
 }
 
 export const MIN_CANVAS_DIM = 2;
-export const MAX_CANVAS_W = 640;
-export const MAX_CANVAS_H = 360;
+export const MAX_SPRITE_DIM = 128;
+export const MAX_CANVAS_W = 512;
+export const MAX_CANVAS_H = 384;
 
-// Precomputed packed 32-bit little-endian ABGR colors for ultra-fast ImageData compositing at 640×360
+// Precomputed packed 32-bit little-endian ABGR colors for ultra-fast ImageData compositing at up to 512×384
 export const EHB_ABGR32: Uint32Array = (() => {
   const lut = new Uint32Array(EHB_PALETTE.length);
   for (let i = 0; i < EHB_PALETTE.length; i++) {
@@ -1019,7 +1020,7 @@ export function rasterizeStyledText(
         }
         const padX = 4;
         const padY = 4;
-        const w = Math.max(8, Math.min(640, estW + padX * 2));
+        const w = Math.max(8, Math.min(MAX_CANVAS_W, estW + padX * 2));
         const h = Math.max(10, Math.min(96, Math.ceil(sz * 1.4) + padY * 2));
         if (textScratchCanvas.width !== w || textScratchCanvas.height !== h) {
           textScratchCanvas.width = w;

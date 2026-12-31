@@ -101,7 +101,7 @@ export default function FontForgeTool({
   onNotify,
 }: FontForgeToolProps) {
   const [fontName, setFontName] = useState('PULSAR PIXEL 8X8');
-  const [previewText, setPreviewText] = useState('PULSAR 16\nSCORE 01250');
+  const [previewText, setPreviewText] = useState('PULSAR\nSCORE 01250');
   const [fontColor, setFontColor] = useState(5);
   const [useShadow, setUseShadow] = useState(true);
   const [previewScale, setPreviewScale] = useState<1 | 2 | 3>(2);
@@ -130,7 +130,7 @@ export default function FontForgeTool({
       }
     }
     setFontName(asset.name || 'BITMAP FONT');
-    setPreviewText(asset.fontText || asset.name || 'PULSAR 16');
+    setPreviewText(asset.fontText || asset.name || 'PULSAR');
     setFontColor(asset.fontColorIndex ?? 5);
     setUseShadow(asset.fontShadow ?? true);
     setGlyphW(nextW);
@@ -195,7 +195,7 @@ export default function FontForgeTool({
   useEffect(() => {
     const canvas = previewCanvasRef.current;
     if (!canvas) return;
-    const sample = previewText || 'PULSAR 16';
+    const sample = previewText || 'PULSAR';
     const metrics = measureBitmapText(sample, {
       glyphW,
       glyphH,
@@ -233,7 +233,7 @@ export default function FontForgeTool({
     id: editingAssetId,
     kind: 'font',
     name: fontName.trim() || 'Bitmap Font',
-    fontText: previewText.split('\n')[0]?.trim().slice(0, 48) || fontName.trim() || 'PULSAR 16',
+    fontText: previewText.split('\n')[0]?.trim().slice(0, 48) || fontName.trim() || 'PULSAR',
     fontColorIndex: fontColor,
     fontGlyphW: glyphW,
     fontGlyphH: glyphH,

@@ -1450,6 +1450,23 @@ export function registerCoreBlocks(): void {
     },
   };
 
+  Blockly.Blocks['craft_draw_circle_outline'] = {
+    init() {
+      this.appendValueInput('X').setCheck('Number').appendField('draw ring x');
+      this.appendValueInput('Y').setCheck('Number').appendField('y');
+      this.appendValueInput('R').setCheck('Number').appendField('radius');
+      this.appendValueInput('W').setCheck('Number').appendField('width');
+      this.appendDummyInput()
+        .appendField('color')
+        .appendField(new Blockly.FieldDropdown(COLOR_OPTIONS), 'COLOR');
+      this.setInputsInline(true);
+      this.setPreviousStatement(true, null);
+      this.setNextStatement(true, null);
+      this.setColour('#7C3AED');
+      this.setTooltip('Draw an outlined circle ring (sonar, shockwave, shield) on Stage.');
+    },
+  };
+
   Blockly.Blocks['craft_draw_line'] = {
     init() {
       this.appendValueInput('X1').setCheck('Number').appendField('draw line x1');
@@ -1500,7 +1517,69 @@ export function registerCoreBlocks(): void {
       this.setPreviousStatement(true, null);
       this.setNextStatement(true, null);
       this.setColour('#7C3AED');
-      this.setTooltip('Plot a crisp pixel dot on Stage.');
+      this.setTooltip('Plot a crisp 1x1 pixel dot on Stage.');
+    },
+  };
+
+  Blockly.Blocks['craft_draw_dot_sphere'] = {
+    init() {
+      this.appendValueInput('X').setCheck('Number').appendField('3D dot sphere x');
+      this.appendValueInput('Y').setCheck('Number').appendField('y');
+      this.appendValueInput('R').setCheck('Number').appendField('radius');
+      this.appendValueInput('LABEL').setCheck('String').appendField('text');
+      this.appendValueInput('SPEED').setCheck('Number').appendField('speed');
+      this.appendDummyInput()
+        .appendField('dots')
+        .appendField(new Blockly.FieldDropdown(COLOR_OPTIONS), 'COLOR')
+        .appendField('text')
+        .appendField(new Blockly.FieldDropdown(COLOR_OPTIONS), 'ACCENT');
+      this.setInputsInline(true);
+      this.setPreviousStatement(true, null);
+      this.setNextStatement(true, null);
+      this.setColour('#7C3AED');
+      this.setTooltip('Render a fast rotating 3D dot-sphere with depth fading, orbiting sonar rings, and equator dot text.');
+    },
+  };
+
+  Blockly.Blocks['craft_draw_pseudo3d_road'] = {
+    init() {
+      this.appendValueInput('Y').setCheck('Number').appendField('pseudo-3D road horizon y');
+      this.appendValueInput('SCROLL').setCheck('Number').appendField('scroll');
+      this.appendValueInput('CURVE').setCheck('Number').appendField('curve');
+      this.appendValueInput('OFFSET').setCheck('Number').appendField('offset');
+      this.appendDummyInput()
+        .appendField('road')
+        .appendField(new Blockly.FieldDropdown(COLOR_OPTIONS), 'ROAD')
+        .appendField('grass')
+        .appendField(new Blockly.FieldDropdown(COLOR_OPTIONS), 'GRASS')
+        .appendField('curb')
+        .appendField(new Blockly.FieldDropdown(COLOR_OPTIONS), 'CURB');
+      this.setInputsInline(true);
+      this.setPreviousStatement(true, null);
+      this.setNextStatement(true, null);
+      this.setColour('#7C3AED');
+      this.setTooltip('Draw an OutRun / Lotus-style pseudo-3D racing road with perspective curves, rumble curbs, and lane stripes.');
+    },
+  };
+
+  Blockly.Blocks['craft_draw_mini_raycast'] = {
+    init() {
+      this.appendValueInput('X').setCheck('Number').appendField('mini 3D raycast x');
+      this.appendValueInput('Y').setCheck('Number').appendField('y');
+      this.appendValueInput('ANGLE').setCheck('Number').appendField('angle°');
+      this.appendValueInput('FOV').setCheck('Number').appendField('fov°');
+      this.appendDummyInput()
+        .appendField('wall')
+        .appendField(new Blockly.FieldDropdown(COLOR_OPTIONS), 'WALL')
+        .appendField('floor')
+        .appendField(new Blockly.FieldDropdown(COLOR_OPTIONS), 'FLOOR')
+        .appendField('ceil')
+        .appendField(new Blockly.FieldDropdown(COLOR_OPTIONS), 'CEIL');
+      this.setInputsInline(true);
+      this.setPreviousStatement(true, null);
+      this.setNextStatement(true, null);
+      this.setColour('#7C3AED');
+      this.setTooltip('Render a fast Wolfenstein-style 3D corridor view from the scene tilemap (uses a built-in test room if empty).');
     },
   };
 

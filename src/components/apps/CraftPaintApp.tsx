@@ -65,6 +65,7 @@ import {
   EHB_ABGR32,
   MAX_CANVAS_H,
   MAX_CANVAS_W,
+  MAX_SPRITE_DIM,
   MIN_CANVAS_DIM,
   applyPixelMode,
   blitBufferToImageData,
@@ -133,6 +134,7 @@ interface CraftPaintAppProps {
   ) => LibraryAsset | null;
   onSendTileToStage?: (assetId: string) => void;
   onNotify?: (msg: string) => void;
+  isWindowActive?: boolean;
 }
 
 interface CurveDraft {
@@ -168,6 +170,7 @@ export function CraftPaintApp({
   onSaveToExplorerLibrary,
   onSendTileToStage,
   onNotify,
+  isWindowActive = true,
 }: CraftPaintAppProps) {
   const initialMode: 'sprite' | 'backdrop' | 'studio' =
     targetRequest?.target === 'tile' || targetRequest?.target === 'cover'
@@ -350,21 +353,21 @@ export function CraftPaintApp({
             id: bgId,
             name: 'Background',
             visible: true,
-            pixels: createPixelBuffer(640, 360, -1),
+            pixels: createPixelBuffer(320, 240, -1),
           },
           {
             id: fgId,
             name: 'Layer 1',
             visible: true,
-            pixels: createPixelBuffer(640, 360, -1),
+            pixels: createPixelBuffer(320, 240, -1),
           },
         ];
         setStageTarget('backdrop');
         setEditingAssetKind('backdrop');
         setEditingAssetId(undefined);
         setEditingAssetName(null);
-        setCanvasW(640);
-        setCanvasH(360);
+        setCanvasW(320);
+        setCanvasH(240);
         setLayers(fresh);
         setAnimFrames([fresh]);
         setAnimStates([{ id: 'idle', name: 'Idle', startFrame: 0, endFrame: 0, fps: 8, loop: true }]);
@@ -1507,12 +1510,18 @@ export function CraftPaintApp({
     (asset: ProjectAsset, preserveId = true) => {
       if (asset.kind !== 'sprite' && asset.kind !== 'tile' && asset.kind !== 'backdrop') return;
       const w = Math.max(
-        2,
-        Math.min(640, Math.round(asset.width ?? (asset.kind === 'backdrop' ? 640 : 16)))
+        MIN_CANVAS_DIM,
+        Math.min(
+          asset.kind === 'sprite' ? MAX_SPRITE_DIM : MAX_CANVAS_W,
+          Math.round(asset.width ?? (asset.kind === 'backdrop' ? 320 : 16))
+        )
       );
       const h = Math.max(
-        2,
-        Math.min(640, Math.round(asset.height ?? (asset.kind === 'backdrop' ? 360 : 16)))
+        MIN_CANVAS_DIM,
+        Math.min(
+          asset.kind === 'sprite' ? MAX_SPRITE_DIM : MAX_CANVAS_H,
+          Math.round(asset.height ?? (asset.kind === 'backdrop' ? 240 : 16))
+        )
       );
       const loadedFrames: PaintLayer[][] =
         (asset.kind === 'sprite' || asset.kind === 'tile') &&
@@ -1571,7 +1580,10 @@ export function CraftPaintApp({
   const importExternalImageFile = useCallback(
     async (file: File) => {
       try {
-        const quantized = await quantizeImageToEhb64(file, { maxW: 640, maxH: 360 });
+        const quantized = await quantizeImageToEhb64(file, {
+          maxW: MAX_CANVAS_W,
+          maxH: MAX_CANVAS_H,
+        });
         const baseName =
           file.name
             .replace(/\.[^.]+$/, '')
@@ -2883,10 +2895,10 @@ export function CraftPaintApp({
       isValidSpriteSize(opts.width)
         ? 'sprite'
         : opts.assetRole === 'backdrop' &&
-            opts.width >= 320 &&
-            opts.height >= 240 &&
-            opts.width <= 640 &&
-            opts.height <= 640
+            opts.width >= 256 &&
+            opts.height >= 192 &&
+            opts.width <= MAX_CANVAS_W &&
+            opts.height <= MAX_CANVAS_H
           ? 'backdrop'
           : 'studio';
 
@@ -2911,12 +2923,14 @@ export function CraftPaintApp({
     targetH: number,
     assetRole?: PaintAssetRole
   ) => {
-    const nextW = Math.max(MIN_CANVAS_DIM, Math.min(MAX_CANVAS_W, Math.round(targetW)));
-    const nextH = Math.max(MIN_CANVAS_DIM, Math.min(MAX_CANVAS_H, Math.round(targetH)));
+    const maxAllowedW = assetRole === 'sprite' ? MAX_SPRITE_DIM : MAX_CANVAS_W;
+    const maxAllowedH = assetRole === 'sprite' ? MAX_SPRITE_DIM : MAX_CANVAS_H;
+    const nextW = Math.max(MIN_CANVAS_DIM, Math.min(maxAllowedW, Math.round(targetW)));
+    const nextH = Math.max(MIN_CANVAS_DIM, Math.min(maxAllowedH, Math.round(targetH)));
     const nextRole: PaintAssetRole =
       assetRole ??
       editingAssetKind ??
-      (nextW <= 128 && nextH <= 128 ? 'sprite' : 'backdrop');
+      (nextW <= MAX_SPRITE_DIM && nextH <= MAX_SPRITE_DIM ? 'sprite' : 'backdrop');
 
     if (nextW === canvasW && nextH === canvasH && nextRole === editingAssetKind) {
       setShowResizeModal(false);
@@ -2943,10 +2957,10 @@ export function CraftPaintApp({
       stageTarget === 'sprite'
         ? 'sprite'
         : nextRole === 'backdrop' &&
-            nextW >= 320 &&
-            nextH >= 240 &&
-            nextW <= 640 &&
-            nextH <= 640 &&
+            nextW >= 256 &&
+            nextH >= 192 &&
+            nextW <= MAX_CANVAS_W &&
+            nextH <= MAX_CANVAS_H &&
             stageTarget === 'backdrop'
           ? 'backdrop'
           : 'studio';
@@ -2986,8 +3000,12 @@ export function CraftPaintApp({
     handleResizeCanvas(canvasW, canvasH + 16, 'tile');
   };
 
-  // Keyboard shortcuts, Space pan, and Bitmap Text typing
+  // Keyboard shortcuts, Space pan, and Bitmap Text typing (only when Paint window is focused)
   useEffect(() => {
+    if (!isWindowActive) {
+      setIsSpaceHeld(false);
+      return;
+    }
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -3208,6 +3226,7 @@ export function CraftPaintApp({
     activeScale,
     updatePan,
     scheduleRender,
+    isWindowActive,
   ]);
 
   // Project Assets & Export Actions
@@ -4190,7 +4209,7 @@ export function CraftPaintApp({
         }}
       />
 
-      {/* Bouncy In-Window New Canvas Dialog (2×2 to 640×360) */}
+      {/* Bouncy In-Window New Canvas Dialog (2×2 to 512×384) */}
       <PaintNewCanvasModal
         open={showNewModal}
         currentWidth={canvasW}

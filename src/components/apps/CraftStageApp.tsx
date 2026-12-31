@@ -97,8 +97,12 @@ import {
   isPadButtonPressed,
   playSynthDrum,
   readGamepadSnapshot,
+  MAX_STAGE_DRAWINGS,
   readPadAxis,
+  renderDotSphere,
   renderLayersToCanvas,
+  renderMiniRaycast,
+  renderPseudo3dRoad,
   renderSpriteAssetFrames,
   resolveActorPlatformCollisions,
   resolveActorTileCollision,
@@ -2388,23 +2392,40 @@ export function CraftStageApp({
       syncEmptyState();
     },
     drawRect: (x, y, w, h, colorIdx) => {
-      if (drawingsRef.current.length > 320) drawingsRef.current.shift();
-      drawingsRef.current.push({ kind: 'rect', x, y, w, h, colorIdx });
-      syncEmptyState();
+      const arr = drawingsRef.current;
+      if (arr.length >= MAX_STAGE_DRAWINGS + 200) arr.splice(0, 200);
+      arr.push({ kind: 'rect', x, y, w, h, colorIdx });
+      if (arr.length === 1) syncEmptyState();
     },
     drawRectOutline: (x, y, w, h, colorIdx) => {
-      if (drawingsRef.current.length > 320) drawingsRef.current.shift();
-      drawingsRef.current.push({ kind: 'rect-outline', x, y, w, h, colorIdx });
-      syncEmptyState();
+      const arr = drawingsRef.current;
+      if (arr.length >= MAX_STAGE_DRAWINGS + 200) arr.splice(0, 200);
+      arr.push({ kind: 'rect-outline', x, y, w, h, colorIdx });
+      if (arr.length === 1) syncEmptyState();
     },
     drawCircle: (x, y, r, colorIdx) => {
-      if (drawingsRef.current.length > 320) drawingsRef.current.shift();
-      drawingsRef.current.push({ kind: 'circle', x, y, r: Math.max(1, r), colorIdx });
-      syncEmptyState();
+      const arr = drawingsRef.current;
+      if (arr.length >= MAX_STAGE_DRAWINGS + 200) arr.splice(0, 200);
+      arr.push({ kind: 'circle', x, y, r: Math.max(1, r), colorIdx });
+      if (arr.length === 1) syncEmptyState();
+    },
+    drawCircleOutline: (x, y, r, colorIdx, lineWidth) => {
+      const arr = drawingsRef.current;
+      if (arr.length >= MAX_STAGE_DRAWINGS + 200) arr.splice(0, 200);
+      arr.push({
+        kind: 'circle-outline',
+        x,
+        y,
+        r: Math.max(1, r),
+        colorIdx,
+        width: Math.max(1, Math.min(12, Math.round(lineWidth || 1))),
+      });
+      if (arr.length === 1) syncEmptyState();
     },
     drawLine: (x1, y1, x2, y2, colorIdx, width) => {
-      if (drawingsRef.current.length > 320) drawingsRef.current.shift();
-      drawingsRef.current.push({
+      const arr = drawingsRef.current;
+      if (arr.length >= MAX_STAGE_DRAWINGS + 200) arr.splice(0, 200);
+      arr.push({
         kind: 'line',
         x1,
         y1,
@@ -2413,7 +2434,7 @@ export function CraftStageApp({
         colorIdx,
         width: Math.max(1, Math.min(16, Math.round(width || 2))),
       });
-      syncEmptyState();
+      if (arr.length === 1) syncEmptyState();
     },
     drawLightning: (x1, y1, x2, y2, colorIdx, width, jitterPx, durationSec) => {
       if (boltsRef.current.length >= MAX_LIGHTNING_BOLTS) boltsRef.current.shift();
@@ -2435,19 +2456,85 @@ export function CraftStageApp({
         seed: boltSeedRef.current,
       });
     },
-    drawPixel: (x, y, colorIdx) => {
-      if (drawingsRef.current.length > 320) drawingsRef.current.shift();
-      drawingsRef.current.push({ kind: 'pixel', x, y, colorIdx });
-      syncEmptyState();
+    drawPixel: (x, y, colorIdx, size) => {
+      const arr = drawingsRef.current;
+      if (arr.length >= MAX_STAGE_DRAWINGS + 200) arr.splice(0, 200);
+      const pxSize =
+        size !== undefined && Number.isFinite(size) ? Math.max(1, Math.min(8, Math.round(size))) : 1;
+      arr.push({ kind: 'pixel', x, y, colorIdx, size: pxSize });
+      if (arr.length === 1) syncEmptyState();
+    },
+    drawDotSphere: (x, y, r, colorIdx, accentColorIdx = 14, label = 'PULSAR', speed = 0.9) => {
+      const arr = drawingsRef.current;
+      if (arr.length >= MAX_STAGE_DRAWINGS + 200) arr.splice(0, 200);
+      arr.push({
+        kind: 'dot-sphere',
+        x,
+        y,
+        r: Math.max(12, Math.min(240, Number.isFinite(r) ? r : 80)),
+        colorIdx: Math.max(0, Math.min(63, Math.round(colorIdx))),
+        accentColorIdx: Math.max(0, Math.min(63, Math.round(accentColorIdx))),
+        label: String(label ?? '').slice(0, 12),
+        speed: Number.isFinite(speed) ? speed : 0.9,
+      });
+      if (arr.length === 1) syncEmptyState();
+    },
+    drawPseudo3dRoad: (
+      horizonY,
+      scroll,
+      curve,
+      offset,
+      roadColorIdx = 0,
+      grassColorIdx = 4,
+      curbColorIdx = 3
+    ) => {
+      const arr = drawingsRef.current;
+      if (arr.length >= MAX_STAGE_DRAWINGS + 200) arr.splice(0, 200);
+      arr.push({
+        kind: 'pseudo3d-road',
+        horizonY: Number.isFinite(horizonY) ? horizonY : 150,
+        scroll: Number.isFinite(scroll) ? scroll : 0,
+        curve: Number.isFinite(curve) ? curve : 0,
+        offset: Number.isFinite(offset) ? offset : 0,
+        colorIdx: Math.max(0, Math.min(63, Math.round(roadColorIdx))),
+        grassColorIdx: Math.max(0, Math.min(63, Math.round(grassColorIdx))),
+        curbColorIdx: Math.max(0, Math.min(63, Math.round(curbColorIdx))),
+      });
+      if (arr.length === 1) syncEmptyState();
+    },
+    drawMiniRaycast: (
+      x,
+      y,
+      angleDeg,
+      fovDeg = 60,
+      wallColorIdx = 9,
+      floorColorIdx = 0,
+      ceilColorIdx = 11
+    ) => {
+      const arr = drawingsRef.current;
+      if (arr.length >= MAX_STAGE_DRAWINGS + 200) arr.splice(0, 200);
+      arr.push({
+        kind: 'mini-raycast',
+        x: Number.isFinite(x) ? x : 48,
+        y: Number.isFinite(y) ? y : 144,
+        angleDeg: Number.isFinite(angleDeg) ? angleDeg : 0,
+        fovDeg: Number.isFinite(fovDeg) ? fovDeg : 60,
+        colorIdx: Math.max(0, Math.min(63, Math.round(wallColorIdx))),
+        floorColorIdx: Math.max(0, Math.min(63, Math.round(floorColorIdx))),
+        ceilColorIdx: Math.max(0, Math.min(63, Math.round(ceilColorIdx))),
+      });
+      if (arr.length === 1) syncEmptyState();
     },
     drawBar: (x, y, w, h, value, max, colorIdx, hud = false) => {
-      if (drawingsRef.current.length > 320) drawingsRef.current.shift();
-      drawingsRef.current.push({ kind: 'bar', x, y, w, h, value, max, colorIdx, hud });
-      syncEmptyState();
+      const arr = drawingsRef.current;
+      if (arr.length >= MAX_STAGE_DRAWINGS + 200) arr.splice(0, 200);
+      arr.push({ kind: 'bar', x, y, w, h, value, max, colorIdx, hud });
+      if (arr.length === 1) syncEmptyState();
     },
     drawText: (text, x, y, colorIdx, fontSize, hud = false) => {
-      if (drawingsRef.current.length > 320) drawingsRef.current.shift();
-      drawingsRef.current.push({
+      const arr = drawingsRef.current;
+      if (arr.length >= MAX_STAGE_DRAWINGS + 200) arr.splice(0, 200);
+      arr.push({
         kind: 'text',
         text,
         x,
@@ -2456,7 +2543,7 @@ export function CraftStageApp({
         fontSize: Math.max(8, Math.min(48, Math.round(fontSize || 14))),
         hud,
       });
-      syncEmptyState();
+      if (arr.length === 1) syncEmptyState();
     },
 
     // ── Audio & Tracker Music ────────────────────────────────────────────────
@@ -3340,12 +3427,20 @@ export function CraftStageApp({
       cmds: DrawCmd[],
       hudOnly: boolean
     ) => {
+      let lastColorIdx = -1;
+      let lastCol = '';
       for (const cmd of cmds) {
         if (Boolean(cmd.hud) !== hudOnly) continue;
-        const col = getEhbColor(cmd.colorIdx).hex;
-        ctx.fillStyle = col;
-        ctx.strokeStyle = col;
-        if (cmd.kind === 'rect') {
+        if (cmd.colorIdx !== lastColorIdx) {
+          lastColorIdx = cmd.colorIdx;
+          lastCol = getEhbColor(cmd.colorIdx).hex;
+          ctx.fillStyle = lastCol;
+          ctx.strokeStyle = lastCol;
+        }
+        if (cmd.kind === 'pixel') {
+          const s = cmd.size ?? 1;
+          ctx.fillRect(Math.round(cmd.x), Math.round(cmd.y), s, s);
+        } else if (cmd.kind === 'rect') {
           ctx.fillRect(Math.round(cmd.x), Math.round(cmd.y), Math.round(cmd.w), Math.round(cmd.h));
         } else if (cmd.kind === 'rect-outline') {
           ctx.lineWidth = 2;
@@ -3359,14 +3454,64 @@ export function CraftStageApp({
           ctx.beginPath();
           ctx.arc(cmd.x, cmd.y, cmd.r, 0, Math.PI * 2);
           ctx.fill();
+        } else if (cmd.kind === 'circle-outline') {
+          ctx.lineWidth = cmd.width;
+          ctx.beginPath();
+          ctx.arc(cmd.x, cmd.y, cmd.r, 0, Math.PI * 2);
+          ctx.stroke();
         } else if (cmd.kind === 'line') {
           ctx.lineWidth = cmd.width;
           ctx.beginPath();
           ctx.moveTo(cmd.x1, cmd.y1);
           ctx.lineTo(cmd.x2, cmd.y2);
           ctx.stroke();
-        } else if (cmd.kind === 'pixel') {
-          ctx.fillRect(Math.round(cmd.x), Math.round(cmd.y), 2, 2);
+        } else if (cmd.kind === 'dot-sphere') {
+          renderDotSphere(
+            ctx,
+            cmd.x,
+            cmd.y,
+            cmd.r,
+            lastCol,
+            getEhbColor(cmd.accentColorIdx).hex,
+            cmd.label,
+            timerRef.current,
+            cmd.speed
+          );
+          lastColorIdx = -1;
+        } else if (cmd.kind === 'pseudo3d-road') {
+          renderPseudo3dRoad(
+            ctx,
+            ctx.canvas.width,
+            ctx.canvas.height,
+            cmd.horizonY,
+            cmd.scroll,
+            cmd.curve,
+            cmd.offset,
+            lastCol,
+            getEhbColor(cmd.grassColorIdx).hex,
+            getEhbColor(cmd.curbColorIdx).hex
+          );
+          lastColorIdx = -1;
+        } else if (cmd.kind === 'mini-raycast') {
+          renderMiniRaycast(
+            ctx,
+            ctx.canvas.width,
+            ctx.canvas.height,
+            cmd.x,
+            cmd.y,
+            cmd.angleDeg,
+            cmd.fovDeg,
+            lastCol,
+            getEhbColor(cmd.floorColorIdx).hex,
+            getEhbColor(cmd.ceilColorIdx).hex,
+            {
+              cols: runtimeTilemapRef.current.cols,
+              rows: runtimeTilemapRef.current.rows,
+              solid: runtimeTilemapRef.current.solid,
+              tileSize: TILE_SIZE,
+            }
+          );
+          lastColorIdx = -1;
         } else if (cmd.kind === 'bar') {
           const ratio = Math.max(0, Math.min(1, cmd.max > 0 ? cmd.value / cmd.max : 0));
           const rx = Math.round(cmd.x);
@@ -3375,11 +3520,12 @@ export function CraftStageApp({
           const rh = Math.max(4, Math.round(cmd.h));
           ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
           ctx.fillRect(rx, ry, rw, rh);
-          ctx.fillStyle = col;
+          ctx.fillStyle = lastCol;
           ctx.fillRect(rx + 1, ry + 1, Math.round((rw - 2) * ratio), rh - 2);
           ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
           ctx.lineWidth = 1;
           ctx.strokeRect(rx + 0.5, ry + 0.5, rw - 1, rh - 1);
+          lastColorIdx = -1;
         } else if (cmd.kind === 'text') {
           const customFont = (cartridgeRef.current.assets ?? []).find(
             (a) => a.kind === 'font' && a.fontGlyphs

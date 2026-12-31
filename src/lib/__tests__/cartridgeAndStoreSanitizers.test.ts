@@ -314,7 +314,7 @@ describe('Local cartridge sanitizers & GitHub Store submission packaging', () =>
     expect(formatStoreAssetMetaSummary(catalog[2])).toContain('Blockly Snippet');
   });
 
-  it('produces a valid playable 320x180 Lo-Res Pixel Runner starter demo snapshot that compiles cleanly', () => {
+  it('produces a valid playable 320x240 4:3 Pixel Runner starter demo snapshot that compiles cleanly', () => {
     const base = getDefaultCartridge();
     const demo = createStarterPlatformerSnapshot();
     const restored = sanitizeFullStoreSnapshot(demo, base.stageConfig);
@@ -322,11 +322,11 @@ describe('Local cartridge sanitizers & GitHub Store submission packaging', () =>
     expect(restored).not.toBeNull();
     expect(restored?.title).toBe('Pixel Runner');
     expect(restored?.projectConfig?.stageWidth).toBe(320);
-    expect(restored?.projectConfig?.stageHeight).toBe(180);
+    expect(restored?.projectConfig?.stageHeight).toBe(240);
     expect(restored?.projectConfig?.scenes[0]?.parallaxX).toBe(35);
     expect(restored?.projectConfig?.scenes[0]?.backdropAssetId).toBe('ast-demo-backdrop');
     expect(restored?.backdrop?.width).toBe(320);
-    expect(restored?.backdrop?.height).toBe(180);
+    expect(restored?.backdrop?.height).toBe(240);
     expect(restored?.backdrop?.layers.length).toBeGreaterThan(0);
     expect(restored?.assets?.some((a) => a.id === 'ast-demo-hero' && a.kind === 'sprite')).toBe(true);
     expect(restored?.assets?.some((a) => a.id === 'ast-demo-coin' && a.kind === 'sprite')).toBe(true);
@@ -334,9 +334,9 @@ describe('Local cartridge sanitizers & GitHub Store submission packaging', () =>
     expect(restored?.assets?.some((a) => a.id === 'ast-demo-tiles' && a.kind === 'tile')).toBe(true);
     expect(restored?.assets?.some((a) => a.id === 'ast-demo-backdrop' && a.kind === 'backdrop')).toBe(true);
 
-    const decodedMap = decodeSceneTilemap(restored?.tilemaps?.scene_1, 320, 180);
+    const decodedMap = decodeSceneTilemap(restored?.tilemaps?.scene_1, 320, 240);
     expect(decodedMap.cols).toBe(64);
-    expect(decodedMap.rows).toBe(12);
+    expect(decodedMap.rows).toBe(15);
     expect(decodedMap.solid.some((z) => z === 1)).toBe(true);
     expect(decodedMap.solid.some((z) => z === 2)).toBe(true);
     expect(decodedMap.solid.some((z) => z === 4)).toBe(true);

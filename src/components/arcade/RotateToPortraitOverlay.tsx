@@ -6,14 +6,15 @@ import { PulsarLogo } from '../os/PulsarLogo';
 export interface PortraitLockState {
   isMobileOrTablet: boolean;
   isLandscapeLocked: boolean;
+  isPhoneLandscape: boolean;
   isTabletPortrait: boolean;
+  isTabletLandscape: boolean;
   tryLockPortrait: () => void;
 }
 
 /**
- * Detects phone/tablet viewports, enforces best-effort OS portrait orientation lock,
- * and signals when the device is rotated into landscape so the Rotate-to-Portrait
- * overlay should block the view. Desktop browsers remain unaffected.
+ * Detects phone/tablet viewports and distinguishes portrait vs landscape for phones and tablets
+ * so both can render tailored ergonomic handheld decks without forcing a rotation lock overlay.
  */
 export function usePortraitLock({
   unlockOnUnmount = true,
@@ -21,22 +22,12 @@ export function usePortraitLock({
   unlockOnUnmount?: boolean;
 } = {}): PortraitLockState {
   const [isMobileOrTablet, setIsMobileOrTablet] = useState(false);
-  const [isLandscapeLocked, setIsLandscapeLocked] = useState(false);
+  const [isPhoneLandscape, setIsPhoneLandscape] = useState(false);
   const [isTabletPortrait, setIsTabletPortrait] = useState(false);
+  const [isTabletLandscape, setIsTabletLandscape] = useState(false);
 
   const tryLockPortrait = useCallback(() => {
-    try {
-      const orientation = screen?.orientation as
-        | (ScreenOrientation & { lock?: (mode: string) => Promise<void> })
-        | undefined;
-      if (orientation && typeof orientation.lock === 'function') {
-        void orientation.lock('portrait-primary').catch(() => {
-          // Browsers outside fullscreen/PWA may reject orientation lock; fallback overlay handles it.
-        });
-      }
-    } catch {
-      // Ignore unsupported orientation lock errors
-    }
+    // Orientation lock intentionally disabled so users can freely play in portrait or Switch-style landscape.
   }, []);
 
   useEffect(() => {
@@ -46,15 +37,16 @@ export function usePortraitLock({
       const w = window.innerWidth;
       const h = window.innerHeight;
       const isLandscape = w > h;
-      // Treat all touch devices as well as responsive phone/tablet viewports (<= 1024px wide)
-      // so mobile & tablet ALWAYS stay in Portrait mode across Arcade & Pulsar Pocket.
+      // Treat all touch devices as well as responsive phone/tablet viewports (<= 1024px wide).
       const mobileOrTablet = coarse || w <= 1024 || (isLandscape && h <= 620);
-      const landscapeLocked = isLandscape && (h <= 620 || (mobileOrTablet && w <= 1366));
-      const tabletPortrait = !landscapeLocked && mobileOrTablet && w >= 640;
+      const phoneLandscape = mobileOrTablet && isLandscape && h <= 620;
+      const tabletLandscape = mobileOrTablet && isLandscape && h > 620;
+      const tabletPortrait = !phoneLandscape && !tabletLandscape && mobileOrTablet && w >= 640;
 
       setIsMobileOrTablet(mobileOrTablet);
-      setIsLandscapeLocked(landscapeLocked);
+      setIsPhoneLandscape(phoneLandscape);
       setIsTabletPortrait(tabletPortrait);
+      setIsTabletLandscape(tabletLandscape);
     };
     updateViewport();
     window.addEventListener('resize', updateViewport);
@@ -66,9 +58,6 @@ export function usePortraitLock({
   }, []);
 
   useEffect(() => {
-    if (isMobileOrTablet) {
-      tryLockPortrait();
-    }
     return () => {
       if (!unlockOnUnmount) return;
       try {
@@ -82,12 +71,14 @@ export function usePortraitLock({
         // Ignore unlock errors
       }
     };
-  }, [isMobileOrTablet, tryLockPortrait, unlockOnUnmount]);
+  }, [unlockOnUnmount]);
 
   return {
     isMobileOrTablet,
-    isLandscapeLocked,
+    isLandscapeLocked: false,
+    isPhoneLandscape,
     isTabletPortrait,
+    isTabletLandscape,
     tryLockPortrait,
   };
 }

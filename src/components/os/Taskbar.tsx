@@ -489,7 +489,7 @@ export function Taskbar({
                 transition={{ duration: 0.14, ease: 'linear' }}
                 className="relative inline-block font-mono-tech text-[10.5px] font-semibold tracking-tight whitespace-nowrap text-[var(--craft-text-muted)]"
               >
-                PULSAR · 640×360 · READY
+                PULSAR · 512×384 · READY
               </motion.span>
             </div>
           )}

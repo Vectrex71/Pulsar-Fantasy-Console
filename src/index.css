@@ -1117,6 +1117,162 @@
   box-shadow: none;
 }
 
+/* Signature PULSAR Desktop-Window Vertical Cooling Ribs tuned for the dark handheld shell */
+.pulsar-handheld-ribs {
+  background-color: #242d3b;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(9, 13, 19, 0.52) 0px,
+      rgba(9, 13, 19, 0.52) 5px,
+      transparent 5px,
+      transparent 12px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 5px,
+      rgba(148, 163, 184, 0.08) 5px,
+      rgba(148, 163, 184, 0.08) 12px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.42) 0px,
+      rgba(0, 0, 0, 0.42) 1px,
+      rgba(12, 16, 23, 0.28) 1px,
+      rgba(12, 16, 23, 0.28) 4px,
+      rgba(0, 0, 0, 0.34) 4px,
+      rgba(0, 0, 0, 0.34) 5px,
+      rgba(148, 163, 184, 0.09) 5px,
+      rgba(148, 163, 184, 0.09) 6px,
+      transparent 6px,
+      transparent 12px
+    );
+  background-size: 100% 4px, 100% 2px, 100% 100%;
+  background-position: 0 0, 0 0, 0 0;
+  background-repeat: no-repeat;
+}
+
+/* Unified matte anodized-slate hardware surfaces with fine molded micro-grain */
+.pulsar-chassis-grain {
+  background-color: #262f3d;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.036) 0.55px, transparent 0.55px),
+    radial-gradient(rgba(0, 0, 0, 0.26) 0.55px, transparent 0.55px),
+    linear-gradient(180deg, #323c4e 0%, #262f3d 48%, #1d2430 100%);
+  background-size: 3px 3px, 3px 3px, 100% 100%;
+  background-position: 0 0, 1.5px 1.5px, 0 0;
+}
+
+.pulsar-chassis-grain-deep {
+  background-color: #1f2632;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.03) 0.55px, transparent 0.55px),
+    radial-gradient(rgba(0, 0, 0, 0.28) 0.55px, transparent 0.55px),
+    linear-gradient(180deg, #2b3444 0%, #212835 55%, #181e28 100%);
+  background-size: 3px 3px, 3px 3px, 100% 100%;
+  background-position: 0 0, 1.5px 1.5px, 0 0;
+}
+
+.pulsar-dpad-surface {
+  background-color: #313a4b;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.05) 0.5px, transparent 0.5px),
+    radial-gradient(rgba(0, 0, 0, 0.28) 0.5px, transparent 0.5px),
+    linear-gradient(180deg, #435066 0%, #313a4b 52%, #232b38 100%);
+  background-size: 3px 3px, 3px 3px, 100% 100%;
+  background-position: 0 0, 1.5px 1.5px, 0 0;
+}
+
+/* Subtle diagonal glass reflection sheen across the CRT / LCD bezel lens */
+.pulsar-screen-glare {
+  background: linear-gradient(
+    132deg,
+    rgba(255, 255, 255, 0.09) 0%,
+    rgba(255, 255, 255, 0.025) 22%,
+    transparent 44%,
+    transparent 82%,
+    rgba(125, 211, 252, 0.03) 100%
+  );
+}
+
+/* Tactile vertical grip knurling grooves along outer tablet palm rails */
+.pulsar-grip-knurl {
+  background-image: repeating-linear-gradient(
+    180deg,
+    rgba(9, 12, 18, 0.55) 0px,
+    rgba(9, 12, 18, 0.55) 2px,
+    rgba(148, 163, 184, 0.09) 2px,
+    rgba(148, 163, 184, 0.09) 3px,
+    transparent 3px,
+    transparent 7px
+  );
+}
+
+@keyframes pulsar-led-breathe {
+  0%,
+  100% {
+    opacity: 0.92;
+  }
+  50% {
+    opacity: 1;
+    filter: brightness(1.16);
+  }
+}
+
+.pulsar-led-active {
+  animation: pulsar-led-breathe 2.6s ease-in-out infinite;
+}
+
+@keyframes pulsar-pause-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.5;
+  }
+}
+
+.pulsar-pause-blink {
+  animation: pulsar-pause-blink 1.1s steps(1, end) infinite;
+}
+
+@keyframes pulsar-ice-breathe {
+  0%,
+  100% {
+    opacity: 0.28;
+    filter: brightness(0.85);
+  }
+  50% {
+    opacity: 0.96;
+    filter: brightness(1.28);
+  }
+}
+
+.pulsar-ice-pulse {
+  background: linear-gradient(90deg, #38bdf8 0%, #e0f2fe 50%, #38bdf8 100%);
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.72), 0 0 2px rgba(224, 242, 254, 0.85);
+  animation: pulsar-ice-breathe 3.4s ease-in-out infinite;
+}
+
+.pulsar-ice-pulse-vertical {
+  background: linear-gradient(180deg, #38bdf8 0%, #e0f2fe 50%, #38bdf8 100%);
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.72), 0 0 2px rgba(224, 242, 254, 0.85);
+  animation: pulsar-ice-breathe 3.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulsar-ice-pulse,
+  .pulsar-ice-pulse-vertical,
+  .pulsar-led-active,
+  .pulsar-pause-blink {
+    animation: none;
+    opacity: 0.78;
+  }
+}
+
 .craft-titlebar-inactive {
   background-color: var(--craft-titlebar-inactive);
   background-image:

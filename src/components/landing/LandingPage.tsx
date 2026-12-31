@@ -432,7 +432,7 @@ export function LandingPage({
 
               <p className="relative z-10 mt-6 max-w-[44ch] text-base leading-[1.65] font-medium text-[#e6edf5] drop-shadow-[0_2px_12px_rgba(6,10,18,0.95)]">
                 Draw 64-color sprites, wire visual logic, compose 4-channel soundtracks, and run
-                inside a crisp 320×180 retro console.
+                inside a crisp 320×240 retro console.
               </p>
 
               <div className="relative z-10 mt-8 flex flex-wrap items-center gap-5">
@@ -489,10 +489,10 @@ export function LandingPage({
                 Stage output
               </dt>
               <dd className="landing-mono mt-1.5 text-2xl font-semibold text-[#f8fafc]">
-                320×180
+                320×240
               </dd>
               <p className="mt-1.5 text-xs leading-relaxed text-[#b4bfce]">
-                Default 16:9 · 240×180, 320×240 &amp; 480×270 Hi-Res
+                Default 4:3 · 256×192, 256×256 &amp; 512×384 Hi-Res
               </p>
             </div>
             <div className="lg:px-6">
@@ -705,7 +705,7 @@ export function LandingPage({
                     </p>
                   </div>
                   <p className="mt-5 text-xs text-[#94a0b2]">
-                    IndexedDB · Mountable DH0: folder · .zip
+                    IndexedDB · Mountable DH0: folder · .pulsar.zip
                   </p>
                 </div>
               </article>
@@ -1052,10 +1052,10 @@ export function LandingPage({
                       Video output
                     </dt>
                     <dd className="text-sm leading-relaxed text-[#a0acb8] sm:col-span-8">
-                      <span className="landing-mono text-[#f2f4f8]">320×180</span> default 16:9 ·{' '}
-                      <span className="landing-mono text-[#f2f4f8]">240×180</span> retro 4:3 ·{' '}
-                      <span className="landing-mono text-[#f2f4f8]">320×240</span> arcade 4:3 ·{' '}
-                      <span className="landing-mono text-[#f2f4f8]">480×270</span> Hi-Res 16:9 at{' '}
+                      <span className="landing-mono text-[#f2f4f8]">320×240</span> default 4:3 ·{' '}
+                      <span className="landing-mono text-[#f2f4f8]">256×192</span> retro 4:3 ·{' '}
+                      <span className="landing-mono text-[#f2f4f8]">256×256</span> square 1:1 ·{' '}
+                      <span className="landing-mono text-[#f2f4f8]">512×384</span> Hi-Res 4:3 at{' '}
                       <span className="landing-mono text-[#f2f4f8]">60 Hz</span>
                     </dd>
                   </div>
@@ -1129,7 +1129,18 @@ export function LandingPage({
                     </dt>
                     <dd className="text-sm leading-relaxed text-[#a0acb8] sm:col-span-8">
                       Visual blocks (<span className="landing-mono text-[#f2f4f8]">512 KB</span>{' '}
-                      per scene), keyboard, mouse, USB &amp; Bluetooth gamepads
+                      per scene), keyboard, mouse, USB/Bluetooth gamepads, plus portrait &amp;
+                      landscape handheld touch deck (RESET / PAUSE / PLAY &amp; ON/OFF switch)
+                    </dd>
+                  </div>
+                  <div className="grid grid-cols-1 gap-1.5 py-4 sm:grid-cols-12 sm:items-baseline sm:gap-4">
+                    <dt className="text-sm font-semibold text-[#f2f4f8] sm:col-span-4">
+                      Draw &amp; Pseudo-3D
+                    </dt>
+                    <dd className="text-sm leading-relaxed text-[#a0acb8] sm:col-span-8">
+                      <span className="landing-mono text-[#f2f4f8]">2,400 cmds/frame</span>, crisp{' '}
+                      <span className="landing-mono text-[#f2f4f8]">1×1</span> pixels, draw ring,
+                      3D dot sphere, pseudo-3D road &amp; mini 3D raycast
                     </dd>
                   </div>
                   <div className="grid grid-cols-1 gap-1.5 py-4 sm:grid-cols-12 sm:items-baseline sm:gap-4">
@@ -1148,7 +1159,7 @@ export function LandingPage({
                     <dd className="text-sm leading-relaxed text-[#a0acb8] sm:col-span-8">
                       Local IndexedDB + mountable{' '}
                       <span className="landing-mono text-[#f2f4f8]">DH0:</span> folder; standalone
-                      HTML, offline PWA &amp; .zip
+                      .html, offline PWA .zip, .pulsar.json, .pulsar.zip &amp; .pulsar-backup.zip
                     </dd>
                   </div>
                 </dl>
@@ -1186,8 +1197,9 @@ export function LandingPage({
                   <div className="grid grid-cols-1 gap-2 py-5 sm:grid-cols-3 sm:gap-6">
                     <dt className="text-sm font-semibold text-[#f2f4f8]">Open disk archives</dt>
                     <dd className="text-sm leading-relaxed text-[#a0acb8] sm:col-span-2">
-                      Back up your full workspace as readable .json or structured .zip files and
-                      share them via the GitHub-powered Cartridge Store.
+                      Back up cartridges as readable .pulsar.json or structured .pulsar.zip disks,
+                      archive your whole workspace as .pulsar-backup.zip, and share via the
+                      GitHub-powered Cartridge Store.
                     </dd>
                   </div>
                 </dl>
@@ -1255,7 +1267,7 @@ export function LandingPage({
             <span aria-hidden="true">·</span>
             <span>MIT Open Source</span>
             <span aria-hidden="true">·</span>
-            <span>320×180 EHB-64 Fantasy Console</span>
+            <span>320×240 EHB-64 Fantasy Console</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">

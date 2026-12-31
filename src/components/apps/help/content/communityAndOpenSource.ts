@@ -11,7 +11,7 @@ export const COMMUNITY_AND_OPEN_SOURCE_CHAPTERS: HelpChapter[] = [
       {
         id: 'store-overview',
         title: 'How Store & Arcade Work Together',
-        tags: ['store', 'arcade', 'github', 'disks', 'download', 'games', 'mobile', 'portrait'],
+        tags: ['store', 'arcade', 'github', 'disks', 'download', 'games', 'mobile', 'tablet', 'portrait', 'landscape', 'handheld', 'power switch', 'reset', 'pause'],
         blocks: [
           {
             type: 'paragraph',
@@ -22,7 +22,7 @@ export const COMMUNITY_AND_OPEN_SOURCE_CHAPTERS: HelpChapter[] = [
             items: [
               'Download any game, tool, or asset disk directly onto your virtual desktop or into a folder like DISKS:/Games.',
               'Open a downloaded Store game directly to play, or launch Edit This Disk (DEV Mode) to inspect how it was built and fork your own copy.',
-              'On smartphones, PULSAR opens straight into the Arcade with a dedicated portrait handheld deck and hamburger genre menu.',
+              'On smartphones and tablets, PULSAR opens into the Arcade with both portrait and landscape handheld grips, RESET / PAUSE / PLAY controls, an ON/OFF power slide switch to return to the catalog, and a genre menu.',
               'On desktop and tablet browsers, connected gamepads and keyboard controls work seamlessly.',
             ],
           },
@@ -81,8 +81,9 @@ export const COMMUNITY_AND_OPEN_SOURCE_CHAPTERS: HelpChapter[] = [
             rows: [
               { label: 'Offline WebApp (.html)', value: '1-File Bundle', detail: 'Double-click to run offline on Windows, macOS, or Linux' },
               { label: 'Offline PWA (.zip)', value: 'Installable Folder', detail: 'Complete offline Progressive Web App package' },
-              { label: 'Backup Disk (.zip)', value: 'Structured Archive', detail: 'Editable project cartridge backup' },
-              { label: 'Backup Disk (.json)', value: 'Compact JSON', detail: 'Lightweight shareable disk file' },
+              { label: 'Backup Disk (.pulsar.zip)', value: 'Structured Archive', detail: 'Editable project cartridge backup with assets' },
+              { label: 'Backup Disk (.pulsar.json)', value: 'Compact JSON', detail: 'Lightweight shareable disk file' },
+              { label: 'Workspace Backup (.pulsar-backup.zip)', value: 'Full OS Backup', detail: 'All projects, shared assets & profile settings' },
             ],
           },
         ],

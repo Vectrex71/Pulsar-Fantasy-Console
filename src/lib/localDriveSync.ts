@@ -594,7 +594,7 @@ export function exportWorkspaceBackupZip(payload: WorkspaceMirrorPayload): {
 
   const blob = buildBinaryZipBlob(entries);
   const stamp = new Date().toISOString().slice(0, 10);
-  const filename = `pulsar16-workspace-${stamp}.pulsar-backup.zip`;
+  const filename = `pulsar-workspace-${stamp}.pulsar-backup.zip`;
 
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

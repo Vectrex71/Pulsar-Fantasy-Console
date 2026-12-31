@@ -168,7 +168,7 @@ export function registerFilesAndOsBlocks(): void {
         .appendField(new Blockly.FieldDropdown(PULSAR_FOLDER_OPTIONS), 'PATH');
       this.setOutput(true, 'Array');
       this.setColour('#4F46E5');
-      this.setTooltip('List entries in a PULSAR 16 OS directory (/cartridges, /system, /system/tools, /desktop, /trash, /).');
+      this.setTooltip('List entries in a PULSAR OS directory (/cartridges, /system, /system/tools, /desktop, /trash, /).');
     },
   };
 
@@ -188,7 +188,7 @@ export function registerFilesAndOsBlocks(): void {
       this.setInputsInline(true);
       this.setOutput(true, 'Boolean');
       this.setColour('#4F46E5');
-      this.setTooltip('True if a Disk/Project with this title exists in PULSAR 16.');
+      this.setTooltip('True if a Disk/Project with this title exists in PULSAR.');
     },
   };
 
@@ -225,7 +225,7 @@ export function registerFilesAndOsBlocks(): void {
       this.setPreviousStatement(true, null);
       this.setNextStatement(true, null);
       this.setColour('#4F46E5');
-      this.setTooltip('Open a PULSAR 16 system app or tool window.');
+      this.setTooltip('Open a PULSAR system app or tool window.');
     },
   };
 }

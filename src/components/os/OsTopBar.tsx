@@ -329,7 +329,7 @@ export function OsTopBar({
                           <p className="font-pixel text-[10px] font-bold text-[var(--craft-text)]">
                             PULSAR Workstation
                           </p>
-                          <p>320×180 retro game OS · Tutorial, specs &amp; A–Z index inside.</p>
+                          <p>320×240 retro game OS · Tutorial, specs &amp; A–Z index inside.</p>
                         </div>
                       </>
                     )}

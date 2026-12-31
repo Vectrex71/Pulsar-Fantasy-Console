@@ -147,7 +147,7 @@ export function VicoBootSplash({
   const isConsole = mode === 'console';
   const cleanTitle = (title || 'CARTRIDGE').trim().slice(0, 24).toUpperCase();
   const cleanSubtitle =
-    subtitle || (isConsole ? 'ROM v1.6 · 512K CHIP · 60HZ' : '640×360 · 60HZ · 64 COLORS');
+    subtitle || (isConsole ? 'ROM v1.6 · 512K CHIP · 60HZ' : '512×384 · 60HZ · 64 COLORS');
 
   const handleConsoleClick = () => {
     if (!isConsole) {

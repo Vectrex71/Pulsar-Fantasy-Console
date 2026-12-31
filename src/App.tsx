@@ -1,5 +1,7 @@
-import { Suspense, useCallback, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Gamepad2, Monitor, X } from 'lucide-react';
 import { lazyWithRetry } from './os/appRegistry';
+import { PulsarLogo } from './components/os/PulsarLogo';
 import type { CraftTheme } from './types/craft';
 import type { PulsarDesktopLaunchOptions } from './PulsarDesktopApp';
 
@@ -47,9 +49,25 @@ function readInitialTheme(): CraftTheme {
   return 'graphite-dark';
 }
 
-function isSmartphoneViewport(): boolean {
+function isMobileOrTabletDevice(): boolean {
   if (typeof window === 'undefined') return false;
-  return window.innerWidth < 768;
+  const coarse =
+    typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const isShortLandscape = w > h && h <= 620;
+  return coarse || w <= 1024 || isShortLandscape;
+}
+
+function isStandalonePwa(): boolean {
+  if (typeof window === 'undefined') return false;
+  const standaloneDisplay =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(display-mode: standalone)').matches;
+  const iosStandalone = Boolean(
+    (window.navigator as Navigator & { standalone?: boolean }).standalone
+  );
+  return standaloneDisplay || iosStandalone;
 }
 
 function readInitialViewMode(): RootViewMode {
@@ -66,11 +84,11 @@ function readInitialViewMode(): RootViewMode {
     if (viewParam === 'landing' || hash === '#landing') {
       return 'landing';
     }
-    if (isSmartphoneViewport()) {
-      return 'arcade';
-    }
   } catch {
     // ignore URL parsing failure
+  }
+  if (isStandalonePwa() && isMobileOrTabletDevice()) {
+    return 'arcade';
   }
   return 'landing';
 }
@@ -80,8 +98,20 @@ export default function App() {
   const [currentTheme, setCurrentTheme] = useState<CraftTheme>(readInitialTheme);
   const [launchOptions, setLaunchOptions] = useState<PulsarDesktopLaunchOptions | null>(null);
   const [arcadeAutoPlayId, setArcadeAutoPlayId] = useState<string | null>(null);
+  const [showMobileNotice, setShowMobileNotice] = useState(false);
 
   const launchAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    if (!showMobileNotice) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowMobileNotice(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showMobileNotice]);
 
   const playLaunchSound = useCallback(() => {
     try {
@@ -104,6 +134,10 @@ export default function App() {
 
   const handleLaunchOs = useCallback(
     (options?: PulsarDesktopLaunchOptions) => {
+      if (isMobileOrTabletDevice()) {
+        setShowMobileNotice(true);
+        return;
+      }
       playLaunchSound();
       if (options?.theme) {
         setCurrentTheme(options.theme);
@@ -121,6 +155,7 @@ export default function App() {
   );
 
   const handleOpenArcade = useCallback((autoPlayId?: string) => {
+    setShowMobileNotice(false);
     setLaunchOptions(null);
     setArcadeAutoPlayId(autoPlayId ?? null);
     setViewMode('arcade');
@@ -136,6 +171,7 @@ export default function App() {
   }, [handleOpenArcade]);
 
   const handleOpenLandingPage = useCallback(() => {
+    setShowMobileNotice(false);
     setLaunchOptions(null);
     setArcadeAutoPlayId(null);
     setViewMode('landing');
@@ -168,6 +204,79 @@ export default function App() {
           onOpenLandingPage={handleOpenLandingPage}
           onThemeSync={setCurrentTheme}
         />
+      )}
+
+      {showMobileNotice && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mobile-workstation-notice-title"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#06090f]/75 p-4 backdrop-blur-sm"
+          onClick={() => setShowMobileNotice(false)}
+        >
+          <div
+            className="relative w-full max-w-[440px] rounded-xl border border-white/15 bg-gradient-to-b from-[#1e2736] to-[#121824] p-6 text-[#f1f5f9] shadow-[0_24px_60px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setShowMobileNotice(false)}
+              aria-label="Close"
+              className="absolute top-3.5 right-3.5 flex h-8 w-8 items-center justify-center rounded-md border border-white/10 bg-white/5 text-[#94a3b8] transition-colors hover:bg-white/12 hover:text-white cursor-pointer"
+            >
+              <X size={16} />
+            </button>
+
+            <div className="flex items-center gap-3 pr-8">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#38bdf8]/30 bg-[#0e2038] text-[#7dd3fc]">
+                <Monitor size={22} />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <PulsarLogo size={16} pulse="idle" />
+                  <span className="font-mono-tech text-[10px] font-bold tracking-[0.18em] text-[#7dd3fc]">
+                    MOBILE &amp; TABLET NOTICE
+                  </span>
+                </div>
+                <h2
+                  id="mobile-workstation-notice-title"
+                  className="mt-0.5 text-base font-bold text-white"
+                >
+                  Desktop Required to Create Games
+                </h2>
+              </div>
+            </div>
+
+            <div className="mt-4 space-y-2.5 text-sm leading-relaxed text-[#cbd5e1]">
+              <p>
+                You cannot build or edit games on a smartphone or tablet — the PULSAR Workstation
+                is designed for desktop screens with a mouse and keyboard.
+              </p>
+              <p className="rounded-lg border border-[#38bdf8]/20 bg-[#0e1a2c] px-3.5 py-2.5 text-[#bae6fd]">
+                You can still play all community-created games right here on your device inside{' '}
+                <strong className="font-semibold text-white">PULSAR Arcade</strong>!
+              </p>
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setShowMobileNotice(false)}
+                className="inline-flex h-10 items-center justify-center rounded-md border border-white/15 bg-white/5 px-4 text-sm font-semibold text-[#cbd5e1] transition-colors hover:bg-white/12 hover:text-white cursor-pointer"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => handleOpenArcade()}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-[#2563eb] px-5 text-sm font-semibold text-white shadow-[0_6px_18px_rgba(37,99,235,0.35)] transition-colors hover:bg-[#1d4ed8] cursor-pointer"
+              >
+                <Gamepad2 size={16} />
+                <span>Go to Arcade</span>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </Suspense>
   );

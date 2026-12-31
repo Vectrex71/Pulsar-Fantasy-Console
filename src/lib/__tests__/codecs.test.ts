@@ -168,7 +168,7 @@ describe('tilemapCodec & projectConfig sanitization', () => {
       stageHeight: 10,
       iconDataUrl: oversized,
     });
-    expect(badCfg?.stageWidth).toBe(640);
+    expect(badCfg?.stageWidth).toBe(512);
     expect(badCfg?.stageHeight).toBe(120);
     expect(badCfg?.iconDataUrl).toBeUndefined();
   });

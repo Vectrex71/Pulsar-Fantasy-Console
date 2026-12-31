@@ -77,7 +77,7 @@ export function SupportModal({ open, onClose, wobblyWindows = true }: SupportMod
                   <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 border-t border-[var(--craft-divider)] pt-2 font-pixel text-[8.5px] font-bold text-[var(--craft-text-muted)]">
                     <span>PULSAR 1.0</span>
                     <span aria-hidden="true">·</span>
-                    <span>4 Video Modes (Max 640×360)</span>
+                    <span>4 Video Modes (Max 512×384)</span>
                     <span aria-hidden="true">·</span>
                     <span>64 Colors</span>
                     <span aria-hidden="true">·</span>
@@ -89,7 +89,7 @@ export function SupportModal({ open, onClose, wobblyWindows = true }: SupportMod
                   <p>
                     A standalone virtual home computer &amp; creative workstation for building retro
                     arcade games, pixel art, 4-channel .MOD music, and demos across 4 video modes
-                    (320×180, 240×180, 320×240, 480×270) or custom sizes up to 640×360.
+                    (320×240, 256×192, 256×256, 512×384) or custom sizes up to 512×384.
                   </p>
                   <p className="text-[10px]">
                     Free &amp; open source under the MIT License: create offline with IndexedDB

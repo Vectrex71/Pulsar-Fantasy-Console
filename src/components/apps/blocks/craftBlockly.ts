@@ -1599,6 +1599,16 @@ function execChain(startBlock: Blockly.Block | null, ctx: ExecContext): void {
         break;
       }
 
+      case 'craft_draw_circle_outline': {
+        const x = toNum(evalExpr(cur.getInputTargetBlock('X'), ctx));
+        const y = toNum(evalExpr(cur.getInputTargetBlock('Y'), ctx));
+        const r = toNum(evalExpr(cur.getInputTargetBlock('R'), ctx));
+        const w = toNum(evalExpr(cur.getInputTargetBlock('W'), ctx)) || 1;
+        const colorIdx = Number(cur.getFieldValue('COLOR') ?? 9);
+        ctx.api.drawCircleOutline(x, y, r, colorIdx, w);
+        break;
+      }
+
       case 'craft_draw_line': {
         const x1 = toNum(evalExpr(cur.getInputTargetBlock('X1'), ctx));
         const y1 = toNum(evalExpr(cur.getInputTargetBlock('Y1'), ctx));
@@ -1627,7 +1637,51 @@ function execChain(startBlock: Blockly.Block | null, ctx: ExecContext): void {
         const x = toNum(evalExpr(cur.getInputTargetBlock('X'), ctx));
         const y = toNum(evalExpr(cur.getInputTargetBlock('Y'), ctx));
         const colorIdx = Number(cur.getFieldValue('COLOR') ?? 2);
-        ctx.api.drawPixel(x, y, colorIdx);
+        ctx.api.drawPixel(x, y, colorIdx, 1);
+        break;
+      }
+
+      case 'craft_draw_dot_sphere': {
+        const x = toNum(evalExpr(cur.getInputTargetBlock('X'), ctx));
+        const y = toNum(evalExpr(cur.getInputTargetBlock('Y'), ctx));
+        const r = toNum(evalExpr(cur.getInputTargetBlock('R'), ctx)) || 80;
+        const label = toStr(evalExpr(cur.getInputTargetBlock('LABEL'), ctx));
+        const speed = toNum(evalExpr(cur.getInputTargetBlock('SPEED'), ctx));
+        const colorIdx = Number(cur.getFieldValue('COLOR') ?? 9);
+        const accentColorIdx = Number(cur.getFieldValue('ACCENT') ?? 14);
+        ctx.api.drawDotSphere(
+          x,
+          y,
+          r,
+          colorIdx,
+          accentColorIdx,
+          label,
+          Number.isFinite(speed) && speed !== 0 ? speed : 0.9
+        );
+        break;
+      }
+
+      case 'craft_draw_pseudo3d_road': {
+        const y = toNum(evalExpr(cur.getInputTargetBlock('Y'), ctx));
+        const scroll = toNum(evalExpr(cur.getInputTargetBlock('SCROLL'), ctx));
+        const curve = toNum(evalExpr(cur.getInputTargetBlock('CURVE'), ctx));
+        const offset = toNum(evalExpr(cur.getInputTargetBlock('OFFSET'), ctx));
+        const road = Number(cur.getFieldValue('ROAD') ?? 0);
+        const grass = Number(cur.getFieldValue('GRASS') ?? 4);
+        const curb = Number(cur.getFieldValue('CURB') ?? 3);
+        ctx.api.drawPseudo3dRoad(y, scroll, curve, offset, road, grass, curb);
+        break;
+      }
+
+      case 'craft_draw_mini_raycast': {
+        const x = toNum(evalExpr(cur.getInputTargetBlock('X'), ctx));
+        const y = toNum(evalExpr(cur.getInputTargetBlock('Y'), ctx));
+        const angle = toNum(evalExpr(cur.getInputTargetBlock('ANGLE'), ctx));
+        const fov = toNum(evalExpr(cur.getInputTargetBlock('FOV'), ctx)) || 60;
+        const wall = Number(cur.getFieldValue('WALL') ?? 9);
+        const floor = Number(cur.getFieldValue('FLOOR') ?? 0);
+        const ceil = Number(cur.getFieldValue('CEIL') ?? 11);
+        ctx.api.drawMiniRaycast(x, y, angle, fov, wall, floor, ceil);
         break;
       }
 
@@ -3179,6 +3233,11 @@ function formatChain(start: Blockly.Block | null, workspace: Blockly.Workspace, 
           `${indent}drawCircle(${formatExpr(cur.getInputTargetBlock('X'), workspace)}, ${formatExpr(cur.getInputTargetBlock('Y'), workspace)}, r=${formatExpr(cur.getInputTargetBlock('R'), workspace)});`
         );
         break;
+      case 'craft_draw_circle_outline':
+        lines.push(
+          `${indent}drawCircleOutline(${formatExpr(cur.getInputTargetBlock('X'), workspace)}, ${formatExpr(cur.getInputTargetBlock('Y'), workspace)}, r=${formatExpr(cur.getInputTargetBlock('R'), workspace)}, w=${formatExpr(cur.getInputTargetBlock('W'), workspace)});`
+        );
+        break;
       case 'craft_draw_line':
         lines.push(
           `${indent}drawLine(${formatExpr(cur.getInputTargetBlock('X1'), workspace)}, ${formatExpr(cur.getInputTargetBlock('Y1'), workspace)}, ${formatExpr(cur.getInputTargetBlock('X2'), workspace)}, ${formatExpr(cur.getInputTargetBlock('Y2'), workspace)});`
@@ -3192,6 +3251,21 @@ function formatChain(start: Blockly.Block | null, workspace: Blockly.Workspace, 
       case 'craft_draw_pixel':
         lines.push(
           `${indent}drawPixel(${formatExpr(cur.getInputTargetBlock('X'), workspace)}, ${formatExpr(cur.getInputTargetBlock('Y'), workspace)});`
+        );
+        break;
+      case 'craft_draw_dot_sphere':
+        lines.push(
+          `${indent}drawDotSphere(${formatExpr(cur.getInputTargetBlock('X'), workspace)}, ${formatExpr(cur.getInputTargetBlock('Y'), workspace)}, r=${formatExpr(cur.getInputTargetBlock('R'), workspace)}, text=${formatExpr(cur.getInputTargetBlock('LABEL'), workspace)});`
+        );
+        break;
+      case 'craft_draw_pseudo3d_road':
+        lines.push(
+          `${indent}drawPseudo3dRoad(y=${formatExpr(cur.getInputTargetBlock('Y'), workspace)}, scroll=${formatExpr(cur.getInputTargetBlock('SCROLL'), workspace)}, curve=${formatExpr(cur.getInputTargetBlock('CURVE'), workspace)}, offset=${formatExpr(cur.getInputTargetBlock('OFFSET'), workspace)});`
+        );
+        break;
+      case 'craft_draw_mini_raycast':
+        lines.push(
+          `${indent}drawMiniRaycast(${formatExpr(cur.getInputTargetBlock('X'), workspace)}, ${formatExpr(cur.getInputTargetBlock('Y'), workspace)}, angle=${formatExpr(cur.getInputTargetBlock('ANGLE'), workspace)}, fov=${formatExpr(cur.getInputTargetBlock('FOV'), workspace)});`
         );
         break;
       case 'craft_draw_bar':

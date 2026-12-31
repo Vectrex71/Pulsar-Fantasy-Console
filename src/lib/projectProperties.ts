@@ -8,11 +8,11 @@ import { clampUtf8Bytes } from './utf8Bytes';
 import { pulsarIdbStore } from './indexedDbStore';
 
 export const MIN_STAGE_W = 160;
-export const MAX_STAGE_W = 640;
+export const MAX_STAGE_W = 512;
 export const MIN_STAGE_H = 120;
-export const MAX_STAGE_H = 360;
+export const MAX_STAGE_H = 384;
 export const DEFAULT_STAGE_W = 320;
-export const DEFAULT_STAGE_H = 180;
+export const DEFAULT_STAGE_H = 240;
 export const MAX_PROJECT_SCREENSHOTS = 6;
 export const MAX_PROJECT_SCENES = 64;
 export const MAX_PARALLAX_LAYERS = 4;
@@ -145,10 +145,10 @@ export function formatStageTileCount(
 }
 
 export const STAGE_RESOLUTION_PRESETS: StageResolutionPreset[] = [
-  { id: '320x180', modeCode: 'MODE 0', label: '320×180', tier: 'Default 16:9', width: 320, height: 180, ratio: '16:9' },
-  { id: '240x180', modeCode: 'MODE 1', label: '240×180', tier: 'Retro 4:3', width: 240, height: 180, ratio: '4:3' },
-  { id: '320x240', modeCode: 'MODE 2', label: '320×240', tier: 'Arcade 4:3', width: 320, height: 240, ratio: '4:3' },
-  { id: '480x270', modeCode: 'MODE 3', label: '480×270', tier: 'Hi-Res 16:9', width: 480, height: 270, ratio: '16:9' },
+  { id: '320x240', modeCode: 'MODE 0', label: '320×240', tier: 'Default 4:3', width: 320, height: 240, ratio: '4:3' },
+  { id: '256x192', modeCode: 'MODE 1', label: '256×192', tier: 'Retro 4:3', width: 256, height: 192, ratio: '4:3' },
+  { id: '256x256', modeCode: 'MODE 2', label: '256×256', tier: 'Square 1:1', width: 256, height: 256, ratio: '1:1' },
+  { id: '512x384', modeCode: 'MODE 3', label: '512×384', tier: 'Hi-Res 4:3', width: 512, height: 384, ratio: '4:3' },
 ];
 
 const STORAGE_PREFIX = 'pulsar_project_props_v1_';
@@ -357,7 +357,7 @@ export function saveProjectProperties(cartridgeId: string, props: ProjectPropert
 
 /**
  * Downscales an uploaded image file cleanly via an offscreen canvas so icons (64×64)
- * and screenshots (max 640×360) stay crisp and lightweight inside browser storage.
+ * and screenshots (max 512×384) stay crisp and lightweight inside browser storage.
  */
 export function resizeImageFileToDataUrl(
   file: File,

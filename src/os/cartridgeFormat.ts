@@ -108,7 +108,7 @@ export function decodePixelsRle(rle: string, expectedLength: number): number[] {
 export function serializeCartridgeV1(
   cartridge: CraftCartridge,
   copperStops: number[],
-  authorName = 'PULSAR 16 Creator'
+  authorName = 'PULSAR Creator'
 ): CraftCartridgeFileV1 {
   return {
     format: CRAFT_CARTRIDGE_FORMAT,
@@ -122,7 +122,7 @@ export function serializeCartridgeV1(
     meta: {
       id: cartridge.id,
       title: cartridge.title.trim().slice(0, 64) || 'Untitled Disk',
-      author: authorName.trim().slice(0, 48) || 'PULSAR 16 Creator',
+      author: authorName.trim().slice(0, 48) || 'PULSAR Creator',
       exportedAt: new Date().toISOString(),
     },
     sprite: {

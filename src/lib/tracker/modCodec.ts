@@ -53,7 +53,7 @@ export function parseMODFile(ctx: BaseAudioContext, arrayBuffer: ArrayBuffer): T
       sampleCount = 31;
       signatureOffset = 1080;
     } else if (sig.startsWith('6CHN') || sig.startsWith('8CHN') || sig.startsWith('FLT8')) {
-      throw new Error(`Unsupported MOD format "${sig}" (Pulsar 16 supports 4-channel MODs).`);
+      throw new Error(`Unsupported MOD format "${sig}" (PULSAR supports 4-channel MODs).`);
     }
   }
 

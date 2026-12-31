@@ -555,7 +555,7 @@ const TILE_PLATFORM = [
 ];
 
 /**
- * Generates an authentic 320x180 16-bit seamless Copper-sky & Mountain parallax backdrop
+ * Generates an authentic 320x240 (4:3) 16-bit seamless Copper-sky & Mountain parallax backdrop
  * using EHB-64 indices (0..63), Bayer 2x2 ordered dithering, stars, crescent moon,
  * wrapping clouds, distant mountain peaks, and foreground pine hills.
  */
@@ -566,7 +566,7 @@ function buildRetroParallaxBackdropLayers(): {
   mountains: CartridgeBackdrop;
 } {
   const width = 320;
-  const height = 180;
+  const height = 240;
   const skyPx = new Int8Array(width * height);
   const cloudsPx = new Int8Array(width * height).fill(-1);
   const mountainsPx = new Int8Array(width * height).fill(-1);
@@ -577,11 +577,11 @@ function buildRetroParallaxBackdropLayers(): {
   ];
 
   const skyBands: Array<{ yStart: number; colorA: number; colorB: number; ditherRows: number }> = [
-    { yStart: 0, colorA: 0, colorB: 33, ditherRows: 6 },
-    { yStart: 26, colorA: 33, colorB: 43, ditherRows: 6 },
-    { yStart: 56, colorA: 43, colorB: 60, ditherRows: 6 },
-    { yStart: 88, colorA: 60, colorB: 53, ditherRows: 6 },
-    { yStart: 120, colorA: 53, colorB: 54, ditherRows: 6 },
+    { yStart: 0, colorA: 0, colorB: 33, ditherRows: 8 },
+    { yStart: 40, colorA: 33, colorB: 43, ditherRows: 8 },
+    { yStart: 86, colorA: 43, colorB: 60, ditherRows: 8 },
+    { yStart: 132, colorA: 60, colorB: 53, ditherRows: 8 },
+    { yStart: 176, colorA: 53, colorB: 54, ditherRows: 8 },
   ];
 
   for (let y = 0; y < height; y++) {
@@ -627,9 +627,12 @@ function buildRetroParallaxBackdropLayers(): {
     [240, 14, 2, false],
     [292, 11, 2, false],
     [309, 29, 26, false],
-    [56, 39, 26, false],
-    [117, 35, 26, false],
-    [203, 41, 2, false],
+    [56, 48, 26, false],
+    [117, 42, 26, false],
+    [203, 52, 2, false],
+    [31, 66, 26, false],
+    [148, 61, 2, true],
+    [254, 72, 26, false],
   ];
   for (const [sx, sy, col, twinkle] of stars) {
     putWrap(skyPx, sx, sy, col);
@@ -643,13 +646,13 @@ function buildRetroParallaxBackdropLayers(): {
 
   // Pixel-art crescent moon in upper right sky
   const moonX = 266;
-  const moonY = 24;
-  for (let dy = -9; dy <= 9; dy++) {
-    for (let dx = -9; dx <= 9; dx++) {
+  const moonY = 34;
+  for (let dy = -10; dy <= 10; dy++) {
+    for (let dx = -10; dx <= 10; dx++) {
       const distMain = dx * dx + dy * dy;
       const distCut = (dx - 4) * (dx - 4) + (dy + 2) * (dy + 2);
-      if (distMain <= 72 && distCut >= 48) {
-        putWrap(skyPx, moonX + dx, moonY + dy, distMain > 52 ? 26 : 2);
+      if (distMain <= 84 && distCut >= 54) {
+        putWrap(skyPx, moonX + dx, moonY + dy, distMain > 62 ? 26 : 2);
       }
     }
   }
@@ -680,31 +683,31 @@ function buildRetroParallaxBackdropLayers(): {
       }
     }
   };
-  drawCloud(42, 42, 1.0);
-  drawCloud(126, 26, 0.7);
-  drawCloud(210, 48, 0.9);
-  drawCloud(296, 36, 0.85);
+  drawCloud(42, 74, 1.0);
+  drawCloud(126, 52, 0.72);
+  drawCloud(210, 82, 0.92);
+  drawCloud(296, 66, 0.85);
 
   // Seamless periodic distant mountain ridges (period = 320px) on transparent layer
   const twoPi = Math.PI * 2;
   for (let x = 0; x < width; x++) {
     const t = (x / width) * twoPi;
     const ridge1 =
-      Math.abs(Math.sin(t * 1.5)) * 28 +
-      Math.abs(Math.sin(t * 3 + 0.8)) * 12 +
-      Math.sin(t * 2 + 1.4) * 6;
-    const peakY = Math.round(118 - ridge1);
+      Math.abs(Math.sin(t * 1.5)) * 34 +
+      Math.abs(Math.sin(t * 3 + 0.8)) * 14 +
+      Math.sin(t * 2 + 1.4) * 7;
+    const peakY = Math.round(176 - ridge1);
     const prevT = (((x - 1 + width) % width) / width) * twoPi;
     const prevY = Math.round(
-      118 -
-        (Math.abs(Math.sin(prevT * 1.5)) * 28 +
-          Math.abs(Math.sin(prevT * 3 + 0.8)) * 12 +
-          Math.sin(prevT * 2 + 1.4) * 6)
+      176 -
+        (Math.abs(Math.sin(prevT * 1.5)) * 34 +
+          Math.abs(Math.sin(prevT * 3 + 0.8)) * 14 +
+          Math.sin(prevT * 2 + 1.4) * 7)
     );
     const sunwardSlope = peakY <= prevY;
 
     for (let y = peakY; y < height; y++) {
-      if (y - peakY < 5 && peakY < 96) {
+      if (y - peakY < 6 && peakY < 148) {
         mountainsPx[y * width + x] = sunwardSlope ? 26 : 16;
       } else {
         mountainsPx[y * width + x] = sunwardSlope ? 50 : 43;
@@ -716,9 +719,9 @@ function buildRetroParallaxBackdropLayers(): {
   for (let x = 0; x < width; x++) {
     const t = (x / width) * twoPi;
     const hillH =
-      142 -
+      200 -
       Math.round(
-        Math.sin(t * 2 + 0.5) * 8 +
+        Math.sin(t * 2 + 0.5) * 9 +
           Math.sin(t * 4 - 0.6) * 4 +
           (x % 14 === 0 || x % 14 === 1 ? 3 : 0)
       );
@@ -726,7 +729,7 @@ function buildRetroParallaxBackdropLayers(): {
       if (y === hillH || y === hillH + 1) {
         mountainsPx[y * width + x] = 24;
       } else {
-        mountainsPx[y * width + x] = y > 152 ? 51 : 56;
+        mountainsPx[y * width + x] = y > 212 ? 51 : 56;
       }
     }
   }
@@ -1361,30 +1364,30 @@ export const STARTER_BLOCKLY_JSON = JSON.stringify({
           {
             type: 'craft_set_checkpoint',
             fields: { NAME: 'start' },
-            inputs: { X: num(48), Y: num(152) },
+            inputs: { X: num(48), Y: num(200) },
           },
           // Moving ferry platform over the mid-level plasma trench
           { type: 'craft_set_actor_platform', fields: { ACTOR: 'lift1', MODE: 'oneway' } },
           {
             type: 'craft_actor_patrol',
             fields: { ACTOR: 'lift1' },
-            inputs: { X1: num(496), Y1: num(128), X2: num(572), Y2: num(128), SPEED: num(1.1) },
+            inputs: { X1: num(496), Y1: num(176), X2: num(572), Y2: num(176), SPEED: num(1.1) },
           },
           // Enemy walker patrols & Boss patrol
           {
             type: 'craft_actor_patrol',
             fields: { ACTOR: 'walker1' },
-            inputs: { X1: num(284), Y1: num(152), X2: num(380), Y2: num(152), SPEED: num(0.95) },
+            inputs: { X1: num(284), Y1: num(200), X2: num(380), Y2: num(200), SPEED: num(0.95) },
           },
           {
             type: 'craft_actor_patrol',
             fields: { ACTOR: 'walker2' },
-            inputs: { X1: num(604), Y1: num(152), X2: num(688), Y2: num(152), SPEED: num(1.15) },
+            inputs: { X1: num(604), Y1: num(200), X2: num(688), Y2: num(200), SPEED: num(1.15) },
           },
           {
             type: 'craft_actor_patrol',
             fields: { ACTOR: 'boss' },
-            inputs: { X1: num(864), Y1: num(146), X2: num(944), Y2: num(146), SPEED: num(1.25) },
+            inputs: { X1: num(864), Y1: num(194), X2: num(944), Y2: num(194), SPEED: num(1.25) },
           },
           say('player', 'SPACE JUMP · F SHOOT · E BEAM', 3.2),
         ]),
@@ -1637,9 +1640,9 @@ export function createStarterPlatformerSnapshot(): StoreCartridgeSnapshot {
     updatedAtMs: now,
   };
 
-  // 3.2-screen scrolling Lo-Res action level (64x12 tiles = 1024x192 in 320x180 viewport)
+  // 3.2-screen scrolling action level (64x15 tiles = 1024x240 in 320x240 4:3 viewport)
   const cols = 64;
-  const rows = 12;
+  const rows = 15;
   const tiles = new Array<number>(cols * rows).fill(0);
   const solid = new Array<number>(cols * rows).fill(0);
   const palette = [
@@ -1658,53 +1661,53 @@ export function createStarterPlatformerSnapshot(): StoreCartridgeSnapshot {
     solid[idx] = zoneCode;
   };
 
-  // Ground row 10 (grass top) & row 11 (deep stone/dirt), with seamless two-row water trenches
+  // Ground row 13 (grass top) & row 14 (deep stone/dirt), with seamless two-row water trenches
   for (let c = 0; c < cols; c++) {
     if ((c >= 12 && c <= 16) || (c >= 30 && c <= 36)) {
-      setCell(c, 10, 3, 2); // Water surface
-      setCell(c, 11, 6, 2); // Deep water body
+      setCell(c, 13, 3, 2); // Water surface
+      setCell(c, 14, 6, 2); // Deep water body
     } else {
-      setCell(c, 10, 1, 1); // Top ground with grass
-      setCell(c, 11, 5, 1); // Deep ground (no grass)
+      setCell(c, 13, 1, 1); // Top ground with grass
+      setCell(c, 14, 5, 1); // Deep ground (no grass)
     }
   }
 
   // Sector 1: Bunker steps & bridge over Trench 1
-  setCell(8, 9, 2, 1);
-  setCell(9, 9, 2, 1);
-  setCell(9, 8, 2, 1);
-  for (let c = 12; c <= 16; c++) setCell(c, 7, 4, 4);
+  setCell(8, 12, 2, 1);
+  setCell(9, 12, 2, 1);
+  setCell(9, 11, 2, 1);
+  for (let c = 12; c <= 16; c++) setCell(c, 10, 4, 4);
 
   // Sector 2: Multi-tier combat corridor + Turret deck
-  for (let c = 21; c <= 24; c++) setCell(c, 7, 4, 4);
-  setCell(27, 9, 2, 1);
-  setCell(28, 9, 2, 1);
-  setCell(28, 8, 2, 1);
+  for (let c = 21; c <= 24; c++) setCell(c, 10, 4, 4);
+  setCell(27, 12, 2, 1);
+  setCell(28, 12, 2, 1);
+  setCell(28, 11, 2, 1);
 
   // High bonus girder above Trench 2 (crossed by moving lift1 below)
-  for (let c = 32; c <= 34; c++) setCell(c, 6, 4, 4);
+  for (let c = 32; c <= 34; c++) setCell(c, 9, 4, 4);
 
   // Sector 3: Boss Arena flank girders & Goal dais
-  for (let c = 48; c <= 51; c++) setCell(c, 7, 4, 4);
-  for (let c = 55; c <= 57; c++) setCell(c, 7, 4, 4);
-  setCell(60, 9, 2, 1);
-  setCell(61, 9, 2, 1);
-  setCell(62, 9, 2, 1);
+  for (let c = 48; c <= 51; c++) setCell(c, 10, 4, 4);
+  for (let c = 55; c <= 57; c++) setCell(c, 10, 4, 4);
+  setCell(60, 12, 2, 1);
+  setCell(61, 12, 2, 1);
+  setCell(62, 12, 2, 1);
 
   const sceneObjects: SceneObjectPlacement[] = [
-    { id: 'obj-player', name: 'player', assetId: 'ast-demo-hero', x: 48, y: 152, tag: 'player', size: 16 },
-    { id: 'obj-walker1', name: 'walker1', assetId: 'ast-demo-walker', x: 320, y: 152, tag: 'enemy', size: 16 },
-    { id: 'obj-turret1', name: 'turret1', assetId: 'ast-demo-turret', x: 376, y: 104, tag: 'enemy', size: 16 },
-    { id: 'obj-lift1', name: 'lift1', assetId: 'ast-demo-lift', x: 528, y: 128, tag: 'platform', size: 32 },
-    { id: 'obj-walker2', name: 'walker2', assetId: 'ast-demo-walker', x: 640, y: 152, tag: 'enemy', size: 16 },
-    { id: 'obj-turret2', name: 'turret2', assetId: 'ast-demo-turret', x: 808, y: 104, tag: 'enemy', size: 16 },
-    { id: 'obj-boss', name: 'boss', assetId: 'ast-demo-boss', x: 912, y: 146, tag: 'boss', size: 28 },
-    { id: 'obj-coin1', name: 'coin1', assetId: 'ast-demo-coin', x: 104, y: 132, tag: 'coin', size: 16 },
-    { id: 'obj-coin2', name: 'coin2', assetId: 'ast-demo-coin', x: 232, y: 92, tag: 'coin', size: 16 },
-    { id: 'obj-coin3', name: 'coin3', assetId: 'ast-demo-coin', x: 360, y: 92, tag: 'coin', size: 16 },
-    { id: 'obj-coin4', name: 'coin4', assetId: 'ast-demo-coin', x: 536, y: 76, tag: 'coin', size: 16 },
-    { id: 'obj-coin5', name: 'coin5', assetId: 'ast-demo-coin', x: 792, y: 92, tag: 'coin', size: 16 },
-    { id: 'obj-goal', name: 'goal', assetId: 'ast-demo-goal', x: 984, y: 136, tag: 'goal', size: 16 },
+    { id: 'obj-player', name: 'player', assetId: 'ast-demo-hero', x: 48, y: 200, tag: 'player', size: 16 },
+    { id: 'obj-walker1', name: 'walker1', assetId: 'ast-demo-walker', x: 320, y: 200, tag: 'enemy', size: 16 },
+    { id: 'obj-turret1', name: 'turret1', assetId: 'ast-demo-turret', x: 376, y: 152, tag: 'enemy', size: 16 },
+    { id: 'obj-lift1', name: 'lift1', assetId: 'ast-demo-lift', x: 528, y: 176, tag: 'platform', size: 32 },
+    { id: 'obj-walker2', name: 'walker2', assetId: 'ast-demo-walker', x: 640, y: 200, tag: 'enemy', size: 16 },
+    { id: 'obj-turret2', name: 'turret2', assetId: 'ast-demo-turret', x: 808, y: 152, tag: 'enemy', size: 16 },
+    { id: 'obj-boss', name: 'boss', assetId: 'ast-demo-boss', x: 912, y: 194, tag: 'boss', size: 28 },
+    { id: 'obj-coin1', name: 'coin1', assetId: 'ast-demo-coin', x: 104, y: 180, tag: 'coin', size: 16 },
+    { id: 'obj-coin2', name: 'coin2', assetId: 'ast-demo-coin', x: 232, y: 140, tag: 'coin', size: 16 },
+    { id: 'obj-coin3', name: 'coin3', assetId: 'ast-demo-coin', x: 360, y: 140, tag: 'coin', size: 16 },
+    { id: 'obj-coin4', name: 'coin4', assetId: 'ast-demo-coin', x: 536, y: 124, tag: 'coin', size: 16 },
+    { id: 'obj-coin5', name: 'coin5', assetId: 'ast-demo-coin', x: 792, y: 140, tag: 'coin', size: 16 },
+    { id: 'obj-goal', name: 'goal', assetId: 'ast-demo-goal', x: 984, y: 184, tag: 'goal', size: 16 },
   ];
 
   const sceneTriggers: SceneTriggerZone[] = [
@@ -1713,7 +1716,7 @@ export function createStarterPlatformerSnapshot(): StoreCartridgeSnapshot {
       name: 'cp_sector2',
       kind: 'checkpoint',
       x: 280,
-      y: 112,
+      y: 160,
       w: 28,
       h: 48,
       once: true,
@@ -1723,7 +1726,7 @@ export function createStarterPlatformerSnapshot(): StoreCartridgeSnapshot {
       name: 'cp_boss',
       kind: 'checkpoint',
       x: 708,
-      y: 112,
+      y: 160,
       w: 28,
       h: 48,
       once: true,
@@ -1735,7 +1738,7 @@ export function createStarterPlatformerSnapshot(): StoreCartridgeSnapshot {
       x: 704,
       y: 0,
       w: 320,
-      h: 192,
+      h: 240,
     },
   ];
 
@@ -1850,7 +1853,7 @@ export function createStarterPlatformerSnapshot(): StoreCartridgeSnapshot {
       description:
         'Armored cyber-bot action demo! Arrows/WASD move, Space jump, F/X/J plasma cannon, E/C lightning beam. Features patrolling bots, firing turrets, moving hover lift, checkpoints, camera-lock boss arena & live HUD.',
       stageWidth: 320,
-      stageHeight: 180,
+      stageHeight: 240,
       stageGrid: false,
       scenes: [
         {

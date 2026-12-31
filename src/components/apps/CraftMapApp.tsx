@@ -99,6 +99,7 @@ export interface CraftMapAppProps {
   onImportAndApplyLibraryAsset?: (draft: AssetDraft) => void;
   onPlayFromHere?: (sceneId: string, worldX: number, worldY: number) => void;
   tileSelectRequest?: { assetId: string; nonce: number } | null;
+  isWindowActive?: boolean;
 }
 
 const NUMERIC_ZOOM_STEPS: readonly (1 | 2 | 3 | 4 | 5 | 6)[] = [1, 2, 3, 4, 5, 6];
@@ -115,6 +116,7 @@ export function CraftMapApp({
   onImportAndApplyLibraryAsset,
   onPlayFromHere,
   tileSelectRequest,
+  isWindowActive = true,
 }: CraftMapAppProps) {
   const { stageWidth, stageHeight } = clampStageResolution(rawStageWidth, rawStageHeight);
   const resolvedScenes = useMemo(
@@ -387,6 +389,10 @@ export function CraftMapApp({
   }, [tileSelectRequest, tileBrushEntries]);
 
   useEffect(() => {
+    if (!isWindowActive) {
+      spacePanHeldRef.current = false;
+      return;
+    }
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'Space') {
         const tag = (e.target as HTMLElement | null)?.tagName;
@@ -406,7 +412,7 @@ export function CraftMapApp({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, []);
+  }, [isWindowActive]);
 
   useEffect(() => {
     const el = zoomScrollRef.current;
@@ -458,6 +464,7 @@ export function CraftMapApp({
   }, [commitTilemap]);
 
   useEffect(() => {
+    if (!isWindowActive) return;
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -474,7 +481,7 @@ export function CraftMapApp({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [handleUndo, handleRedo]);
+  }, [handleUndo, handleRedo, isWindowActive]);
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current;

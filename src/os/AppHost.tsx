@@ -509,6 +509,7 @@ export function AppHost(props: AppHostProps) {
               props.onResetStage?.();
             }}
             tileSelectRequest={props.stageTileSelectRequest}
+            isWindowActive={focusedWindowId === 'craft-map'}
           />
         );
       case 'craft-paint':
@@ -528,6 +529,7 @@ export function AppHost(props: AppHostProps) {
             onSaveToExplorerLibrary={props.onSaveToExplorerLibrary}
             onSendTileToStage={props.onSendTileToStage}
             onNotify={props.onNotify}
+            isWindowActive={focusedWindowId === 'craft-paint'}
           />
         );
       case 'craft-store':

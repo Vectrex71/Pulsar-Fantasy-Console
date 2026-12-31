@@ -596,7 +596,7 @@ export function StorePublishModal({
                     />
                   </div>
                   {subCoverDataUrl && (
-                    <div className="mt-1.5 overflow-hidden rounded-lg border border-[var(--craft-divider)] bg-[#090D16] w-32 aspect-[16/9]">
+                    <div className="mt-1.5 overflow-hidden rounded-lg border border-[var(--craft-divider)] bg-[#090D16] w-28 aspect-[4/3]">
                       <img
                         src={subCoverDataUrl}
                         alt="Selected cover preview"
@@ -656,7 +656,7 @@ export function StorePublishModal({
                                 : 'border-[var(--craft-divider)] hover:border-[var(--craft-accent)]/70'
                             }`}
                           >
-                            <div className="aspect-[16/9] w-full overflow-hidden bg-[#090D16]">
+                            <div className="aspect-[4/3] w-full overflow-hidden bg-[#090D16]">
                               <img
                                 src={choice.previewUrl}
                                 alt={choice.label}
@@ -732,7 +732,7 @@ export function StorePublishModal({
               </p>
               <div className="overflow-hidden rounded-xl border border-[var(--craft-divider)] bg-[var(--craft-surface)]/75">
                 {submissionPackage.metadataItem.coverDataUrl && (
-                  <div className="aspect-[16/9] max-h-[200px] w-full overflow-hidden border-b border-[var(--craft-divider)] bg-[#090D16]">
+                  <div className="aspect-[4/3] max-h-[220px] w-full overflow-hidden border-b border-[var(--craft-divider)] bg-[#090D16]">
                     <img
                       src={submissionPackage.metadataItem.coverDataUrl}
                       alt="Disk cover preview"

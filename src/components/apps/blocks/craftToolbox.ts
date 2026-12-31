@@ -456,6 +456,16 @@ export const CRAFT_TOOLBOX: Blockly.utils.toolbox.ToolboxDefinition = {
         },
         {
           kind: 'block',
+          type: 'craft_draw_circle_outline',
+          inputs: {
+            X: numShadow(320),
+            Y: numShadow(180),
+            R: numShadow(36),
+            W: numShadow(1),
+          },
+        },
+        {
+          kind: 'block',
           type: 'craft_draw_line',
           inputs: {
             X1: numShadow(40),
@@ -482,6 +492,51 @@ export const CRAFT_TOOLBOX: Blockly.utils.toolbox.ToolboxDefinition = {
           kind: 'block',
           type: 'craft_draw_pixel',
           inputs: { X: numShadow(100), Y: numShadow(100) },
+        },
+        {
+          kind: 'block',
+          type: 'craft_draw_dot_sphere',
+          inputs: {
+            X: numShadow(320),
+            Y: numShadow(180),
+            R: numShadow(90),
+            LABEL: textShadow('PULSAR'),
+            SPEED: numShadow(0.9),
+          },
+          fields: {
+            COLOR: '9',
+            ACCENT: '14',
+          },
+        },
+        {
+          kind: 'block',
+          type: 'craft_draw_pseudo3d_road',
+          inputs: {
+            Y: numShadow(150),
+            SCROLL: numShadow(0),
+            CURVE: numShadow(0),
+            OFFSET: numShadow(0),
+          },
+          fields: {
+            ROAD: '0',
+            GRASS: '4',
+            CURB: '3',
+          },
+        },
+        {
+          kind: 'block',
+          type: 'craft_draw_mini_raycast',
+          inputs: {
+            X: numShadow(48),
+            Y: numShadow(144),
+            ANGLE: numShadow(0),
+            FOV: numShadow(60),
+          },
+          fields: {
+            WALL: '9',
+            FLOOR: '0',
+            CEIL: '11',
+          },
         },
         {
           kind: 'block',
@@ -839,7 +894,7 @@ export const CRAFT_TOOLBOX: Blockly.utils.toolbox.ToolboxDefinition = {
         {
           kind: 'block',
           type: 'text_length',
-          inputs: { VALUE: textShadow('PULSAR 16') },
+          inputs: { VALUE: textShadow('PULSAR') },
         },
         {
           kind: 'block',
@@ -849,22 +904,22 @@ export const CRAFT_TOOLBOX: Blockly.utils.toolbox.ToolboxDefinition = {
         {
           kind: 'block',
           type: 'text_indexOf',
-          inputs: { VALUE: textShadow('PULSAR 16 OS'), FIND: textShadow('OS') },
+          inputs: { VALUE: textShadow('PULSAR OS'), FIND: textShadow('OS') },
         },
         {
           kind: 'block',
           type: 'text_charAt',
-          inputs: { VALUE: textShadow('PULSAR 16') },
+          inputs: { VALUE: textShadow('PULSAR') },
         },
         {
           kind: 'block',
           type: 'text_getSubstring',
-          inputs: { STRING: textShadow('PULSAR 16 OS') },
+          inputs: { STRING: textShadow('PULSAR OS') },
         },
         {
           kind: 'block',
           type: 'text_changeCase',
-          inputs: { TEXT: textShadow('pulsar 16') },
+          inputs: { TEXT: textShadow('pulsar') },
         },
         {
           kind: 'block',
@@ -874,7 +929,7 @@ export const CRAFT_TOOLBOX: Blockly.utils.toolbox.ToolboxDefinition = {
         {
           kind: 'block',
           type: 'craft_text_contains',
-          inputs: { TEXT: textShadow('PULSAR 16 OS'), FIND: textShadow('16') },
+          inputs: { TEXT: textShadow('PULSAR OS'), FIND: textShadow('OS') },
         },
         {
           kind: 'block',

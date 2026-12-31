@@ -64,7 +64,7 @@ function buildCartridgeIconSvg(cartridge: CraftCartridge): string {
 export function buildStandaloneWebAppHtml(
   cartridge: CraftCartridge,
   copperStops: number[],
-  authorName = 'PULSAR 16 Creator',
+  authorName = 'PULSAR Creator',
   options: { pwaBundleMode?: boolean } = {}
 ): string {
   const fileV1: CraftCartridgeFileV1 = serializeCartridgeV1(cartridge, copperStops, authorName);
@@ -137,7 +137,7 @@ export function buildStandaloneWebAppHtml(
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#141c28" />
-  <meta name="description" content="${titleEsc} — Built with PULSAR 16 (${stageW}x${stageH} · 60Hz · EHB-64)" />
+  <meta name="description" content="${titleEsc} — Built with PULSAR (${stageW}x${stageH} · 60Hz · EHB-64)" />
   <title>${titleEsc}</title>
   ${manifestLink}
   <style>
@@ -381,7 +381,7 @@ export function downloadOfflinePwaZip(
     {
       name: fileV1.meta.title,
       short_name: fileV1.meta.title.slice(0, 12),
-      description: `${fileV1.meta.title} — Built with PULSAR 16 (640x360 · 60Hz · EHB-64)`,
+      description: `${fileV1.meta.title} — Built with PULSAR (320x240 · Max 512x384 · 60Hz · EHB-64)`,
       start_url: './index.html',
       display: 'standalone',
       orientation: 'landscape',
@@ -424,10 +424,10 @@ self.addEventListener('fetch', (event) => {
 });
 `;
 
-  const readme = `${fileV1.meta.title} — PULSAR 16 Offline PWA & Desktop Export Bundle
+  const readme = `${fileV1.meta.title} — PULSAR Offline PWA & Desktop Export Bundle
 ==================================================================
-Hardware Contract: 640x360 (16:9) · 60Hz Fixed VBlank · PULSAR 16 EHB-64
-Cartridge Format : PULSAR 16 Cartridge v1 (cartridge.pulsar.json)
+Hardware Contract: 320x240 Default (4:3) · Max 512x384 · 60Hz Fixed VBlank · PULSAR EHB-64
+Cartridge Format : PULSAR Cartridge v1 (cartridge.pulsar.json)
 Dependencies     : NONE (100% Standalone & Offline)
 
 1) INSTANT PLAY (Windows / macOS / Linux)

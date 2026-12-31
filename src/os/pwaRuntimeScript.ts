@@ -2053,13 +2053,17 @@ export function buildOfflineRuntimeScript(): string {
         stopEmitter(name) { emitters.delete(String(name)); },
         clearParticles() { particles = []; emitters.clear(); },
         clearDrawings() { drawings.length = 0; },
-        drawRect(x, y, w, h, ci) { drawings.push({ kind: 'rect', x, y, w, h, colorIdx: ci }); },
-        drawRectOutline(x, y, w, h, ci) { drawings.push({ kind: 'rect-outline', x, y, w, h, colorIdx: ci }); },
-        drawCircle(x, y, r, ci) { drawings.push({ kind: 'circle', x, y, r, colorIdx: ci }); },
-        drawLine(x1, y1, x2, y2, ci, lw) { drawings.push({ kind: 'line', x1, y1, x2, y2, colorIdx: ci, width: lw || 2 }); },
-        drawPixel(x, y, ci) { drawings.push({ kind: 'pixel', x, y, colorIdx: ci }); },
-        drawBar(x, y, w, h, val, max, ci, hud) { drawings.push({ kind: 'bar', x, y, w, h, value: val, max: max || 100, colorIdx: ci, hud: !!hud }); },
-        drawText(text, x, y, ci, sz, hud) { drawings.push({ kind: 'text', text: String(text), x, y, colorIdx: ci, fontSize: sz || 14, hud: !!hud }); },
+        drawRect(x, y, w, h, ci) { if (drawings.length >= 2600) drawings.splice(0, 200); drawings.push({ kind: 'rect', x, y, w, h, colorIdx: ci }); },
+        drawRectOutline(x, y, w, h, ci) { if (drawings.length >= 2600) drawings.splice(0, 200); drawings.push({ kind: 'rect-outline', x, y, w, h, colorIdx: ci }); },
+        drawCircle(x, y, r, ci) { if (drawings.length >= 2600) drawings.splice(0, 200); drawings.push({ kind: 'circle', x, y, r, colorIdx: ci }); },
+        drawCircleOutline(x, y, r, ci, lw) { if (drawings.length >= 2600) drawings.splice(0, 200); drawings.push({ kind: 'circle-outline', x, y, r: Math.max(1, r), colorIdx: ci, width: Math.max(1, Math.min(12, Math.round(lw || 1))) }); },
+        drawLine(x1, y1, x2, y2, ci, lw) { if (drawings.length >= 2600) drawings.splice(0, 200); drawings.push({ kind: 'line', x1, y1, x2, y2, colorIdx: ci, width: lw || 2 }); },
+        drawPixel(x, y, ci, sz) { if (drawings.length >= 2600) drawings.splice(0, 200); drawings.push({ kind: 'pixel', x, y, colorIdx: ci, size: sz ? Math.max(1, Math.min(8, Math.round(sz))) : 1 }); },
+        drawDotSphere(x, y, r, ci, aci, lbl, spd) { if (drawings.length >= 2600) drawings.splice(0, 200); drawings.push({ kind: 'dot-sphere', x, y, r: Math.max(12, Math.min(240, r || 80)), colorIdx: ci, accentColorIdx: aci == null ? 14 : aci, label: String(lbl || '').slice(0, 12), speed: Number.isFinite(spd) ? spd : 0.9 }); },
+        drawPseudo3dRoad(hy, sc, cv, off, rci, gci, cci) { if (drawings.length >= 2600) drawings.splice(0, 200); drawings.push({ kind: 'pseudo3d-road', horizonY: Number.isFinite(hy) ? hy : 150, scroll: Number.isFinite(sc) ? sc : 0, curve: Number.isFinite(cv) ? cv : 0, offset: Number.isFinite(off) ? off : 0, colorIdx: rci == null ? 0 : rci, grassColorIdx: gci == null ? 4 : gci, curbColorIdx: cci == null ? 3 : cci }); },
+        drawMiniRaycast(x, y, ang, fov, wci, fci, cci) { if (drawings.length >= 2600) drawings.splice(0, 200); drawings.push({ kind: 'mini-raycast', x: Number.isFinite(x) ? x : 48, y: Number.isFinite(y) ? y : 144, angleDeg: Number.isFinite(ang) ? ang : 0, fovDeg: Number.isFinite(fov) ? fov : 60, colorIdx: wci == null ? 9 : wci, floorColorIdx: fci == null ? 0 : fci, ceilColorIdx: cci == null ? 11 : cci }); },
+        drawBar(x, y, w, h, val, max, ci, hud) { if (drawings.length >= 2600) drawings.splice(0, 200); drawings.push({ kind: 'bar', x, y, w, h, value: val, max: max || 100, colorIdx: ci, hud: !!hud }); },
+        drawText(text, x, y, ci, sz, hud) { if (drawings.length >= 2600) drawings.splice(0, 200); drawings.push({ kind: 'text', text: String(text), x, y, colorIdx: ci, fontSize: sz || 14, hud: !!hud }); },
         // Audio
         playAssetSound(assetId) {
           const a = findAssetByIdOrName(assetId);
@@ -2551,9 +2555,13 @@ export function buildOfflineRuntimeScript(): string {
             case 'craft_draw_rect': api.drawRect(toNum(evalExpr(inBlock(cur, 'X'), ctx)), toNum(evalExpr(inBlock(cur, 'Y'), ctx)), toNum(evalExpr(inBlock(cur, 'W'), ctx)), toNum(evalExpr(inBlock(cur, 'H'), ctx)), Number(fVal(cur, 'COLOR', 6))); break;
             case 'craft_draw_rect_outline': api.drawRectOutline(toNum(evalExpr(inBlock(cur, 'X'), ctx)), toNum(evalExpr(inBlock(cur, 'Y'), ctx)), toNum(evalExpr(inBlock(cur, 'W'), ctx)), toNum(evalExpr(inBlock(cur, 'H'), ctx)), Number(fVal(cur, 'COLOR', 2))); break;
             case 'craft_draw_circle': api.drawCircle(toNum(evalExpr(inBlock(cur, 'X'), ctx)), toNum(evalExpr(inBlock(cur, 'Y'), ctx)), toNum(evalExpr(inBlock(cur, 'R'), ctx)), Number(fVal(cur, 'COLOR', 5))); break;
+            case 'craft_draw_circle_outline': api.drawCircleOutline(toNum(evalExpr(inBlock(cur, 'X'), ctx)), toNum(evalExpr(inBlock(cur, 'Y'), ctx)), toNum(evalExpr(inBlock(cur, 'R'), ctx)), Number(fVal(cur, 'COLOR', 9)), toNum(evalExpr(inBlock(cur, 'W'), ctx)) || 1); break;
             case 'craft_draw_line': api.drawLine(toNum(evalExpr(inBlock(cur, 'X1'), ctx)), toNum(evalExpr(inBlock(cur, 'Y1'), ctx)), toNum(evalExpr(inBlock(cur, 'X2'), ctx)), toNum(evalExpr(inBlock(cur, 'Y2'), ctx)), Number(fVal(cur, 'COLOR', 2)), toNum(evalExpr(inBlock(cur, 'W'), ctx)) || 2); break;
             case 'craft_draw_lightning': api.drawLightning(toNum(evalExpr(inBlock(cur, 'X1'), ctx)), toNum(evalExpr(inBlock(cur, 'Y1'), ctx)), toNum(evalExpr(inBlock(cur, 'X2'), ctx)), toNum(evalExpr(inBlock(cur, 'Y2'), ctx)), Number(fVal(cur, 'COLOR', 14)), toNum(evalExpr(inBlock(cur, 'W'), ctx)) || 2, toNum(evalExpr(inBlock(cur, 'JITTER'), ctx)), toNum(evalExpr(inBlock(cur, 'SEC'), ctx))); break;
-            case 'craft_draw_pixel': api.drawPixel(toNum(evalExpr(inBlock(cur, 'X'), ctx)), toNum(evalExpr(inBlock(cur, 'Y'), ctx)), Number(fVal(cur, 'COLOR', 2))); break;
+            case 'craft_draw_pixel': api.drawPixel(toNum(evalExpr(inBlock(cur, 'X'), ctx)), toNum(evalExpr(inBlock(cur, 'Y'), ctx)), Number(fVal(cur, 'COLOR', 2)), 1); break;
+            case 'craft_draw_dot_sphere': { const spd = toNum(evalExpr(inBlock(cur, 'SPEED'), ctx)); api.drawDotSphere(toNum(evalExpr(inBlock(cur, 'X'), ctx)), toNum(evalExpr(inBlock(cur, 'Y'), ctx)), toNum(evalExpr(inBlock(cur, 'R'), ctx)) || 80, Number(fVal(cur, 'COLOR', 9)), Number(fVal(cur, 'ACCENT', 14)), toStr(evalExpr(inBlock(cur, 'LABEL'), ctx)), Number.isFinite(spd) && spd !== 0 ? spd : 0.9); break; }
+            case 'craft_draw_pseudo3d_road': api.drawPseudo3dRoad(toNum(evalExpr(inBlock(cur, 'Y'), ctx)), toNum(evalExpr(inBlock(cur, 'SCROLL'), ctx)), toNum(evalExpr(inBlock(cur, 'CURVE'), ctx)), toNum(evalExpr(inBlock(cur, 'OFFSET'), ctx)), Number(fVal(cur, 'ROAD', 0)), Number(fVal(cur, 'GRASS', 4)), Number(fVal(cur, 'CURB', 3))); break;
+            case 'craft_draw_mini_raycast': api.drawMiniRaycast(toNum(evalExpr(inBlock(cur, 'X'), ctx)), toNum(evalExpr(inBlock(cur, 'Y'), ctx)), toNum(evalExpr(inBlock(cur, 'ANGLE'), ctx)), toNum(evalExpr(inBlock(cur, 'FOV'), ctx)) || 60, Number(fVal(cur, 'WALL', 9)), Number(fVal(cur, 'FLOOR', 0)), Number(fVal(cur, 'CEIL', 11))); break;
             case 'craft_draw_bar': api.drawBar(toNum(evalExpr(inBlock(cur, 'X'), ctx)), toNum(evalExpr(inBlock(cur, 'Y'), ctx)), toNum(evalExpr(inBlock(cur, 'W'), ctx)), toNum(evalExpr(inBlock(cur, 'H'), ctx)), toNum(evalExpr(inBlock(cur, 'VAL'), ctx)), toNum(evalExpr(inBlock(cur, 'MAX'), ctx)) || 100, Number(fVal(cur, 'COLOR', 4)), false); break;
             case 'craft_draw_hud_bar': api.drawBar(toNum(evalExpr(inBlock(cur, 'X'), ctx)), toNum(evalExpr(inBlock(cur, 'Y'), ctx)), toNum(evalExpr(inBlock(cur, 'W'), ctx)), toNum(evalExpr(inBlock(cur, 'H'), ctx)), toNum(evalExpr(inBlock(cur, 'VAL'), ctx)), toNum(evalExpr(inBlock(cur, 'MAX'), ctx)) || 100, Number(fVal(cur, 'COLOR', 4)), true); break;
             case 'craft_clear_drawings': api.clearDrawings(); break;
@@ -3102,22 +3110,155 @@ export function buildOfflineRuntimeScript(): string {
         }
       }
 
+      const MINI_FONT_3X5 = { '0': 31599, '1': 11415, '2': 29671, '3': 29647, '4': 23497, '5': 31183, '6': 31215, '7': 29258, '8': 31727, '9': 31695, A: 11245, B: 27566, C: 29263, D: 27502, E: 31143, F: 31140, G: 29423, H: 23533, I: 29847, J: 4719, K: 23469, L: 18727, M: 24429, N: 31597, O: 31599, P: 31716, Q: 31609, R: 27565, S: 31183, T: 29842, U: 23407, V: 23402, W: 23549, X: 23213, Y: 23186, Z: 29351, '.': 2, '-': 448, '!': 9346, ':': 1040, ' ': 0 };
+      function drawDotSphere(cx, cy, radius, colorHex, accentHex, label, timeSec, speed) {
+        const r = Math.max(12, Math.min(240, radius));
+        const yaw = timeSec * (Number.isFinite(speed) ? speed : 0.9);
+        const tilt = 0.32 + Math.sin(timeSec * 0.45) * 0.08;
+        const cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt), cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+        ctx.save(); ctx.fillStyle = colorHex; ctx.strokeStyle = colorHex;
+        for (let i = 1; i < 13; i++) {
+          const phi = (i / 13) * Math.PI - Math.PI * 0.5, cosPhi = Math.cos(phi), sinPhi = Math.sin(phi);
+          const lonCount = Math.max(8, Math.round(26 * cosPhi));
+          for (let j = 0; j < lonCount; j++) {
+            const theta = (j / lonCount) * Math.PI * 2, lx = cosPhi * Math.cos(theta), lz = cosPhi * Math.sin(theta);
+            const rx = lx * cosY - lz * sinY, rz0 = lx * sinY + lz * cosY;
+            const ry = sinPhi * cosTilt - rz0 * sinTilt, rz = sinPhi * sinTilt + rz0 * cosTilt;
+            const depth = (rz + 1) * 0.5, sz = depth > 0.68 ? 2 : 1;
+            ctx.globalAlpha = 0.16 + depth * 0.72;
+            ctx.fillRect(Math.round(cx + rx * r), Math.round(cy + ry * r), sz, sz);
+          }
+        }
+        const cleanLabel = String(label || '').toUpperCase().slice(0, 12);
+        if (cleanLabel.length > 0) {
+          ctx.fillStyle = accentHex;
+          const cols = cleanLabel.length * 4, arcSpan = Math.min(Math.PI * 1.45, Math.max(0.9, cleanLabel.length * 0.24));
+          const startAngle = -yaw * 1.15, dotSize = Math.max(2, Math.round(r / 30));
+          for (let ci = 0; ci < cleanLabel.length; ci++) {
+            const glyph = MINI_FONT_3X5[cleanLabel[ci]] || 0; if (!glyph) continue;
+            for (let gx = 0; gx < 3; gx++) {
+              const theta = startAngle + ((ci * 4 + gx) / cols - 0.5) * arcSpan, cosT = Math.cos(theta), sinT = Math.sin(theta);
+              for (let gy = 0; gy < 5; gy++) {
+                if ((glyph & (1 << ((4 - gy) * 3 + (2 - gx)))) === 0) continue;
+                const phi = (gy - 2) * 0.105, cosPhi = Math.cos(phi), ry0 = Math.sin(phi);
+                const rx = cosPhi * sinT, rz0 = cosPhi * cosT;
+                const ry = ry0 * cosTilt - rz0 * sinTilt, rz = ry0 * sinTilt + rz0 * cosTilt;
+                if (rz < -0.55) continue;
+                const depth = (rz + 1) * 0.5;
+                ctx.globalAlpha = rz > 0 ? 0.45 + depth * 0.55 : 0.14 + depth * 0.22;
+                ctx.fillRect(Math.round(cx + rx * (r * 1.03)) - (dotSize >> 1), Math.round(cy + ry * (r * 1.03)) - (dotSize >> 1), dotSize, dotSize);
+              }
+            }
+          }
+        }
+        ctx.lineWidth = 1;
+        for (let b = 0; b < 4; b++) {
+          const phi = (b % 2 === 0 ? -0.58 : 0.52) + Math.sin(timeSec * 0.8 + b * 1.7) * 0.14;
+          const theta = yaw * 0.85 + b * (Math.PI * 0.5) + 0.4, cosPhi = Math.cos(phi);
+          const lx = cosPhi * Math.cos(theta), lz = cosPhi * Math.sin(theta), ry0 = Math.sin(phi);
+          const ry = ry0 * cosTilt - lz * sinTilt, rz = ry0 * sinTilt + lz * cosTilt;
+          if (rz < -0.2) continue;
+          const bx = cx + lx * r, by = cy + ry * r, pulse = (timeSec * 0.9 + b * 0.25) % 1, vis = Math.max(0.25, (rz + 0.2) / 1.2);
+          ctx.strokeStyle = b % 2 === 0 ? '#ffffff' : colorHex;
+          for (let ring = 0; ring < 3; ring++) {
+            const rp = (pulse + ring * 0.33) % 1;
+            ctx.globalAlpha = (1 - rp) * 0.7 * vis;
+            ctx.beginPath(); ctx.arc(bx, by, 3 + rp * (r * 0.28), 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.95 * vis;
+          ctx.fillRect(Math.round(bx - 1), Math.round(by - 1), 3, 3);
+        }
+        ctx.restore();
+      }
+
+      const FALLBACK_RAY_SOLID = new Uint8Array([1,1,1,1,1,1,1,1,1,1, 1,0,0,0,0,0,0,0,0,1, 1,0,1,1,0,0,1,0,0,1, 1,0,1,0,0,0,1,0,0,1, 1,0,0,0,0,0,0,0,0,1, 1,0,0,0,1,0,0,1,0,1, 1,0,1,0,1,0,0,1,0,1, 1,0,1,0,0,0,0,0,0,1, 1,0,0,0,0,0,0,0,0,1, 1,1,1,1,1,1,1,1,1,1]);
+      function drawPseudo3dRoad(horizonY, scroll, curve, offset, roadHex, grassHex, curbHex) {
+        const hy = Math.max(0, Math.min(H - 8, Math.round(horizonY))), roadH = H - hy; if (roadH <= 0) return;
+        const bandH = roadH > 180 ? 3 : 2;
+        const safeCurve = Number.isFinite(curve) ? Math.max(-2.5, Math.min(2.5, curve)) : 0;
+        const safeOffset = Number.isFinite(offset) ? Math.max(-2, Math.min(2, offset)) : 0;
+        const safeScroll = Number.isFinite(scroll) ? scroll : 0;
+        ctx.save();
+        for (let sy = 0; sy < roadH; sy += bandH) {
+          const y = hy + sy, p = (sy + bandH * 0.5) / roadH, z = 1 / (p + 0.08);
+          const stripe = Math.floor(z * 1.15 + safeScroll * 0.08) & 1;
+          ctx.globalAlpha = 1; ctx.fillStyle = grassHex; ctx.fillRect(0, y, W, bandH);
+          if (stripe === 1) { ctx.globalAlpha = 0.2; ctx.fillStyle = '#000000'; ctx.fillRect(0, y, W, bandH); ctx.globalAlpha = 1; }
+          const persp = 1 - p, cx = W * 0.5 + safeCurve * persp * persp * W * 0.28 - safeOffset * p * W * 0.3;
+          const halfW = (0.045 + p * 0.52) * W, curbW = Math.max(2, halfW * 0.11);
+          ctx.fillStyle = stripe === 0 ? curbHex : '#f4f8fc';
+          ctx.fillRect(Math.round(cx - halfW - curbW), y, Math.round(halfW * 2 + curbW * 2), bandH);
+          ctx.fillStyle = roadHex; ctx.fillRect(Math.round(cx - halfW), y, Math.round(halfW * 2), bandH);
+          if (stripe === 1) { ctx.globalAlpha = 0.16; ctx.fillStyle = '#000000'; ctx.fillRect(Math.round(cx - halfW), y, Math.round(halfW * 2), bandH); ctx.globalAlpha = 1; }
+          if (stripe === 0) { const dashW = Math.max(1, Math.round(halfW * 0.045)); ctx.fillStyle = '#f4f8fc'; ctx.globalAlpha = 0.85; ctx.fillRect(Math.round(cx - dashW * 0.5), y, dashW, bandH); }
+        }
+        const hazeH = Math.min(26, Math.round(roadH * 0.16));
+        if (hazeH > 2) { ctx.globalAlpha = 0.28; ctx.fillStyle = '#0a0f1c'; ctx.fillRect(0, hy, W, Math.round(hazeH * 0.45)); ctx.globalAlpha = 0.12; ctx.fillRect(0, hy + Math.round(hazeH * 0.45), W, Math.round(hazeH * 0.55)); }
+        ctx.restore();
+      }
+      function drawMiniRaycast(worldX, worldY, angleDeg, fovDeg, wallHex, floorHex, ceilHex) {
+        const hasWalls = runtimeTilemap && runtimeTilemap.cols >= 2 && runtimeTilemap.rows >= 2 && runtimeTilemap.solid.some((v) => v === 1);
+        const cols = hasWalls ? runtimeTilemap.cols : 10, rows = hasWalls ? runtimeTilemap.rows : 10;
+        const solid = hasWalls ? runtimeTilemap.solid : FALLBACK_RAY_SOLID;
+        const tileSize = hasWalls ? TILE_SIZE : 32;
+        let posX = (Number.isFinite(worldX) ? worldX : tileSize * 1.5) / tileSize;
+        let posY = (Number.isFinite(worldY) ? worldY : tileSize * 1.5) / tileSize;
+        if (!hasWalls && (posX < 1 || posX > cols - 1 || posY < 1 || posY > rows - 1)) { posX = 1.5; posY = 4.5; }
+        else { posX = Math.max(0.2, Math.min(cols - 0.2, posX)); posY = Math.max(0.2, Math.min(rows - 0.2, posY)); }
+        const baseAngle = ((Number.isFinite(angleDeg) ? angleDeg : 0) * Math.PI) / 180;
+        const fovRad = ((Number.isFinite(fovDeg) ? Math.max(20, Math.min(120, fovDeg)) : 60) * Math.PI) / 180;
+        const halfH = H * 0.5, colW = W > 420 ? 4 : 3, maxDist = Math.max(12, Math.min(28, Math.max(cols, rows) * 1.4));
+        ctx.save();
+        ctx.fillStyle = ceilHex; ctx.fillRect(0, 0, W, Math.ceil(halfH));
+        ctx.fillStyle = floorHex; ctx.fillRect(0, Math.floor(halfH), W, Math.ceil(halfH));
+        ctx.fillStyle = '#000000'; ctx.globalAlpha = 0.42; ctx.fillRect(0, Math.round(halfH - H * 0.14), W, Math.round(H * 0.28)); ctx.globalAlpha = 1;
+        const rayCount = Math.ceil(W / colW);
+        for (let i = 0; i < rayCount; i++) {
+          const camX = (i / Math.max(1, rayCount - 1)) * 2 - 1, rayAng = baseAngle + camX * (fovRad * 0.5);
+          const dirX = Math.cos(rayAng), dirY = Math.sin(rayAng);
+          let mapX = Math.floor(posX), mapY = Math.floor(posY);
+          const deltaDistX = dirX === 0 ? 1e30 : Math.abs(1 / dirX), deltaDistY = dirY === 0 ? 1e30 : Math.abs(1 / dirY);
+          let stepX = dirX < 0 ? -1 : 1, sideDistX = dirX < 0 ? (posX - mapX) * deltaDistX : (mapX + 1 - posX) * deltaDistX;
+          let stepY = dirY < 0 ? -1 : 1, sideDistY = dirY < 0 ? (posY - mapY) * deltaDistY : (mapY + 1 - posY) * deltaDistY;
+          let hit = false, side = 0, steps = 0;
+          while (!hit && steps < 48) {
+            steps += 1;
+            if (sideDistX < sideDistY) { sideDistX += deltaDistX; mapX += stepX; side = 0; } else { sideDistY += deltaDistY; mapY += stepY; side = 1; }
+            if (mapX < 0 || mapY < 0 || mapX >= cols || mapY >= rows || solid[mapY * cols + mapX] === 1) hit = true;
+          }
+          if (!hit) continue;
+          const rawDist = side === 0 ? sideDistX - deltaDistX : sideDistY - deltaDistY;
+          const perpDist = Math.max(0.08, rawDist * Math.cos(rayAng - baseAngle)); if (perpDist > maxDist) continue;
+          const lineH = Math.min(H * 2, Math.round(H / perpDist)), drawY = Math.round(halfH - lineH * 0.5);
+          const wallX = side === 0 ? posY + rawDist * dirY : posX + rawDist * dirX, frac = wallX - Math.floor(wallX);
+          ctx.globalAlpha = 1; ctx.fillStyle = wallHex; ctx.fillRect(i * colW, drawY, colW, lineH);
+          const shade = Math.min(0.9, Math.min(0.84, (perpDist / maxDist) * 0.88) + (side === 1 ? 0.28 : 0) + (frac < 0.06 || frac > 0.94 ? 0.24 : 0));
+          if (shade > 0.02) { ctx.fillStyle = '#070b14'; ctx.globalAlpha = shade; ctx.fillRect(i * colW, drawY, colW, lineH); }
+        }
+        ctx.restore();
+      }
+
       function drawCmdList(hudOnly) {
+        let lastCi = -1, c = '';
         for (const cmd of drawings) {
           if (!!cmd.hud !== hudOnly) continue;
-          const c = col(cmd.colorIdx);
-          ctx.fillStyle = c; ctx.strokeStyle = c;
-          if (cmd.kind === 'rect') ctx.fillRect(Math.round(cmd.x), Math.round(cmd.y), Math.round(cmd.w), Math.round(cmd.h));
+          if (cmd.colorIdx !== lastCi) { lastCi = cmd.colorIdx; c = col(cmd.colorIdx); ctx.fillStyle = c; ctx.strokeStyle = c; }
+          if (cmd.kind === 'pixel') { const s = cmd.size || 1; ctx.fillRect(Math.round(cmd.x), Math.round(cmd.y), s, s); }
+          else if (cmd.kind === 'rect') ctx.fillRect(Math.round(cmd.x), Math.round(cmd.y), Math.round(cmd.w), Math.round(cmd.h));
           else if (cmd.kind === 'rect-outline') { ctx.lineWidth = 2; ctx.strokeRect(Math.round(cmd.x) + 1, Math.round(cmd.y) + 1, Math.max(0, Math.round(cmd.w) - 2), Math.max(0, Math.round(cmd.h) - 2)); }
           else if (cmd.kind === 'circle') { ctx.beginPath(); ctx.arc(cmd.x, cmd.y, cmd.r, 0, Math.PI * 2); ctx.fill(); }
+          else if (cmd.kind === 'circle-outline') { ctx.lineWidth = cmd.width || 1; ctx.beginPath(); ctx.arc(cmd.x, cmd.y, cmd.r, 0, Math.PI * 2); ctx.stroke(); }
           else if (cmd.kind === 'line') { ctx.lineWidth = cmd.width; ctx.beginPath(); ctx.moveTo(cmd.x1, cmd.y1); ctx.lineTo(cmd.x2, cmd.y2); ctx.stroke(); }
-          else if (cmd.kind === 'pixel') ctx.fillRect(Math.round(cmd.x), Math.round(cmd.y), 2, 2);
+          else if (cmd.kind === 'dot-sphere') { drawDotSphere(cmd.x, cmd.y, cmd.r, c, col(cmd.accentColorIdx), cmd.label, performance.now() * 0.001, cmd.speed); lastCi = -1; }
+          else if (cmd.kind === 'pseudo3d-road') { drawPseudo3dRoad(cmd.horizonY, cmd.scroll, cmd.curve, cmd.offset, c, col(cmd.grassColorIdx), col(cmd.curbColorIdx)); lastCi = -1; }
+          else if (cmd.kind === 'mini-raycast') { drawMiniRaycast(cmd.x, cmd.y, cmd.angleDeg, cmd.fovDeg, c, col(cmd.floorColorIdx), col(cmd.ceilColorIdx)); lastCi = -1; }
           else if (cmd.kind === 'bar') {
             const ratio = Math.max(0, Math.min(1, cmd.max > 0 ? cmd.value / cmd.max : 0));
             const rx = Math.round(cmd.x), ry = Math.round(cmd.y), rw = Math.max(4, Math.round(cmd.w)), rh = Math.max(4, Math.round(cmd.h));
             ctx.fillStyle = 'rgba(15,23,42,0.72)'; ctx.fillRect(rx, ry, rw, rh);
             ctx.fillStyle = c; ctx.fillRect(rx + 1, ry + 1, Math.round((rw - 2) * ratio), rh - 2);
             ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.strokeRect(rx + 0.5, ry + 0.5, rw - 1, rh - 1);
+            lastCi = -1;
           } else if (cmd.kind === 'text') {
             ctx.font = 'bold ' + cmd.fontSize + 'px monospace';
             ctx.fillText(cmd.text, Math.round(cmd.x), Math.round(cmd.y));
@@ -3402,9 +3543,9 @@ export function buildOfflineRuntimeScript(): string {
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(cartSpriteCanvas, (W - 40) / 2, (H - 120) / 2, 40, 40);
         ctx.textAlign = 'center'; ctx.font = 'bold 13px monospace'; ctx.fillStyle = '#F8FAFC';
-        ctx.fillText((CARTRIDGE.meta.title || 'PULSAR 16').slice(0, 24).toUpperCase(), W / 2, (H - 120) / 2 + 64);
+        ctx.fillText((CARTRIDGE.meta.title || 'PULSAR').slice(0, 24).toUpperCase(), W / 2, (H - 120) / 2 + 64);
         ctx.font = 'bold 10px monospace'; ctx.fillStyle = '#94A3B8';
-        ctx.fillText('PULSAR 16 · ' + W + 'x' + H + ' · 60HZ', W / 2, (H - 120) / 2 + 82);
+        ctx.fillText('PULSAR · ' + W + 'x' + H + ' · 60HZ', W / 2, (H - 120) / 2 + 82);
         const bars = 8, lit = Math.min(bars, Math.max(1, Math.ceil(p * (bars + 1))));
         const sq = 12, gap = 6, tw = bars * sq + (bars - 1) * gap;
         for (let i = 0; i < bars; i++) {
@@ -3482,7 +3623,7 @@ export function buildOfflineRuntimeScript(): string {
       ctx.fillStyle = 'rgba(16,20,31,0.6)';
       ctx.fillRect(10, 10, 210, 22);
       ctx.font = 'bold 11px monospace'; ctx.fillStyle = '#F4F8FC';
-      ctx.fillText((CARTRIDGE.meta.title || 'PULSAR 16').slice(0, 18).toUpperCase() + ' · PREVIEW', 18, 25);
+      ctx.fillText((CARTRIDGE.meta.title || 'PULSAR').slice(0, 18).toUpperCase() + ' · PREVIEW', 18, 25);
     }
 
     let sbLast = performance.now(), sbAcc = 0;
