@@ -398,7 +398,7 @@ describe('Local cartridge sanitizers & GitHub Store submission packaging', () =>
         lastVy = vy;
       },
       setActorFlip: () => {},
-      isKeyDown: (k: string) => (k === ' ' ? spaceHeld : k === 'w' ? !spaceHeld : false),
+      isKeyDown: (k: string) => (k === ' ' ? spaceHeld : k === 'ArrowUp' ? !spaceHeld : false),
       isActorGrounded: () => true,
       playSfx: (s: string) => {
         if (s === 'jump') jumpSfx = true;
@@ -504,7 +504,7 @@ describe('Local cartridge sanitizers & GitHub Store submission packaging', () =>
     expect(spawnedActors.has('proj_1')).toBe(false);
     expect(spawnedActors.has('walker1')).toBe(false);
 
-    // Also verify W key jump + goal collection via declarative collision
+    // Also verify ArrowUp key jump + goal collection via declarative collision
     spaceHeld = false;
     lastVy = 0;
     jumpSfx = false;

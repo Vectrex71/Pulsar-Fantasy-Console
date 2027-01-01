@@ -1014,7 +1014,7 @@ export const STARTER_CONTROLS_JSON = JSON.stringify({
               { type: 'craft_set_actor_flip', fields: { ACTOR: 'player', AXIS: 'x', STATE: 'OFF' } },
             ]
           ),
-          // Jump (Space / ArrowUp / W / Gamepad A)
+          // Jump (Space / ArrowUp / Gamepad A)
           ifDo(
             logicOp(
               'AND',
@@ -1024,11 +1024,7 @@ export const STARTER_CONTROLS_JSON = JSON.stringify({
                 logicOp(
                   'OR',
                   keyHeld('ArrowUp'),
-                  logicOp(
-                    'OR',
-                    keyHeld('w'),
-                    { type: 'craft_gamepad_button', fields: { PAD: '0', BTN: 'a' } }
-                  )
+                  { type: 'craft_gamepad_button', fields: { PAD: '0', BTN: 'a' } }
                 )
               ),
               logicOp(
@@ -1068,23 +1064,15 @@ export const STARTER_CONTROLS_JSON = JSON.stringify({
       {
         ...chain([
           { type: 'craft_event_tick' },
-          // Plasma Cannon Fire (F / X / J / Gamepad X) using self-cleaning projectiles
+          // Plasma Cannon Fire (X / Gamepad X) using self-cleaning projectiles
           ifDo(
             logicOp(
               'AND',
               cmp('LTE', { block: vget(VAR_FIRE_CD) }, num(0)),
               logicOp(
                 'OR',
-                keyHeld('f'),
-                logicOp(
-                  'OR',
-                  keyHeld('x'),
-                  logicOp(
-                    'OR',
-                    keyHeld('j'),
-                    { type: 'craft_gamepad_button', fields: { PAD: '0', BTN: 'x' } }
-                  )
-                )
+                keyHeld('x'),
+                { type: 'craft_gamepad_button', fields: { PAD: '0', BTN: 'x' } }
               )
             ),
             [
@@ -1093,19 +1081,15 @@ export const STARTER_CONTROLS_JSON = JSON.stringify({
               sfx('laser'),
             ]
           ),
-          // Iconic Turrican Lightning Whip / Beam (E / C / Gamepad B)
+          // Iconic Turrican Lightning Whip / Beam (C / Gamepad B)
           ifDo(
             logicOp(
               'AND',
               cmp('LTE', { block: vget(VAR_BEAM_CD) }, num(0)),
               logicOp(
                 'OR',
-                keyHeld('e'),
-                logicOp(
-                  'OR',
-                  keyHeld('c'),
-                  { type: 'craft_gamepad_button', fields: { PAD: '0', BTN: 'b' } }
-                )
+                keyHeld('c'),
+                { type: 'craft_gamepad_button', fields: { PAD: '0', BTN: 'b' } }
               )
             ),
             [
@@ -1851,7 +1835,7 @@ export function createStarterPlatformerSnapshot(): StoreCartridgeSnapshot {
       coderName: 'PULSAR Crew',
       credits: 'Turrican 0.2 — Playable 16-bit Run-&-Gun Showcase',
       description:
-        'Armored cyber-bot action demo! Arrows/WASD move, Space jump, F/X/J plasma cannon, E/C lightning beam. Features patrolling bots, firing turrets, moving hover lift, checkpoints, camera-lock boss arena & live HUD.',
+        'Armored cyber-bot action demo! Features patrolling bots, firing turrets, moving hover lift, checkpoints, camera-lock boss arena & live HUD.',
       stageWidth: 320,
       stageHeight: 240,
       stageGrid: false,

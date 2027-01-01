@@ -385,7 +385,7 @@ export function registerMediaControlBlocks(): void {
         );
       this.setOutput(true, 'Number');
       this.setColour('#0891B2');
-      this.setTooltip('Unified -1 to +1 axis combining Arrow Keys, WASD, and Gamepad 1 D-Pad/Stick.');
+      this.setTooltip('Unified -1 to +1 axis combining Arrow Keys and Gamepad 1 D-Pad/Stick.');
     },
   };
 

@@ -1967,11 +1967,11 @@ export function CraftStageApp({
       const keys = keysRef.current;
       let val = 0;
       if (axis === 'horizontal') {
-        if (keys.has('arrowleft') || keys.has('a')) val -= 1;
-        if (keys.has('arrowright') || keys.has('d')) val += 1;
+        if (keys.has('arrowleft')) val -= 1;
+        if (keys.has('arrowright')) val += 1;
       } else {
-        if (keys.has('arrowup') || keys.has('w')) val -= 1;
-        if (keys.has('arrowdown') || keys.has('s')) val += 1;
+        if (keys.has('arrowup')) val -= 1;
+        if (keys.has('arrowdown')) val += 1;
       }
       const pad = readGamepadSnapshot(0);
       if (pad) {

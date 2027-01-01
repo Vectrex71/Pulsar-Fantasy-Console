@@ -80,7 +80,7 @@ export const HELP_TUTORIAL_STEPS: HelpTutorialStep[] = [
     title: 'Playtest, Back Up (DH0:) & Share',
     summary: 'Run your game on Stage, back up locally, export offline, or publish.',
     instructions: [
-      'Click the central Play button in the top menu bar (or open Stage) and test with Arrows/WASD + Space or a gamepad.',
+      'Click the central Play button in the top menu bar (or open Stage) and test with Arrows + Space / X / C or a gamepad.',
       'Connect a local DH0: folder in Preferences so your workspace mirrors automatically every 1.5 seconds.',
       'Export a standalone Offline WebApp (.html) or PWA (.zip) from Project, or open Publish to submit to the community Store & Arcade.',
     ],

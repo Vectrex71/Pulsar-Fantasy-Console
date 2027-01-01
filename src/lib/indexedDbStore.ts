@@ -278,6 +278,42 @@ export const pulsarIdbStore = {
     }
   },
 
+  async loadArcadeFavorites(): Promise<string[] | null> {
+    const db = await openPulsarDb();
+    if (!db) return null;
+    try {
+      const tx = db.transaction(STORE_META, 'readonly');
+      const rec = await requestToPromise(
+        tx.objectStore(STORE_META).get('arcadeFavorites') as IDBRequest<StoredMetaRecord | undefined>
+      );
+      if (!rec || typeof rec.value !== 'string') return [];
+      const parsed = JSON.parse(rec.value) as unknown;
+      if (!Array.isArray(parsed)) return [];
+      return Array.from(
+        new Set(parsed.filter((id): id is string => typeof id === 'string' && id.trim().length > 0))
+      );
+    } catch {
+      return null;
+    }
+  },
+
+  async saveArcadeFavorites(ids: string[]): Promise<boolean> {
+    const db = await openPulsarDb();
+    if (!db) return false;
+    try {
+      const clean = Array.from(
+        new Set(ids.filter((id) => typeof id === 'string' && id.trim().length > 0))
+      );
+      const tx = db.transaction(STORE_META, 'readwrite');
+      const rec: StoredMetaRecord = { key: 'arcadeFavorites', value: JSON.stringify(clean) };
+      tx.objectStore(STORE_META).put(rec);
+      await txDone(tx);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
   async loadAllLibraryAssets(): Promise<LibraryAsset[]> {
     const db = await openPulsarDb();
     if (!db) return [];

@@ -1056,7 +1056,7 @@ export function LandingPage({
                       <span className="landing-mono text-[#f2f4f8]">256×192</span> retro 4:3 ·{' '}
                       <span className="landing-mono text-[#f2f4f8]">256×256</span> square 1:1 ·{' '}
                       <span className="landing-mono text-[#f2f4f8]">512×384</span> Hi-Res 4:3 at{' '}
-                      <span className="landing-mono text-[#f2f4f8]">60 Hz</span>
+                      <span className="landing-mono whitespace-nowrap text-[#f2f4f8]">60 Hz</span>
                     </dd>
                   </div>
                   <div className="grid grid-cols-1 gap-1.5 py-4 sm:grid-cols-12 sm:items-baseline sm:gap-4">
@@ -1096,7 +1096,7 @@ export function LandingPage({
                     <dd className="text-sm leading-relaxed text-[#a0acb8] sm:col-span-8">
                       <span className="landing-mono text-[#f2f4f8]">64 scenes</span> and{' '}
                       <span className="landing-mono text-[#f2f4f8]">256 assets</span> per project
-                      (sprites, tiles, audio, backdrops)
+                      (sprites, tiles, audio, backdrops, fonts, text/code)
                     </dd>
                   </div>
                 </dl>
@@ -1110,7 +1110,10 @@ export function LandingPage({
                     </dt>
                     <dd className="text-sm leading-relaxed text-[#a0acb8] sm:col-span-8">
                       Up to <span className="landing-mono text-[#f2f4f8]">256×128 tiles</span>{' '}
-                      (4096×2048 px), <span className="landing-mono text-[#f2f4f8]">2 layers</span>{' '}
+                      (4096×2048 px),{' '}
+                      <span className="landing-mono whitespace-nowrap text-[#f2f4f8]">
+                        2 layers
+                      </span>{' '}
                       (BG + FG), 128 animated tiles/map
                     </dd>
                   </div>
@@ -1120,7 +1123,7 @@ export function LandingPage({
                     </dt>
                     <dd className="text-sm leading-relaxed text-[#a0acb8] sm:col-span-8">
                       <span className="landing-mono text-[#f2f4f8]">512 objects</span> per scene,
-                      moving platforms, and 6 tile zones incl. 45° slopes
+                      moving platforms, and 7 tile zones (6 special incl. 45° slopes)
                     </dd>
                   </div>
                   <div className="grid grid-cols-1 gap-1.5 py-4 sm:grid-cols-12 sm:items-baseline sm:gap-4">
@@ -1128,9 +1131,10 @@ export function LandingPage({
                       Logic &amp; controls
                     </dt>
                     <dd className="text-sm leading-relaxed text-[#a0acb8] sm:col-span-8">
-                      Visual blocks (<span className="landing-mono text-[#f2f4f8]">512 KB</span>{' '}
-                      per scene), keyboard, mouse, USB/Bluetooth gamepads, plus portrait &amp;
-                      landscape handheld touch deck (RESET / PAUSE / PLAY &amp; ON/OFF switch)
+                      Visual blocks (<span className="landing-mono text-[#f2f4f8]">~500 KB</span>{' '}
+                      per scene), universal A/B/C (<span className="landing-mono whitespace-nowrap text-[#f2f4f8]">Space / X / C</span>),
+                      mouse, USB/Bluetooth gamepads, plus portrait &amp; landscape handheld touch
+                      deck (RESET / PAUSE / PLAY &amp; ON/OFF switch)
                     </dd>
                   </div>
                   <div className="grid grid-cols-1 gap-1.5 py-4 sm:grid-cols-12 sm:items-baseline sm:gap-4">

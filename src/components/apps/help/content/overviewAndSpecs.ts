@@ -57,7 +57,7 @@ export const OVERVIEW_AND_SPECS_CHAPTERS: HelpChapter[] = [
           {
             type: 'shortcuts',
             items: [
-              { keys: 'Arrows / WASD', description: 'Move player (D-Pad) in Stage' },
+              { keys: 'Arrows', description: 'Move player (D-Pad) in Stage' },
               { keys: 'Space', description: 'Button A — Jump / confirm' },
               { keys: 'X', description: 'Button B — Fire / secondary action' },
               { keys: 'C', description: 'Button C — Interact / beam / open doors' },

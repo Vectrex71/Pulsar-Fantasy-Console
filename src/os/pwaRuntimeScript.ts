@@ -1974,9 +1974,9 @@ export function buildOfflineRuntimeScript(): string {
         getLastKeyPressed() { return lastKeyPressed; },
         getInputAxis(axis) {
           if (axis === 'vertical') {
-            return (keys.has('arrowdown') || keys.has('s') ? 1 : 0) - (keys.has('arrowup') || keys.has('w') ? 1 : 0);
+            return (keys.has('arrowdown') ? 1 : 0) - (keys.has('arrowup') ? 1 : 0);
           }
-          return (keys.has('arrowright') || keys.has('d') ? 1 : 0) - (keys.has('arrowleft') || keys.has('a') ? 1 : 0);
+          return (keys.has('arrowright') ? 1 : 0) - (keys.has('arrowleft') ? 1 : 0);
         },
         isGamepadConnected(idx) { return !!readPad(idx); },
         isGamepadButtonDown(idx, btn) {
@@ -3535,7 +3535,7 @@ export function buildOfflineRuntimeScript(): string {
     window.addEventListener('keydown', (e) => {
       const k = e.key.toLowerCase();
       if (e.key === 'Escape' && isFs) { e.preventDefault(); exitFullscreen(); return; }
-      if (['arrowup','arrowdown','arrowleft','arrowright',' ','w','a','s','d'].includes(k)) {
+      if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) {
         e.preventDefault(); keys.add(k);
         if (k === ' ') { sim.vy = -6.8; playSfx('jump'); }
       }
@@ -3545,8 +3545,8 @@ export function buildOfflineRuntimeScript(): string {
     function stepSandbox() {
       sim.tick++;
       const spd = (cfg.spriteSpeed || 4) * 0.8;
-      const mx = (keys.has('arrowright') || keys.has('d') ? 1 : 0) - (keys.has('arrowleft') || keys.has('a') ? 1 : 0);
-      const my = (keys.has('arrowdown') || keys.has('s') ? 1 : 0) - (keys.has('arrowup') || keys.has('w') ? 1 : 0);
+      const mx = (keys.has('arrowright') ? 1 : 0) - (keys.has('arrowleft') ? 1 : 0);
+      const my = (keys.has('arrowdown') ? 1 : 0) - (keys.has('arrowup') ? 1 : 0);
       if (mx !== 0) sim.vx = mx * spd * 1.4; else sim.vx *= 0.88;
       if (my !== 0) sim.vy = my * spd * 1.3; else if (cfg.bounceEnabled) sim.vy += 0.3; else sim.vy *= 0.88;
       sim.x += sim.vx; sim.y += sim.vy;

@@ -26,7 +26,7 @@ export const HELP_KEYWORD_INDEX: HelpKeywordEntry[] = [
   { term: 'Hardware Specifications', summary: 'Video modes, 60 Hz loop, 64 colors & 4-channel audio', chapterId: 'hardware-specs', sectionId: 'video-modes', keywords: ['specs', 'resolution', 'cpu', 'vblank'] },
   { term: 'Hitbox Editor', summary: 'Tight collision rectangles for sprites & tiles', chapterId: 'tools-creation', sectionId: 'tool-hitbox', keywords: ['collision', 'physics', 'clipping'] },
   { term: 'IndexedDB', summary: 'Primary browser database for projects, assets & wallpapers', chapterId: 'storage-architecture', sectionId: 'three-layers', keywords: ['database', 'browser storage', 'local'] },
-  { term: 'Keyboard Shortcuts', summary: 'Stage controls, Esc, right-click menus & multi-select', chapterId: 'welcome', sectionId: 'desktop-navigation', keywords: ['wasd', 'arrows', 'space', 'hotkeys'] },
+  { term: 'Keyboard Shortcuts', summary: 'Stage controls, Esc, right-click menus & multi-select', chapterId: 'welcome', sectionId: 'desktop-navigation', keywords: ['arrows', 'space', 'hotkeys'] },
   { term: 'Live Radio', summary: 'Taskbar tuner with built-in chiptune stations & custom URLs', chapterId: 'live-radio', sectionId: 'how-to-listen', keywords: ['music', 'streaming', 'volume'] },
   { term: 'localStorage', summary: 'Stores lightweight profile, theme, icon positions & prefs', chapterId: 'storage-architecture', sectionId: 'three-layers', keywords: ['storage', 'browser', 'profile'] },
   { term: 'Map Editor', summary: 'Tilemaps, multi-scene levels & solid collision flags', chapterId: 'tools-creation', sectionId: 'tool-map', keywords: ['tiles', 'level editor', 'world'] },
