@@ -1058,148 +1058,152 @@ export function MobileArcadeView({
                         />
                       </div>
                     )}
-                  </button>
-
-                  {/* Top-Left Overlaid Identity, Author/Genre & Rating */}
-                  <div
-                    className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start bg-[linear-gradient(to_bottom,rgba(7,11,20,0.92)_0%,rgba(7,11,20,0.74)_56%,rgba(7,11,20,0.28)_82%,transparent_100%)] ${
-                      isPhoneLandscape ? 'gap-1.5 px-2 pt-2 pb-6' : 'gap-2 px-3 pt-2.5 pb-8'
-                    }`}
-                  >
-                    {game.coverDataUrl && !isPhoneLandscape && (
-                      <div className="shrink-0 pt-0.5">
-                        <CraftCartridgeIcon
-                          iconKey={game.iconKey}
-                          variant={resolveCartridgeVariant(
-                            game.id,
-                            false,
-                            game.category,
-                            game.cartridgeColor
-                          )}
-                          size="sm"
-                          coverDataUrl={diskStickerUrl}
-                        />
-                      </div>
-                    )}
-                    <div className="min-w-0 flex-1 space-y-0.5">
-                      <div className="flex items-center gap-1.5">
-                        <h2
-                          className={`truncate font-pixel font-bold text-[#f8fafc] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${
-                            isPhoneLandscape ? 'text-[8.5px]' : 'text-[10.5px]'
-                          }`}
-                        >
-                          {game.title}
-                        </h2>
-                        {isDemo && (
-                          <span className="shrink-0 rounded border border-amber-400/50 bg-amber-950/90 px-1 py-0.5 font-pixel text-[6px] font-bold leading-none text-amber-300">
-                            DEMO
-                          </span>
-                        )}
-                      </div>
-                      <p
-                        className={`truncate font-mono-tech font-medium text-[#7dd3fc] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${
-                          isPhoneLandscape ? 'text-[9px]' : 'text-[10px]'
-                        }`}
-                      >
-                        by {game.authorName}
-                        {!isPhoneLandscape && gameGenres.length > 0
-                          ? ` · ${gameGenres.map((gid) => getGameGenreLabel(gid)).join(' / ')}`
-                          : ''}
-                      </p>
-                      <div className="pointer-events-auto inline-flex items-center gap-1.5 pt-0.5">
-                        <div
-                          className="flex items-center gap-0.5"
-                          role="group"
-                          aria-label={
-                            count > 0
-                              ? `Rate ${game.title} (${score.toFixed(1)} out of 5 stars)`
-                              : `Rate ${game.title}`
-                          }
-                        >
-                          {[1, 2, 3, 4, 5].map((star) => {
-                            const filled = count > 0 ? star <= filledCount : false;
-                            return (
-                              <button
-                                key={star}
-                                type="button"
-                                onClick={() => handleRateGame(ratingKey, star)}
-                                aria-label={`Rate ${star} out of 5 stars`}
-                                className="cursor-pointer transition-transform hover:scale-115"
-                              >
-                                <Star
-                                  size={isPhoneLandscape ? 10 : 11}
-                                  className={
-                                    filled
-                                      ? 'fill-amber-400 text-amber-400'
-                                      : 'text-white/45 hover:fill-amber-300/60 hover:text-amber-300'
-                                  }
-                                />
-                              </button>
-                            );
-                          })}
-                        </div>
-                        <span className="font-mono-tech text-[9.5px] tabular-nums text-[#e2e8f0] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-                          {count > 0 ? `${score.toFixed(1)} (${count})` : 'Rate'}
-                        </span>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleToggleFavorite(ratingKey)}
-                      aria-label={
-                        isFav
-                          ? `Remove ${game.title} from My Favs`
-                          : `Add ${game.title} to My Favs`
-                      }
-                      aria-pressed={isFav}
-                      title={isFav ? 'Remove from My Favs' : 'Save to My Favs'}
-                      className={`pointer-events-auto inline-flex shrink-0 items-center justify-center rounded-lg border backdrop-blur-xs transition-colors cursor-pointer ${
-                        isPhoneLandscape ? 'h-6 w-6' : 'h-8 w-8'
-                      } ${
-                        isFav
-                          ? 'border-amber-400/70 bg-amber-500/25 text-amber-300 hover:bg-amber-500/35'
-                          : 'border-white/18 bg-[#070b14]/65 text-white/75 hover:border-amber-400/50 hover:bg-[#070b14]/85 hover:text-amber-200'
-                      }`}
-                    >
-                      <Bookmark
-                        size={isPhoneLandscape ? 12 : 14}
-                        className={isFav ? 'fill-amber-400 text-amber-300' : ''}
-                      />
-                    </button>
-                  </div>
-
-                  {/* Bottom Overlaid Description & Compact Play Action */}
-                  <div
-                    className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-end bg-[linear-gradient(to_top,rgba(7,11,20,0.95)_0%,rgba(7,11,20,0.82)_60%,rgba(7,11,20,0.34)_84%,transparent_100%)] ${
-                      isPhoneLandscape ? 'px-2 pt-6 pb-2' : 'gap-2.5 px-3 pt-10 pb-2.5'
-                    }`}
-                  >
-                    {!isPhoneLandscape && (
-                      <p className="line-clamp-3 min-w-0 flex-1 font-mono-tech text-[10px] leading-snug text-[#e2e8f0] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-                        {game.description}
-                      </p>
-                    )}
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => void handlePlayGame(game, true)}
-                      className={`pointer-events-auto inline-flex shrink-0 items-center justify-center bg-[#2563eb] font-pixel font-bold tracking-wider text-white transition-colors hover:bg-[#1d4ed8] disabled:opacity-60 cursor-pointer whitespace-nowrap ${
-                        isPhoneLandscape
-                          ? 'h-6 gap-1 rounded-md px-2 text-[7px] shadow-[0_2px_10px_rgba(37,99,235,0.45)]'
-                          : 'h-8 gap-1.5 rounded-lg px-3 text-[8px] shadow-[0_3px_14px_rgba(37,99,235,0.45)]'
+                    {/* Centered translucent white Play triangle on hover / focus / tap */}
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-0 z-20 flex items-center justify-center transition-all duration-150 ${
+                        isBusy
+                          ? 'bg-black/25 opacity-100'
+                          : 'opacity-0 scale-90 group-hover:opacity-100 group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:scale-100 group-active:opacity-100 group-active:scale-100'
                       }`}
                     >
                       {isBusy ? (
-                        <Loader2 size={isPhoneLandscape ? 10 : 12} className="animate-spin" />
+                        <Loader2
+                          size={isPhoneLandscape ? 30 : 42}
+                          className="animate-spin text-white/90 drop-shadow-[0_4px_16px_rgba(0,0,0,0.75)]"
+                        />
                       ) : (
-                        <Play size={isPhoneLandscape ? 10 : 12} />
+                        <Play
+                          size={isPhoneLandscape ? 38 : 56}
+                          className="translate-x-[2px] fill-white/75 text-white/90 drop-shadow-[0_4px_18px_rgba(0,0,0,0.72)]"
+                        />
                       )}
-                      <span>
-                        {isBusy ? (isPhoneLandscape ? '...' : 'LOADING...') : isPhoneLandscape ? 'PLAY' : 'PLAY NOW'}
+                    </span>
+                  </button>
+
+                  {/* Top-Left Overlaid Identity, Author, Genre Tags & Rating below Disk */}
+                  <div
+                    className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col bg-[linear-gradient(to_bottom,rgba(7,11,20,0.92)_0%,rgba(7,11,20,0.74)_60%,rgba(7,11,20,0.28)_84%,transparent_100%)] ${
+                      isPhoneLandscape ? 'gap-1 px-2 pt-2 pb-6' : 'gap-1.5 px-3 pt-2.5 pb-8'
+                    }`}
+                  >
+                    <div className={`flex items-start ${isPhoneLandscape ? 'gap-1.5' : 'gap-2'}`}>
+                      {game.coverDataUrl && !isPhoneLandscape && (
+                        <div className="shrink-0 pt-0.5">
+                          <CraftCartridgeIcon
+                            iconKey={game.iconKey}
+                            variant={resolveCartridgeVariant(
+                              game.id,
+                              false,
+                              game.category,
+                              game.cartridgeColor
+                            )}
+                            size="sm"
+                            coverDataUrl={diskStickerUrl}
+                          />
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-center gap-1.5">
+                          <h2
+                            className={`truncate font-pixel font-bold text-[#f8fafc] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${
+                              isPhoneLandscape ? 'text-[8.5px]' : 'text-[10.5px]'
+                            }`}
+                          >
+                            {game.title}
+                          </h2>
+                          {isDemo && (
+                            <span className="shrink-0 rounded border border-amber-400/50 bg-amber-950/90 px-1 py-0.5 font-pixel text-[6px] font-bold leading-none text-amber-300">
+                              DEMO
+                            </span>
+                          )}
+                        </div>
+                        <p
+                          className={`truncate font-mono-tech font-medium text-[#7dd3fc] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${
+                            isPhoneLandscape ? 'text-[9px]' : 'text-[10px]'
+                          }`}
+                        >
+                          by {game.authorName}
+                        </p>
+                        {!isPhoneLandscape && gameGenres.length > 0 && (
+                          <p className="truncate font-mono-tech text-[10px] font-medium leading-tight text-[#3b82f6] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                            {gameGenres.map((gid) => getGameGenreLabel(gid)).join(' · ')}
+                          </p>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleToggleFavorite(ratingKey)}
+                        aria-label={
+                          isFav
+                            ? `Remove ${game.title} from My Favs`
+                            : `Add ${game.title} to My Favs`
+                        }
+                        aria-pressed={isFav}
+                        title={isFav ? 'Remove from My Favs' : 'Save to My Favs'}
+                        className={`pointer-events-auto inline-flex shrink-0 items-center justify-center rounded-lg border backdrop-blur-xs transition-colors cursor-pointer ${
+                          isPhoneLandscape ? 'h-6 w-6' : 'h-8 w-8'
+                        } ${
+                          isFav
+                            ? 'border-amber-400/70 bg-amber-500/25 text-amber-300 hover:bg-amber-500/35'
+                            : 'border-white/18 bg-[#070b14]/65 text-white/75 hover:border-amber-400/50 hover:bg-[#070b14]/85 hover:text-amber-200'
+                        }`}
+                      >
+                        <Bookmark
+                          size={isPhoneLandscape ? 12 : 14}
+                          className={isFav ? 'fill-amber-400 text-amber-300' : ''}
+                        />
+                      </button>
+                    </div>
+
+                    {/* Rating row directly underneath the floppy disk icon */}
+                    <div className="pointer-events-auto inline-flex items-center gap-1.5 self-start">
+                      <div
+                        className={`flex items-center ${isPhoneLandscape ? 'gap-0.5' : 'gap-1'}`}
+                        role="group"
+                        aria-label={
+                          count > 0
+                            ? `Rate ${game.title} (${score.toFixed(1)} out of 5 stars)`
+                            : `Rate ${game.title}`
+                        }
+                      >
+                        {[1, 2, 3, 4, 5].map((star) => {
+                          const filled = count > 0 ? star <= filledCount : false;
+                          return (
+                            <button
+                              key={star}
+                              type="button"
+                              onClick={() => handleRateGame(ratingKey, star)}
+                              aria-label={`Rate ${star} out of 5 stars`}
+                              className="cursor-pointer p-0.5 transition-transform hover:scale-115"
+                            >
+                              <Star
+                                size={isPhoneLandscape ? 11 : 14}
+                                className={
+                                  filled
+                                    ? 'fill-amber-400 text-amber-400'
+                                    : 'text-white/50 hover:fill-amber-300/60 hover:text-amber-300'
+                                }
+                              />
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <span className="font-mono-tech text-[10px] tabular-nums text-[#e2e8f0] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                        {count > 0 ? `${score.toFixed(1)} (${count})` : 'Rate'}
                       </span>
-                    </button>
+                    </div>
                   </div>
+
+                  {/* Bottom Overlaid Full-Width Description */}
+                  {!isPhoneLandscape && (
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-[linear-gradient(to_top,rgba(7,11,20,0.95)_0%,rgba(7,11,20,0.82)_60%,rgba(7,11,20,0.34)_84%,transparent_100%)] px-3 pt-10 pb-2.5">
+                      <p className="line-clamp-3 font-mono-tech text-[10px] leading-snug text-[#e2e8f0] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                        {game.description}
+                      </p>
+                    </div>
+                  )}
                 </article>
               );
             })}
