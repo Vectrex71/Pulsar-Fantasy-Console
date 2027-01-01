@@ -1,12 +1,15 @@
 // Self-contained pure-JS 60Hz VBlank + Blockly JSON AST Runtime for Standalone HTML5 & PWA Exports.
 // Zero external dependencies: interprets exported Blockly JSON workspaces directly in the browser.
 
+import { buildSharedDrawKernelJs, MAX_STAGE_DRAWINGS } from '../engine/drawKernel';
+import { buildSharedColorCycleKernelJs } from '../engine/colorCycleKernel';
+
 export function buildOfflineRuntimeScript(): string {
   return String.raw`
     const cfg = CARTRIDGE.stageConfig || {};
     const pCfg = CARTRIDGE.projectConfig || {};
     const W = Math.max(160, Math.min(640, Math.trunc(Number(pCfg.stageWidth) || 640)));
-    const H = Math.max(90, Math.min(360, Math.trunc(Number(pCfg.stageHeight) || 360)));
+    const H = Math.max(90, Math.min(384, Math.trunc(Number(pCfg.stageHeight) || 360)));
     const FPS = 60, FRAME_MS = 1000 / FPS;
     const TILE_SIZE = 16;
 
@@ -15,7 +18,7 @@ export function buildOfflineRuntimeScript(): string {
     canvas.height = H;
     const ctx = canvas.getContext('2d');
 
-    // Crisp 16:9 Scaling Controls (1x / 2x / Fit / Built-in F=Fullscreen & ESC=Window)
+    // Crisp 16:9 Scaling Controls (1x / 2x / Fit / Fullscreen button & ESC=Window)
     let viewMode = 'fit';
     let isFs = false;
     function applyScale() {
@@ -120,11 +123,50 @@ export function buildOfflineRuntimeScript(): string {
       return oc;
     }
 
+    ${buildSharedColorCycleKernelJs()}
+    const colorCycles = Array.isArray(CARTRIDGE.colorCycles) ? CARTRIDGE.colorCycles : [];
+    const hasColorCycles = colorCycles.length > 0;
+    const baseAbgrLut = __buildBaseAbgrLutKernel(PALETTE);
+    const cycleAbgrLut = new Uint32Array(baseAbgrLut);
+    const cycleIndexMap = new Uint8Array(64);
+    for (let i = 0; i < 64; i++) cycleIndexMap[i] = i;
+    const cycleOverrides = new Map();
+    let cycleGlobalEnabled = true;
+    let cycleActive = false;
+    let cycleSig = 'off';
+    const cycleCol = (i) => {
+      const idx = (((Math.trunc(Number(i) || 0)) % 64) + 64) % 64;
+      return PALETTE[cycleActive ? cycleIndexMap[idx] : idx] || '#000';
+    };
+
+    function createIndexedSurface(layers, rw, rh) {
+      const oc = document.createElement('canvas');
+      oc.width = rw; oc.height = rh;
+      const octx = oc.getContext('2d');
+      if (!octx || !Array.isArray(layers)) return null;
+      const total = rw * rh;
+      const flat = new Int16Array(total);
+      flat.fill(-1);
+      for (const layer of layers) {
+        if (!layer || layer.visible === false || !layer.pixelsRle) continue;
+        const dec = decodeRle(layer.pixelsRle, total, -1, 63);
+        for (let i = 0; i < total; i++) {
+          if (dec[i] >= 0) flat[i] = dec[i];
+        }
+      }
+      const imgData = octx.createImageData(rw, rh);
+      const u32 = new Uint32Array(imgData.data.buffer);
+      const surf = { canvas: oc, ctx: octx, pixels: flat, imgData, u32, cycleSig: 'off' };
+      __refreshIndexedSurfaceKernel(surf, baseAbgrLut);
+      return surf;
+    }
+
     // Build Sprite, Backdrop & Audio Asset Caches
     const assetsList = Array.isArray(CARTRIDGE.assets) ? CARTRIDGE.assets : [];
     const assetById = new Map();
     const spriteFramesCache = new Map();
     const backdropCache = new Map();
+    const backdropSurfaceCache = new Map();
     const diskFiles = new Map();
 
     for (const a of assetsList) {
@@ -141,7 +183,15 @@ export function buildOfflineRuntimeScript(): string {
       } else if (a.kind === 'backdrop') {
         const bw = a.width || 640;
         const bh = a.height || 360;
-        backdropCache.set(a.id, renderLayersCanvas(a.layers || [], bw, bh));
+        if (hasColorCycles) {
+          const surf = createIndexedSurface(a.layers || [], bw, bh);
+          if (surf) {
+            backdropSurfaceCache.set(a.id, surf);
+            backdropCache.set(a.id, surf.canvas);
+          }
+        } else {
+          backdropCache.set(a.id, renderLayersCanvas(a.layers || [], bw, bh));
+        }
       } else if (a.kind === 'text' || a.kind === 'code') {
         if (a.name) diskFiles.set(a.name, typeof a.textBody === 'string' ? a.textBody : '');
       }
@@ -164,12 +214,16 @@ export function buildOfflineRuntimeScript(): string {
     })();
 
     let cartBackdropCanvas = null;
+    let cartBackdropSurface = null;
     if (CARTRIDGE.backdrop && Array.isArray(CARTRIDGE.backdrop.layers) && CARTRIDGE.backdrop.layers.length > 0) {
-      cartBackdropCanvas = renderLayersCanvas(
-        CARTRIDGE.backdrop.layers,
-        CARTRIDGE.backdrop.width || W,
-        CARTRIDGE.backdrop.height || H
-      );
+      const cbw = CARTRIDGE.backdrop.width || W;
+      const cbh = CARTRIDGE.backdrop.height || H;
+      if (hasColorCycles) {
+        cartBackdropSurface = createIndexedSurface(CARTRIDGE.backdrop.layers, cbw, cbh);
+        if (cartBackdropSurface) cartBackdropCanvas = cartBackdropSurface.canvas;
+      } else {
+        cartBackdropCanvas = renderLayersCanvas(CARTRIDGE.backdrop.layers, cbw, cbh);
+      }
     }
 
     function getSpriteFrames(assetId) {
@@ -1991,6 +2045,8 @@ export function buildOfflineRuntimeScript(): string {
           currentSceneId = found.id;
           bgColorOverride = null; backdropOverride = null; parallaxOverride = null;
           parallaxLayerOverrides.clear();
+          cycleGlobalEnabled = true;
+          cycleOverrides.clear();
           cam = { x: 0, y: 0, followActor: '', followSmooth: 0.18, clampBounds: true, lookAheadX: 0, currentLookAheadX: 0 };
           worldGravity = { gx: 0, gy: 0 };
           actors.clear(); particles = []; emitters.clear(); drawings.length = 0; scheduledTasks = [];
@@ -2033,9 +2089,26 @@ export function buildOfflineRuntimeScript(): string {
           document.body.classList.toggle('is-crt', crtOn);
           if (btnCrt) btnCrt.className = crtOn ? 'active' : '';
         },
-        setColorCycleEnabled() {},
-        setColorCycleSpeed() {},
-        setAllColorCyclesEnabled() {},
+        setColorCycleEnabled(nameOrId, enabled) {
+          const q = String(nameOrId || '').trim().toLowerCase();
+          if (!q) return;
+          const match = colorCycles.find((c) => c.id.toLowerCase() === q || c.name.trim().toLowerCase() === q);
+          if (!match) return;
+          const cur = cycleOverrides.get(match.id) || {};
+          cycleOverrides.set(match.id, { ...cur, enabled: !!enabled });
+        },
+        setColorCycleSpeed(nameOrId, speed) {
+          const q = String(nameOrId || '').trim().toLowerCase();
+          if (!q) return;
+          const match = colorCycles.find((c) => c.id.toLowerCase() === q || c.name.trim().toLowerCase() === q);
+          if (!match) return;
+          const clamped = Math.max(1, Math.min(30, Number.isFinite(speed) ? Math.round(speed) : match.speed));
+          const cur = cycleOverrides.get(match.id) || {};
+          cycleOverrides.set(match.id, { ...cur, speed: clamped });
+        },
+        setAllColorCyclesEnabled(enabled) {
+          cycleGlobalEnabled = !!enabled;
+        },
         spawnParticles(x, y, cnt, ci, style) { pushParticles(x, y, cnt, ci, style); },
         burstParticlesOnActor(actorName, style, cnt, dx, dy, ci) {
           const ac = actors.get(slug(actorName));
@@ -2053,17 +2126,17 @@ export function buildOfflineRuntimeScript(): string {
         stopEmitter(name) { emitters.delete(String(name)); },
         clearParticles() { particles = []; emitters.clear(); },
         clearDrawings() { drawings.length = 0; },
-        drawRect(x, y, w, h, ci) { if (drawings.length >= 2600) drawings.splice(0, 200); drawings.push({ kind: 'rect', x, y, w, h, colorIdx: ci }); },
-        drawRectOutline(x, y, w, h, ci) { if (drawings.length >= 2600) drawings.splice(0, 200); drawings.push({ kind: 'rect-outline', x, y, w, h, colorIdx: ci }); },
-        drawCircle(x, y, r, ci) { if (drawings.length >= 2600) drawings.splice(0, 200); drawings.push({ kind: 'circle', x, y, r, colorIdx: ci }); },
-        drawCircleOutline(x, y, r, ci, lw) { if (drawings.length >= 2600) drawings.splice(0, 200); drawings.push({ kind: 'circle-outline', x, y, r: Math.max(1, r), colorIdx: ci, width: Math.max(1, Math.min(12, Math.round(lw || 1))) }); },
-        drawLine(x1, y1, x2, y2, ci, lw) { if (drawings.length >= 2600) drawings.splice(0, 200); drawings.push({ kind: 'line', x1, y1, x2, y2, colorIdx: ci, width: lw || 2 }); },
-        drawPixel(x, y, ci, sz) { if (drawings.length >= 2600) drawings.splice(0, 200); drawings.push({ kind: 'pixel', x, y, colorIdx: ci, size: sz ? Math.max(1, Math.min(8, Math.round(sz))) : 1 }); },
-        drawDotSphere(x, y, r, ci, aci, lbl, spd) { if (drawings.length >= 2600) drawings.splice(0, 200); drawings.push({ kind: 'dot-sphere', x, y, r: Math.max(12, Math.min(240, r || 80)), colorIdx: ci, accentColorIdx: aci == null ? 14 : aci, label: String(lbl || '').slice(0, 12), speed: Number.isFinite(spd) ? spd : 0.9 }); },
-        drawPseudo3dRoad(hy, sc, cv, off, rci, gci, cci) { if (drawings.length >= 2600) drawings.splice(0, 200); drawings.push({ kind: 'pseudo3d-road', horizonY: Number.isFinite(hy) ? hy : 150, scroll: Number.isFinite(sc) ? sc : 0, curve: Number.isFinite(cv) ? cv : 0, offset: Number.isFinite(off) ? off : 0, colorIdx: rci == null ? 0 : rci, grassColorIdx: gci == null ? 4 : gci, curbColorIdx: cci == null ? 3 : cci }); },
-        drawMiniRaycast(x, y, ang, fov, wci, fci, cci) { if (drawings.length >= 2600) drawings.splice(0, 200); drawings.push({ kind: 'mini-raycast', x: Number.isFinite(x) ? x : 48, y: Number.isFinite(y) ? y : 144, angleDeg: Number.isFinite(ang) ? ang : 0, fovDeg: Number.isFinite(fov) ? fov : 60, colorIdx: wci == null ? 9 : wci, floorColorIdx: fci == null ? 0 : fci, ceilColorIdx: cci == null ? 11 : cci }); },
-        drawBar(x, y, w, h, val, max, ci, hud) { if (drawings.length >= 2600) drawings.splice(0, 200); drawings.push({ kind: 'bar', x, y, w, h, value: val, max: max || 100, colorIdx: ci, hud: !!hud }); },
-        drawText(text, x, y, ci, sz, hud) { if (drawings.length >= 2600) drawings.splice(0, 200); drawings.push({ kind: 'text', text: String(text), x, y, colorIdx: ci, fontSize: sz || 14, hud: !!hud }); },
+        drawRect(x, y, w, h, ci) { if (drawings.length >= ${MAX_STAGE_DRAWINGS + 200}) drawings.splice(0, 200); drawings.push({ kind: 'rect', x, y, w, h, colorIdx: ci }); },
+        drawRectOutline(x, y, w, h, ci) { if (drawings.length >= ${MAX_STAGE_DRAWINGS + 200}) drawings.splice(0, 200); drawings.push({ kind: 'rect-outline', x, y, w, h, colorIdx: ci }); },
+        drawCircle(x, y, r, ci) { if (drawings.length >= ${MAX_STAGE_DRAWINGS + 200}) drawings.splice(0, 200); drawings.push({ kind: 'circle', x, y, r, colorIdx: ci }); },
+        drawCircleOutline(x, y, r, ci, lw) { if (drawings.length >= ${MAX_STAGE_DRAWINGS + 200}) drawings.splice(0, 200); drawings.push({ kind: 'circle-outline', x, y, r: Math.max(1, r), colorIdx: ci, width: Math.max(1, Math.min(12, Math.round(lw || 1))) }); },
+        drawLine(x1, y1, x2, y2, ci, lw) { if (drawings.length >= ${MAX_STAGE_DRAWINGS + 200}) drawings.splice(0, 200); drawings.push({ kind: 'line', x1, y1, x2, y2, colorIdx: ci, width: lw || 2 }); },
+        drawPixel(x, y, ci, sz) { if (drawings.length >= ${MAX_STAGE_DRAWINGS + 200}) drawings.splice(0, 200); drawings.push({ kind: 'pixel', x, y, colorIdx: ci, size: sz ? Math.max(1, Math.min(8, Math.round(sz))) : 1 }); },
+        drawDotSphere(x, y, r, ci, aci, lbl, spd) { if (drawings.length >= ${MAX_STAGE_DRAWINGS + 200}) drawings.splice(0, 200); drawings.push({ kind: 'dot-sphere', x, y, r: Math.max(12, Math.min(240, r || 80)), colorIdx: ci, accentColorIdx: aci == null ? 14 : aci, label: String(lbl || '').slice(0, 12), speed: Number.isFinite(spd) ? spd : 0.9 }); },
+        drawPseudo3dRoad(hy, sc, cv, off, rci, gci, cci) { if (drawings.length >= ${MAX_STAGE_DRAWINGS + 200}) drawings.splice(0, 200); drawings.push({ kind: 'pseudo3d-road', horizonY: Number.isFinite(hy) ? hy : 150, scroll: Number.isFinite(sc) ? sc : 0, curve: Number.isFinite(cv) ? cv : 0, offset: Number.isFinite(off) ? off : 0, colorIdx: rci == null ? 0 : rci, grassColorIdx: gci == null ? 4 : gci, curbColorIdx: cci == null ? 3 : cci }); },
+        drawMiniRaycast(x, y, ang, fov, wci, fci, cci) { if (drawings.length >= ${MAX_STAGE_DRAWINGS + 200}) drawings.splice(0, 200); drawings.push({ kind: 'mini-raycast', x: Number.isFinite(x) ? x : 48, y: Number.isFinite(y) ? y : 144, angleDeg: Number.isFinite(ang) ? ang : 0, fovDeg: Number.isFinite(fov) ? fov : 60, colorIdx: wci == null ? 9 : wci, floorColorIdx: fci == null ? 0 : fci, ceilColorIdx: cci == null ? 11 : cci }); },
+        drawBar(x, y, w, h, val, max, ci, hud) { if (drawings.length >= ${MAX_STAGE_DRAWINGS + 200}) drawings.splice(0, 200); drawings.push({ kind: 'bar', x, y, w, h, value: val, max: max || 100, colorIdx: ci, hud: !!hud }); },
+        drawText(text, x, y, ci, sz, hud) { if (drawings.length >= ${MAX_STAGE_DRAWINGS + 200}) drawings.splice(0, 200); drawings.push({ kind: 'text', text: String(text), x, y, colorIdx: ci, fontSize: sz || 14, hud: !!hud }); },
         // Audio
         playAssetSound(assetId) {
           const a = findAssetByIdOrName(assetId);
@@ -2750,14 +2823,9 @@ export function buildOfflineRuntimeScript(): string {
       }
 
       // Input Listeners
-      let lastFsToggleAt = 0;
       window.addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase();
-        const isCtrlF = k === 'f' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
-        const now = performance.now();
-        if (e.key === 'Escape' && isFs) { e.preventDefault(); lastFsToggleAt = now; exitFullscreen(); return; }
-        if (isCtrlF && isFs) { e.preventDefault(); if (!e.repeat && now - lastFsToggleAt >= 450) { lastFsToggleAt = now; exitFullscreen(); } return; }
-        if (isCtrlF || (k === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey)) { e.preventDefault(); if (!e.repeat && now - lastFsToggleAt >= 450) { lastFsToggleAt = now; enterFullscreen(); } return; }
+        if (e.key === 'Escape' && isFs) { e.preventDefault(); exitFullscreen(); return; }
         if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
         const was = keys.has(k);
         keys.add(k); lastKeyPressed = e.key;
@@ -2846,7 +2914,16 @@ export function buildOfflineRuntimeScript(): string {
         if (shake.timer > 0) shake.timer = Math.max(0, shake.timer - dt);
         if (flash.timer > 0) flash.timer = Math.max(0, flash.timer - dt);
         if (bolts.length > 0) {
-          bolts = bolts.filter((b) => { b.life -= dt; if (b.life > 0 && frameCount % 2 === 0) b.seed++; return b.life > 0; });
+          let bw = 0;
+          for (let i = 0; i < bolts.length; i++) {
+            const b = bolts[i];
+            b.life -= dt;
+            if (b.life > 0) {
+              if (frameCount % 2 === 0) b.seed++;
+              bolts[bw++] = b;
+            }
+          }
+          bolts.length = bw;
         }
         if (hitstopTimer > 0) { hitstopTimer = Math.max(0, hitstopTimer - dt); return; }
         const simScale = timeScale;
@@ -3110,173 +3187,45 @@ export function buildOfflineRuntimeScript(): string {
         }
       }
 
-      const MINI_FONT_3X5 = { '0': 31599, '1': 11415, '2': 29671, '3': 29647, '4': 23497, '5': 31183, '6': 31215, '7': 29258, '8': 31727, '9': 31695, A: 11245, B: 27566, C: 29263, D: 27502, E: 31143, F: 31140, G: 29423, H: 23533, I: 29847, J: 4719, K: 23469, L: 18727, M: 24429, N: 31597, O: 31599, P: 31716, Q: 31609, R: 27565, S: 31183, T: 29842, U: 23407, V: 23402, W: 23549, X: 23213, Y: 23186, Z: 29351, '.': 2, '-': 448, '!': 9346, ':': 1040, ' ': 0 };
-      function drawDotSphere(cx, cy, radius, colorHex, accentHex, label, timeSec, speed) {
-        const r = Math.max(12, Math.min(240, radius));
-        const yaw = timeSec * (Number.isFinite(speed) ? speed : 0.9);
-        const tilt = 0.32 + Math.sin(timeSec * 0.45) * 0.08;
-        const cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt), cosY = Math.cos(yaw), sinY = Math.sin(yaw);
-        ctx.save(); ctx.fillStyle = colorHex; ctx.strokeStyle = colorHex;
-        for (let i = 1; i < 13; i++) {
-          const phi = (i / 13) * Math.PI - Math.PI * 0.5, cosPhi = Math.cos(phi), sinPhi = Math.sin(phi);
-          const lonCount = Math.max(8, Math.round(26 * cosPhi));
-          for (let j = 0; j < lonCount; j++) {
-            const theta = (j / lonCount) * Math.PI * 2, lx = cosPhi * Math.cos(theta), lz = cosPhi * Math.sin(theta);
-            const rx = lx * cosY - lz * sinY, rz0 = lx * sinY + lz * cosY;
-            const ry = sinPhi * cosTilt - rz0 * sinTilt, rz = sinPhi * sinTilt + rz0 * cosTilt;
-            const depth = (rz + 1) * 0.5, sz = depth > 0.68 ? 2 : 1;
-            ctx.globalAlpha = 0.16 + depth * 0.72;
-            ctx.fillRect(Math.round(cx + rx * r), Math.round(cy + ry * r), sz, sz);
-          }
-        }
-        const cleanLabel = String(label || '').toUpperCase().slice(0, 12);
-        if (cleanLabel.length > 0) {
-          ctx.fillStyle = accentHex;
-          const cols = cleanLabel.length * 4, arcSpan = Math.min(Math.PI * 1.45, Math.max(0.9, cleanLabel.length * 0.24));
-          const startAngle = -yaw * 1.15, dotSize = Math.max(2, Math.round(r / 30));
-          for (let ci = 0; ci < cleanLabel.length; ci++) {
-            const glyph = MINI_FONT_3X5[cleanLabel[ci]] || 0; if (!glyph) continue;
-            for (let gx = 0; gx < 3; gx++) {
-              const theta = startAngle + ((ci * 4 + gx) / cols - 0.5) * arcSpan, cosT = Math.cos(theta), sinT = Math.sin(theta);
-              for (let gy = 0; gy < 5; gy++) {
-                if ((glyph & (1 << ((4 - gy) * 3 + (2 - gx)))) === 0) continue;
-                const phi = (gy - 2) * 0.105, cosPhi = Math.cos(phi), ry0 = Math.sin(phi);
-                const rx = cosPhi * sinT, rz0 = cosPhi * cosT;
-                const ry = ry0 * cosTilt - rz0 * sinTilt, rz = ry0 * sinTilt + rz0 * cosTilt;
-                if (rz < -0.55) continue;
-                const depth = (rz + 1) * 0.5;
-                ctx.globalAlpha = rz > 0 ? 0.45 + depth * 0.55 : 0.14 + depth * 0.22;
-                ctx.fillRect(Math.round(cx + rx * (r * 1.03)) - (dotSize >> 1), Math.round(cy + ry * (r * 1.03)) - (dotSize >> 1), dotSize, dotSize);
-              }
-            }
-          }
-        }
-        ctx.lineWidth = 1;
-        for (let b = 0; b < 4; b++) {
-          const phi = (b % 2 === 0 ? -0.58 : 0.52) + Math.sin(timeSec * 0.8 + b * 1.7) * 0.14;
-          const theta = yaw * 0.85 + b * (Math.PI * 0.5) + 0.4, cosPhi = Math.cos(phi);
-          const lx = cosPhi * Math.cos(theta), lz = cosPhi * Math.sin(theta), ry0 = Math.sin(phi);
-          const ry = ry0 * cosTilt - lz * sinTilt, rz = ry0 * sinTilt + lz * cosTilt;
-          if (rz < -0.2) continue;
-          const bx = cx + lx * r, by = cy + ry * r, pulse = (timeSec * 0.9 + b * 0.25) % 1, vis = Math.max(0.25, (rz + 0.2) / 1.2);
-          ctx.strokeStyle = b % 2 === 0 ? '#ffffff' : colorHex;
-          for (let ring = 0; ring < 3; ring++) {
-            const rp = (pulse + ring * 0.33) % 1;
-            ctx.globalAlpha = (1 - rp) * 0.7 * vis;
-            ctx.beginPath(); ctx.arc(bx, by, 3 + rp * (r * 0.28), 0, Math.PI * 2); ctx.stroke();
-          }
-          ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.95 * vis;
-          ctx.fillRect(Math.round(bx - 1), Math.round(by - 1), 3, 3);
-        }
-        ctx.restore();
-      }
-
-      const FALLBACK_RAY_SOLID = new Uint8Array([1,1,1,1,1,1,1,1,1,1, 1,0,0,0,0,0,0,0,0,1, 1,0,1,1,0,0,1,0,0,1, 1,0,1,0,0,0,1,0,0,1, 1,0,0,0,0,0,0,0,0,1, 1,0,0,0,1,0,0,1,0,1, 1,0,1,0,1,0,0,1,0,1, 1,0,1,0,0,0,0,0,0,1, 1,0,0,0,0,0,0,0,0,1, 1,1,1,1,1,1,1,1,1,1]);
-      function drawPseudo3dRoad(horizonY, scroll, curve, offset, roadHex, grassHex, curbHex) {
-        const hy = Math.max(0, Math.min(H - 8, Math.round(horizonY))), roadH = H - hy; if (roadH <= 0) return;
-        const bandH = roadH > 180 ? 3 : 2;
-        const safeCurve = Number.isFinite(curve) ? Math.max(-2.5, Math.min(2.5, curve)) : 0;
-        const safeOffset = Number.isFinite(offset) ? Math.max(-2, Math.min(2, offset)) : 0;
-        const safeScroll = Number.isFinite(scroll) ? scroll : 0;
-        ctx.save();
-        for (let sy = 0; sy < roadH; sy += bandH) {
-          const y = hy + sy, p = (sy + bandH * 0.5) / roadH, z = 1 / (p + 0.08);
-          const stripe = Math.floor(z * 1.15 + safeScroll * 0.08) & 1;
-          ctx.globalAlpha = 1; ctx.fillStyle = grassHex; ctx.fillRect(0, y, W, bandH);
-          if (stripe === 1) { ctx.globalAlpha = 0.2; ctx.fillStyle = '#000000'; ctx.fillRect(0, y, W, bandH); ctx.globalAlpha = 1; }
-          const persp = 1 - p, cx = W * 0.5 + safeCurve * persp * persp * W * 0.28 - safeOffset * p * W * 0.3;
-          const halfW = (0.045 + p * 0.52) * W, curbW = Math.max(2, halfW * 0.11);
-          ctx.fillStyle = stripe === 0 ? curbHex : '#f4f8fc';
-          ctx.fillRect(Math.round(cx - halfW - curbW), y, Math.round(halfW * 2 + curbW * 2), bandH);
-          ctx.fillStyle = roadHex; ctx.fillRect(Math.round(cx - halfW), y, Math.round(halfW * 2), bandH);
-          if (stripe === 1) { ctx.globalAlpha = 0.16; ctx.fillStyle = '#000000'; ctx.fillRect(Math.round(cx - halfW), y, Math.round(halfW * 2), bandH); ctx.globalAlpha = 1; }
-          if (stripe === 0) { const dashW = Math.max(1, Math.round(halfW * 0.045)); ctx.fillStyle = '#f4f8fc'; ctx.globalAlpha = 0.85; ctx.fillRect(Math.round(cx - dashW * 0.5), y, dashW, bandH); }
-        }
-        const hazeH = Math.min(26, Math.round(roadH * 0.16));
-        if (hazeH > 2) { ctx.globalAlpha = 0.28; ctx.fillStyle = '#0a0f1c'; ctx.fillRect(0, hy, W, Math.round(hazeH * 0.45)); ctx.globalAlpha = 0.12; ctx.fillRect(0, hy + Math.round(hazeH * 0.45), W, Math.round(hazeH * 0.55)); }
-        ctx.restore();
-      }
-      function drawMiniRaycast(worldX, worldY, angleDeg, fovDeg, wallHex, floorHex, ceilHex) {
-        const hasWalls = runtimeTilemap && runtimeTilemap.cols >= 2 && runtimeTilemap.rows >= 2 && runtimeTilemap.solid.some((v) => v === 1);
-        const cols = hasWalls ? runtimeTilemap.cols : 10, rows = hasWalls ? runtimeTilemap.rows : 10;
-        const solid = hasWalls ? runtimeTilemap.solid : FALLBACK_RAY_SOLID;
-        const tileSize = hasWalls ? TILE_SIZE : 32;
-        let posX = (Number.isFinite(worldX) ? worldX : tileSize * 1.5) / tileSize;
-        let posY = (Number.isFinite(worldY) ? worldY : tileSize * 1.5) / tileSize;
-        if (!hasWalls && (posX < 1 || posX > cols - 1 || posY < 1 || posY > rows - 1)) { posX = 1.5; posY = 4.5; }
-        else { posX = Math.max(0.2, Math.min(cols - 0.2, posX)); posY = Math.max(0.2, Math.min(rows - 0.2, posY)); }
-        const baseAngle = ((Number.isFinite(angleDeg) ? angleDeg : 0) * Math.PI) / 180;
-        const fovRad = ((Number.isFinite(fovDeg) ? Math.max(20, Math.min(120, fovDeg)) : 60) * Math.PI) / 180;
-        const halfH = H * 0.5, colW = W > 420 ? 4 : 3, maxDist = Math.max(12, Math.min(28, Math.max(cols, rows) * 1.4));
-        ctx.save();
-        ctx.fillStyle = ceilHex; ctx.fillRect(0, 0, W, Math.ceil(halfH));
-        ctx.fillStyle = floorHex; ctx.fillRect(0, Math.floor(halfH), W, Math.ceil(halfH));
-        ctx.fillStyle = '#000000'; ctx.globalAlpha = 0.42; ctx.fillRect(0, Math.round(halfH - H * 0.14), W, Math.round(H * 0.28)); ctx.globalAlpha = 1;
-        const rayCount = Math.ceil(W / colW);
-        for (let i = 0; i < rayCount; i++) {
-          const camX = (i / Math.max(1, rayCount - 1)) * 2 - 1, rayAng = baseAngle + camX * (fovRad * 0.5);
-          const dirX = Math.cos(rayAng), dirY = Math.sin(rayAng);
-          let mapX = Math.floor(posX), mapY = Math.floor(posY);
-          const deltaDistX = dirX === 0 ? 1e30 : Math.abs(1 / dirX), deltaDistY = dirY === 0 ? 1e30 : Math.abs(1 / dirY);
-          let stepX = dirX < 0 ? -1 : 1, sideDistX = dirX < 0 ? (posX - mapX) * deltaDistX : (mapX + 1 - posX) * deltaDistX;
-          let stepY = dirY < 0 ? -1 : 1, sideDistY = dirY < 0 ? (posY - mapY) * deltaDistY : (mapY + 1 - posY) * deltaDistY;
-          let hit = false, side = 0, steps = 0;
-          while (!hit && steps < 48) {
-            steps += 1;
-            if (sideDistX < sideDistY) { sideDistX += deltaDistX; mapX += stepX; side = 0; } else { sideDistY += deltaDistY; mapY += stepY; side = 1; }
-            if (mapX < 0 || mapY < 0 || mapX >= cols || mapY >= rows || solid[mapY * cols + mapX] === 1) hit = true;
-          }
-          if (!hit) continue;
-          const rawDist = side === 0 ? sideDistX - deltaDistX : sideDistY - deltaDistY;
-          const perpDist = Math.max(0.08, rawDist * Math.cos(rayAng - baseAngle)); if (perpDist > maxDist) continue;
-          const lineH = Math.min(H * 2, Math.round(H / perpDist)), drawY = Math.round(halfH - lineH * 0.5);
-          const wallX = side === 0 ? posY + rawDist * dirY : posX + rawDist * dirX, frac = wallX - Math.floor(wallX);
-          ctx.globalAlpha = 1; ctx.fillStyle = wallHex; ctx.fillRect(i * colW, drawY, colW, lineH);
-          const shade = Math.min(0.9, Math.min(0.84, (perpDist / maxDist) * 0.88) + (side === 1 ? 0.28 : 0) + (frac < 0.06 || frac > 0.94 ? 0.24 : 0));
-          if (shade > 0.02) { ctx.fillStyle = '#070b14'; ctx.globalAlpha = shade; ctx.fillRect(i * colW, drawY, colW, lineH); }
-        }
-        ctx.restore();
-      }
+      ${buildSharedDrawKernelJs()}
 
       function drawCmdList(hudOnly) {
-        let lastCi = -1, c = '';
-        for (const cmd of drawings) {
-          if (!!cmd.hud !== hudOnly) continue;
-          if (cmd.colorIdx !== lastCi) { lastCi = cmd.colorIdx; c = col(cmd.colorIdx); ctx.fillStyle = c; ctx.strokeStyle = c; }
-          if (cmd.kind === 'pixel') { const s = cmd.size || 1; ctx.fillRect(Math.round(cmd.x), Math.round(cmd.y), s, s); }
-          else if (cmd.kind === 'rect') ctx.fillRect(Math.round(cmd.x), Math.round(cmd.y), Math.round(cmd.w), Math.round(cmd.h));
-          else if (cmd.kind === 'rect-outline') { ctx.lineWidth = 2; ctx.strokeRect(Math.round(cmd.x) + 1, Math.round(cmd.y) + 1, Math.max(0, Math.round(cmd.w) - 2), Math.max(0, Math.round(cmd.h) - 2)); }
-          else if (cmd.kind === 'circle') { ctx.beginPath(); ctx.arc(cmd.x, cmd.y, cmd.r, 0, Math.PI * 2); ctx.fill(); }
-          else if (cmd.kind === 'circle-outline') { ctx.lineWidth = cmd.width || 1; ctx.beginPath(); ctx.arc(cmd.x, cmd.y, cmd.r, 0, Math.PI * 2); ctx.stroke(); }
-          else if (cmd.kind === 'line') { ctx.lineWidth = cmd.width; ctx.beginPath(); ctx.moveTo(cmd.x1, cmd.y1); ctx.lineTo(cmd.x2, cmd.y2); ctx.stroke(); }
-          else if (cmd.kind === 'dot-sphere') { drawDotSphere(cmd.x, cmd.y, cmd.r, c, col(cmd.accentColorIdx), cmd.label, performance.now() * 0.001, cmd.speed); lastCi = -1; }
-          else if (cmd.kind === 'pseudo3d-road') { drawPseudo3dRoad(cmd.horizonY, cmd.scroll, cmd.curve, cmd.offset, c, col(cmd.grassColorIdx), col(cmd.curbColorIdx)); lastCi = -1; }
-          else if (cmd.kind === 'mini-raycast') { drawMiniRaycast(cmd.x, cmd.y, cmd.angleDeg, cmd.fovDeg, c, col(cmd.floorColorIdx), col(cmd.ceilColorIdx)); lastCi = -1; }
-          else if (cmd.kind === 'bar') {
-            const ratio = Math.max(0, Math.min(1, cmd.max > 0 ? cmd.value / cmd.max : 0));
-            const rx = Math.round(cmd.x), ry = Math.round(cmd.y), rw = Math.max(4, Math.round(cmd.w)), rh = Math.max(4, Math.round(cmd.h));
-            ctx.fillStyle = 'rgba(15,23,42,0.72)'; ctx.fillRect(rx, ry, rw, rh);
-            ctx.fillStyle = c; ctx.fillRect(rx + 1, ry + 1, Math.round((rw - 2) * ratio), rh - 2);
-            ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.strokeRect(rx + 0.5, ry + 0.5, rw - 1, rh - 1);
-            lastCi = -1;
-          } else if (cmd.kind === 'text') {
-            ctx.font = 'bold ' + cmd.fontSize + 'px monospace';
-            ctx.fillText(cmd.text, Math.round(cmd.x), Math.round(cmd.y));
-          }
-        }
+        const tm = runtimeTilemap && runtimeTilemap.cols >= 2 && runtimeTilemap.rows >= 2
+          ? { cols: runtimeTilemap.cols, rows: runtimeTilemap.rows, solid: runtimeTilemap.solid, tileSize: TILE_SIZE }
+          : null;
+        __renderDrawCmdListKernel(ctx, drawings, hudOnly, cycleCol, W, H, timerSec, tm, __DRAW_KERNEL_DEPS);
       }
 
       function render() {
         const sc = getActiveScene();
         const camX = Math.round(cam.x);
         const camY = Math.round(cam.y);
+        if (hasColorCycles) {
+          const nextActive = __hasActiveColorCycleKernel(colorCycles, cycleOverrides, cycleGlobalEnabled, __getCycleIndicesKernel);
+          const nextSig = nextActive
+            ? __getCycleFrameSignatureKernel(colorCycles, timerSec, cycleOverrides, cycleGlobalEnabled, __CYCLE_KERNEL_DEPS)
+            : 'off';
+          if (nextSig !== cycleSig || nextActive !== cycleActive) {
+            cycleActive = nextActive;
+            cycleSig = nextSig;
+            __buildCycledIndexMapKernel(colorCycles, timerSec, cycleIndexMap, cycleOverrides, cycleGlobalEnabled, __CYCLE_KERNEL_DEPS);
+            __fillCycledAbgrLutKernel(baseAbgrLut, cycleIndexMap, cycleAbgrLut);
+          }
+        }
+        const syncSurf = (surf) => {
+          if (surf && surf.cycleSig !== cycleSig) {
+            __refreshIndexedSurfaceKernel(surf, cycleActive ? cycleAbgrLut : baseAbgrLut);
+            surf.cycleSig = cycleSig;
+          }
+          return surf ? surf.canvas : null;
+        };
         ctx.save();
         if (shake.timer > 0) {
           const mag = shake.intensity * (shake.timer / Math.max(0.01, shake.maxTimer));
           ctx.translate(Math.round((Math.random() * 2 - 1) * mag), Math.round((Math.random() * 2 - 1) * mag));
         }
         const bgIdx = bgColorOverride !== null ? bgColorOverride : (scenes.length > 1 ? (sc.bgColorIndex ?? 0) : (cfg.bgColorIndex ?? 0));
-        ctx.fillStyle = col(bgIdx);
+        ctx.fillStyle = cycleCol(bgIdx);
         ctx.fillRect(-32, -32, W + 64, H + 64);
 
         function drawParallaxLayer(layerCanvas, pxPct, pyPct) {
@@ -3300,7 +3249,9 @@ export function buildOfflineRuntimeScript(): string {
         if (backdropOverride === null && Array.isArray(sc.parallaxLayers) && sc.parallaxLayers.length > 0) {
           for (let li = 0; li < sc.parallaxLayers.length; li++) {
             const layer = sc.parallaxLayers[li];
-            const lc = layer && layer.assetId ? backdropCache.get(layer.assetId) : null;
+            const lc = layer && layer.assetId
+              ? (hasColorCycles ? syncSurf(backdropSurfaceCache.get(layer.assetId)) : backdropCache.get(layer.assetId))
+              : null;
             if (!lc) continue;
             const lov = parallaxLayerOverrides.get(li);
             const pxPct = lov ? lov.x : (parallaxOverride ? parallaxOverride.x : (layer.parallaxX ?? 0));
@@ -3309,9 +3260,9 @@ export function buildOfflineRuntimeScript(): string {
           }
         } else {
           let bdCanvas = null;
-          if (backdropOverride !== null) bdCanvas = backdropCache.get(backdropOverride) || null;
-          else if (sc.backdropAssetId) bdCanvas = backdropCache.get(sc.backdropAssetId) || null;
-          else bdCanvas = cartBackdropCanvas;
+          if (backdropOverride !== null) bdCanvas = hasColorCycles ? syncSurf(backdropSurfaceCache.get(backdropOverride)) : (backdropCache.get(backdropOverride) || null);
+          else if (sc.backdropAssetId) bdCanvas = hasColorCycles ? syncSurf(backdropSurfaceCache.get(sc.backdropAssetId)) : (backdropCache.get(sc.backdropAssetId) || null);
+          else bdCanvas = hasColorCycles ? syncSurf(cartBackdropSurface) : cartBackdropCanvas;
           if (bdCanvas) {
             const pxPct = parallaxOverride ? parallaxOverride.x : (sc.parallaxX ?? 0);
             const pyPct = parallaxOverride ? parallaxOverride.y : (sc.parallaxY ?? 0);
@@ -3581,14 +3532,9 @@ export function buildOfflineRuntimeScript(): string {
     const sim = { x: W / 2 - 24, y: H * 0.35, vx: 2.2, vy: 0, tick: 0 };
     const floorY = Math.round(H * 0.78);
     const spDraw = Math.max(24, Math.min(64, Math.round(H * 0.17)));
-    let lastFsToggleAt = 0;
     window.addEventListener('keydown', (e) => {
       const k = e.key.toLowerCase();
-      const isCtrlF = k === 'f' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
-      const now = performance.now();
-      if (e.key === 'Escape' && isFs) { e.preventDefault(); lastFsToggleAt = now; exitFullscreen(); return; }
-      if (isCtrlF && isFs) { e.preventDefault(); if (!e.repeat && now - lastFsToggleAt >= 450) { lastFsToggleAt = now; exitFullscreen(); } return; }
-      if (isCtrlF || (k === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey)) { e.preventDefault(); if (!e.repeat && now - lastFsToggleAt >= 450) { lastFsToggleAt = now; enterFullscreen(); } return; }
+      if (e.key === 'Escape' && isFs) { e.preventDefault(); exitFullscreen(); return; }
       if (['arrowup','arrowdown','arrowleft','arrowright',' ','w','a','s','d'].includes(k)) {
         e.preventDefault(); keys.add(k);
         if (k === ' ') { sim.vy = -6.8; playSfx('jump'); }

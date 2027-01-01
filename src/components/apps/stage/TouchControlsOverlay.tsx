@@ -19,8 +19,8 @@ const DPAD_KEYS = {
 
 const ACTION_KEYS = {
   jump: { key: ' ', code: 'Space' },
-  fire: { key: 'f', code: 'KeyF' },
-  beam: { key: 'e', code: 'KeyE' },
+  fire: { key: 'x', code: 'KeyX' },
+  beam: { key: 'c', code: 'KeyC' },
 } as const;
 
 function emitKey(binding: KeyBinding, type: 'keydown' | 'keyup') {

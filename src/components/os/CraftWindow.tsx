@@ -127,8 +127,6 @@ export function CraftWindow({
 }: CraftWindowProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const hintTimerRef = useRef<number | null>(null);
-  const lastFsToggleAtRef = useRef(0);
-  const fsKeyLockRef = useRef(false);
 
   const [isInteracting, setIsInteracting] = useState(false);
   const [showFsHint, setShowFsHint] = useState(false);
@@ -166,8 +164,7 @@ export function CraftWindow({
     }
   }, [wobblyWindows, isFullscreen, resetWobble]);
 
-  // Built-in Fullscreen contract (Ctrl+F toggles Fullscreen across all OS/Studio tools & Console apps;
-  // plain F also enters Fullscreen on Console/Stage apps; ESC or Ctrl+F returns to window)
+  // Built-in Fullscreen contract (Fullscreen button enters; ESC exits back to window)
   const viewportH = Math.max(300, screenSize.h - 80);
 
   useEffect(() => {
@@ -191,10 +188,9 @@ export function CraftWindow({
   const enterFullscreen = useCallback(
     (useNativeBrowserFs = false) => {
       if (!allowFullscreen) return;
-      lastFsToggleAtRef.current = performance.now();
       onEnterFullscreen?.(useNativeBrowserFs);
 
-      // Show our subtle internal ESC / Ctrl+F hint only for the first 2 fullscreen sessions
+      // Show our subtle internal ESC hint only for the first 2 fullscreen sessions
       let shouldShowHint = false;
       try {
         const seen = Number(window.localStorage.getItem('vico64_fs_hint_count') ?? '0') || 0;
@@ -222,7 +218,6 @@ export function CraftWindow({
   );
 
   const exitFullscreen = useCallback(() => {
-    lastFsToggleAtRef.current = performance.now();
     setShowFsHint(false);
     if (hintTimerRef.current !== null) {
       window.clearTimeout(hintTimerRef.current);
@@ -231,126 +226,49 @@ export function CraftWindow({
     onExitFullscreen?.();
   }, [onExitFullscreen]);
 
-  // Global built-in keyboard contract:
-  // - Ctrl+F (or Cmd+F) toggles Fullscreen on any focused allowed window
-  // - ESC or Ctrl+F exits Fullscreen back to normal window (respecting local open modals/menus first)
+  // Global built-in keyboard contract while in Fullscreen:
+  // - ESC exits Fullscreen back to normal window (respecting local open modals/menus first)
   // - Ctrl+ArrowLeft / Ctrl+ArrowRight cycles across open Fullscreen-capable windows while staying in Fullscreen
-  // - Plain F also enters Fullscreen on Console/Stage windows when not typing
   useEffect(() => {
-    const FS_TOGGLE_COOLDOWN_MS = 450;
+    if (!isFullscreen) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
-      const isFKey = e.key.toLowerCase() === 'f' || e.code === 'KeyF';
-      const isCtrlF =
-        (e.ctrlKey || e.metaKey) &&
-        !e.altKey &&
-        !e.shiftKey &&
-        isFKey;
-
-      if (isFullscreen) {
-        if (
-          e.ctrlKey &&
-          !e.metaKey &&
-          !e.altKey &&
-          !e.shiftKey &&
-          (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
-          !isEditableTarget(document.activeElement)
-        ) {
-          e.preventDefault();
-          e.stopPropagation();
-          if (e.repeat) return;
-          onCycleFullscreen?.(e.key === 'ArrowLeft' ? -1 : 1);
-          return;
-        }
-        if (e.key === 'Escape') {
-          const hasOpenContextMenu = Boolean(document.querySelector('[role="menu"]'));
-          const hasLocalEscTrap = Boolean(
-            sectionRef.current?.querySelector('[data-esc-local="true"]') ||
-            document.querySelector(
-              '.blocklyDropDownDiv[style*="display: block"], .blocklyWidgetDiv[style*="display: block"]'
-            )
-          );
-          if (hasOpenContextMenu || hasLocalEscTrap) {
-            return;
-          }
-          e.preventDefault();
-          e.stopPropagation();
-          exitFullscreen();
-          return;
-        }
-        if (isCtrlF) {
-          e.preventDefault();
-          e.stopPropagation();
-          if (e.repeat || fsKeyLockRef.current) return;
-          if (performance.now() - lastFsToggleAtRef.current < FS_TOGGLE_COOLDOWN_MS) return;
-          fsKeyLockRef.current = true;
-          exitFullscreen();
-        }
-        return;
-      }
-
-      if (!isFocused || !allowFullscreen) return;
-
-      if (isCtrlF) {
-        e.preventDefault();
-        e.stopPropagation();
-        if (e.repeat || fsKeyLockRef.current) return;
-        if (performance.now() - lastFsToggleAtRef.current < FS_TOGGLE_COOLDOWN_MS) return;
-        fsKeyLockRef.current = true;
-        enterFullscreen();
-        return;
-      }
-
       if (
-        !fluidHost &&
-        !e.ctrlKey &&
+        e.ctrlKey &&
         !e.metaKey &&
         !e.altKey &&
         !e.shiftKey &&
-        !isEditableTarget(document.activeElement) &&
-        isFKey
+        (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
+        !isEditableTarget(document.activeElement)
       ) {
         e.preventDefault();
         e.stopPropagation();
-        if (e.repeat || fsKeyLockRef.current) return;
-        if (performance.now() - lastFsToggleAtRef.current < FS_TOGGLE_COOLDOWN_MS) return;
-        fsKeyLockRef.current = true;
-        enterFullscreen();
+        if (e.repeat) return;
+        onCycleFullscreen?.(e.key === 'ArrowLeft' ? -1 : 1);
+        return;
       }
-    };
-
-    const onKeyUp = (e: KeyboardEvent) => {
-      if (
-        e.key.toLowerCase() === 'f' ||
-        e.code === 'KeyF' ||
-        e.key === 'Control' ||
-        e.key === 'Meta'
-      ) {
-        fsKeyLockRef.current = false;
+      if (e.key === 'Escape') {
+        const hasOpenContextMenu = Boolean(document.querySelector('[role="menu"]'));
+        const hasLocalEscTrap = Boolean(
+          sectionRef.current?.querySelector('[data-esc-local="true"]') ||
+          document.querySelector(
+            '.blocklyDropDownDiv[style*="display: block"], .blocklyWidgetDiv[style*="display: block"]'
+          )
+        );
+        if (hasOpenContextMenu || hasLocalEscTrap) {
+          return;
+        }
+        e.preventDefault();
+        e.stopPropagation();
+        exitFullscreen();
       }
-    };
-
-    const onWindowBlur = () => {
-      fsKeyLockRef.current = false;
     };
 
     window.addEventListener('keydown', onKeyDown, true);
-    window.addEventListener('keyup', onKeyUp, true);
-    window.addEventListener('blur', onWindowBlur);
     return () => {
       window.removeEventListener('keydown', onKeyDown, true);
-      window.removeEventListener('keyup', onKeyUp, true);
-      window.removeEventListener('blur', onWindowBlur);
     };
-  }, [
-    allowFullscreen,
-    fluidHost,
-    isFocused,
-    isFullscreen,
-    enterFullscreen,
-    exitFullscreen,
-    onCycleFullscreen,
-  ]);
+  }, [isFullscreen, exitFullscreen, onCycleFullscreen]);
 
   // Ensure timers clean up if the window closes or unmounts
   useEffect(() => {
@@ -766,8 +684,8 @@ export function CraftWindow({
                         ? 'Restore Window Size'
                         : 'Maximize Window'
                       : win.isMaximized
-                        ? `Restore 1× (${screenW}×${screenH}) · Ctrl+F for Fullscreen`
-                        : `Zoom 2× (${screenW * 2}×${screenH * 2}) · Ctrl+F for Fullscreen`
+                        ? `Restore 1× (${screenW}×${screenH})`
+                        : `Zoom 2× (${screenW * 2}×${screenH * 2})`
                 }
                 className={`${titlebarBtnClass} flex h-[22px] w-[22px] items-center justify-center hover:text-[var(--craft-accent)] cursor-pointer`}
               >
@@ -784,11 +702,7 @@ export function CraftWindow({
                 type="button"
                 onClick={(e) => enterFullscreen(e.shiftKey)}
                 aria-label={`Fullscreen ${win.title}`}
-                title={
-                  !fluidHost
-                    ? 'Fullscreen (Ctrl+F / F · Shift+Click for Browser Fullscreen)'
-                    : 'Fullscreen (Ctrl+F · Shift+Click for Browser Fullscreen)'
-                }
+                title="Fullscreen (Shift+Click for Browser Fullscreen)"
                 className={`${titlebarBtnClass} flex h-[22px] w-[22px] items-center justify-center hover:text-[var(--craft-accent)] cursor-pointer`}
               >
                 <PixelFullscreenIcon size={10} />
@@ -877,7 +791,7 @@ export function CraftWindow({
                 exitFullscreen();
               }}
               aria-label={`Exit Fullscreen ${win.title}`}
-              title="Exit Fullscreen (Double-click bar / ESC / Ctrl+F)"
+              title="Exit Fullscreen (Double-click bar / ESC)"
               className={`${titlebarBtnClass} flex h-[20px] w-[20px] items-center justify-center hover:text-[var(--craft-accent)] cursor-pointer`}
             >
               <PixelFullscreenIcon size={10} />
@@ -969,11 +883,10 @@ export function CraftWindow({
         </div>
       )}
 
-      {/* Brief Fullscreen ESC / CTRL+F Hint Overlay (Console + Studio Tools) */}
+      {/* Brief Fullscreen ESC Hint Overlay (Console + Studio Tools) */}
       {isFullscreen && showFsHint && (
         <div className="pointer-events-none fixed top-4 left-1/2 z-[1210] -translate-x-1/2 border-2 border-white/30 bg-[#101622]/95 px-3 py-1.5 font-pixel text-[10px] text-slate-200 shadow-[4px_4px_0_rgba(0,0,0,0.5)]">
-          Fullscreen · Press <span className="font-bold text-white">ESC</span> or{' '}
-          <span className="font-bold text-white">CTRL+F</span> to return
+          Fullscreen · Press <span className="font-bold text-white">ESC</span> to return
         </div>
       )}
     </motion.section>

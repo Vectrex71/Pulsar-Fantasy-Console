@@ -126,7 +126,6 @@ export function getDefaultShortcutPositions(): Record<string, ShortcutPosition> 
 export function getDefaultProfile(): DesktopProfileState {
   return {
     theme: 'graphite-dark',
-    uiFont: 'crisp',
     wallpaper: 'custom-image',
     customWallpaperUrl: DEFAULT_BUNDLED_WALLPAPER_URL,
     customWallpaperFit: 'cover',
@@ -512,10 +511,6 @@ export function sanitizeProfile(raw: Partial<DesktopProfileState>): DesktopProfi
 
   return {
     theme,
-    uiFont:
-      raw.uiFont === 'crisp' || raw.uiFont === 'tech' || raw.uiFont === 'pixel'
-        ? raw.uiFont
-        : (defaults.uiFont ?? 'crisp'),
     wallpaper,
     ...(customWallpaperUrl ? { customWallpaperUrl } : {}),
     ...(customWallpaperFit ? { customWallpaperFit } : {}),

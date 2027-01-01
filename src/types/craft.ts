@@ -525,11 +525,8 @@ export interface TrashedItem {
   deletedAtMs: number;
 }
 
-export type UiFontId = 'crisp' | 'tech' | 'pixel';
-
 export interface DesktopProfileState {
   theme: CraftTheme;
-  uiFont?: UiFontId;
   wallpaper: WallpaperId;
   customWallpaperUrl?: string;
   customWallpaperFit?: 'cover' | 'contain' | 'tile';

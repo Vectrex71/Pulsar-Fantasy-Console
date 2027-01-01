@@ -25,7 +25,7 @@ export const TOOLS_AUDIO_AND_RADIO_CHAPTERS: HelpChapter[] = [
           },
           {
             type: 'image',
-            src: '/MusicEditor.png',
+            src: '/MusicEditor.webp',
             alt: 'PULSAR 4-Channel Music Tracker playing SPACE_DEBRIS with live Quadrascope',
             caption: 'Music Tracker — SPACE_DEBRIS.MOD playing with 4-channel Quadrascope & VU meters',
           },
@@ -79,13 +79,13 @@ export const TOOLS_AUDIO_AND_RADIO_CHAPTERS: HelpChapter[] = [
           },
           {
             type: 'image',
-            src: '/SFXEditor.png',
+            src: '/SFXEditor.webp',
             alt: 'PULSAR SFX Generator for procedural retro sound effects',
             caption: 'SFX Generator — dial in jumps, coins, lasers, power-ups & explosions',
           },
           {
             type: 'image',
-            src: '/WaveEditor.png',
+            src: '/WaveEditor.webp',
             alt: 'PULSAR Wave Editor displaying raw waveform sculpting tools',
             caption: 'Wave Editor — draw, trim & sculpt custom waveforms and samples',
           },

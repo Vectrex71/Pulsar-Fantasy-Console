@@ -25,7 +25,7 @@ export const OVERVIEW_AND_SPECS_CHAPTERS: HelpChapter[] = [
           },
           {
             type: 'image',
-            src: '/Help.png',
+            src: '/Help.webp',
             alt: 'PULSAR Help Manual window with chapters, tutorials, and searchable A-Z index',
             caption: 'Built-in PULSAR Manual & Help — click any screenshot to enlarge',
           },
@@ -57,9 +57,11 @@ export const OVERVIEW_AND_SPECS_CHAPTERS: HelpChapter[] = [
           {
             type: 'shortcuts',
             items: [
-              { keys: 'Arrows / WASD', description: 'Move player in Stage' },
-              { keys: 'Space', description: 'Jump / primary action in Stage' },
-              { keys: 'Esc', description: 'Clear icon selection or close context menus' },
+              { keys: 'Arrows / WASD', description: 'Move player (D-Pad) in Stage' },
+              { keys: 'Space', description: 'Button A — Jump / confirm' },
+              { keys: 'X', description: 'Button B — Fire / secondary action' },
+              { keys: 'C', description: 'Button C — Interact / beam / open doors' },
+              { keys: 'Esc', description: 'Clear icon selection, close menus, or exit Fullscreen' },
               { keys: 'Right-click', description: 'Context menu on desktop, icons, folders, trash, or titlebars' },
               { keys: 'Shift / Ctrl + Click', description: 'Multi-select desktop icons or align in column / row / grid' },
             ],

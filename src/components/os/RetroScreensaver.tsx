@@ -676,7 +676,7 @@ export function RetroScreensaver({
               }}
             />
             <img
-              src="/RightBack.png"
+              src="/RightBack.webp"
               alt="Meditating PULSAR robot with coffee"
               draggable={false}
               className="relative z-10 h-[380px] max-h-[62vh] w-[380px] max-w-[82vw] object-contain drop-shadow-[0_22px_44px_rgba(56,189,248,0.36)] sm:h-[520px] sm:w-[520px]"

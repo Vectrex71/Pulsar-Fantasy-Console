@@ -23,12 +23,12 @@ export const COMMUNITY_AND_OPEN_SOURCE_CHAPTERS: HelpChapter[] = [
               'Download any game, tool, or asset disk directly onto your virtual desktop or into a folder like DISKS:/Games.',
               'Open a downloaded Store game directly to play, or launch Edit This Disk (DEV Mode) to inspect how it was built and fork your own copy.',
               'On smartphones and tablets, PULSAR opens into the Arcade with both portrait and landscape handheld grips, RESET / PAUSE / PLAY controls, an ON/OFF power slide switch to return to the catalog, and a genre menu.',
-              'On desktop and tablet browsers, connected gamepads and keyboard controls work seamlessly.',
+              'On desktop and tablet browsers, connected gamepads and keyboard controls work seamlessly (D-Pad = Arrows, A = Space, B = X, C = C — identical on QWERTY, QWERTZ, and AZERTY).',
             ],
           },
           {
             type: 'image',
-            src: '/Store.png',
+            src: '/Store.webp',
             alt: 'PULSAR Store showcasing community games and downloadable disks',
             caption: 'PULSAR Store — browse, install & fork community disks from GitHub',
           },
@@ -61,7 +61,7 @@ export const COMMUNITY_AND_OPEN_SOURCE_CHAPTERS: HelpChapter[] = [
           },
           {
             type: 'image',
-            src: '/Publish.png',
+            src: '/Publish.webp',
             alt: 'PULSAR Publish tool preparing a disk submission for Store and Arcade',
             caption: 'Publish — submit your cartridge or asset pack straight to the Store',
           },
@@ -114,7 +114,7 @@ export const COMMUNITY_AND_OPEN_SOURCE_CHAPTERS: HelpChapter[] = [
           },
           {
             type: 'image',
-            src: '/BBS.png',
+            src: '/BBS.webp',
             alt: 'PULSAR BBS retro bulletin board system with community channels',
             caption: 'PULSAR BBS — discuss builds, ask for help & share progress',
           },

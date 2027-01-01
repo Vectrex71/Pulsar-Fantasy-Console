@@ -131,7 +131,9 @@ export const TRANSITION_OPTIONS: Blockly.MenuOption[] = [
 ];
 
 export const KEY_OPTIONS: Blockly.MenuOption[] = [
-  ['Space', ' '],
+  ['A (Space)', ' '],
+  ['B (X)', 'x'],
+  ['C (C)', 'c'],
   ['Arrow Up', 'ArrowUp'],
   ['Arrow Down', 'ArrowDown'],
   ['Arrow Left', 'ArrowLeft'],
@@ -141,8 +143,6 @@ export const KEY_OPTIONS: Blockly.MenuOption[] = [
   ['S', 's'],
   ['D', 'd'],
   ['Z', 'z'],
-  ['X', 'x'],
-  ['C', 'c'],
   ['F', 'f'],
   ['J', 'j'],
   ['E', 'e'],

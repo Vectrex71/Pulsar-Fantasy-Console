@@ -164,7 +164,6 @@ interface AppHostProps {
   }) => void;
   onToggleGridSnap: () => void;
   onToggleConfirmAssetOverwrite?: () => void;
-  onChangeUiFont?: (font: 'crisp' | 'tech' | 'pixel') => void;
   starsEnabled: boolean;
   onToggleStars: () => void;
   parallaxDirection: ParallaxStarDirection;
@@ -599,7 +598,6 @@ export function AppHost(props: AppHostProps) {
             onNotify={props.onNotify}
             onToggleGridSnap={props.onToggleGridSnap}
             onToggleConfirmAssetOverwrite={props.onToggleConfirmAssetOverwrite}
-            onChangeUiFont={props.onChangeUiFont}
             starsEnabled={props.starsEnabled}
             onToggleStars={props.onToggleStars}
             parallaxDirection={props.parallaxDirection}

@@ -1079,7 +1079,7 @@ export const CRAFT_BLOCKLY_THEME_SLATE = Blockly.Theme.defineTheme('craftZelosSl
     insertionMarkerOpacity: 0.5,
   },
   fontStyle: {
-    family: '"Silkscreen", "JetBrains Mono", ui-monospace, monospace',
+    family: '"JetBrains Mono", ui-monospace, monospace',
     weight: '400',
     size: 10,
   },
@@ -1101,7 +1101,7 @@ export const CRAFT_BLOCKLY_THEME_BEIGE = Blockly.Theme.defineTheme('craftZelosBe
     insertionMarkerOpacity: 0.5,
   },
   fontStyle: {
-    family: '"Silkscreen", "JetBrains Mono", ui-monospace, monospace',
+    family: '"JetBrains Mono", ui-monospace, monospace',
     weight: '400',
     size: 10,
   },
@@ -1123,7 +1123,7 @@ export const CRAFT_BLOCKLY_THEME_DARK = Blockly.Theme.defineTheme('craftZelosDar
     insertionMarkerOpacity: 0.55,
   },
   fontStyle: {
-    family: '"Silkscreen", "JetBrains Mono", ui-monospace, monospace',
+    family: '"JetBrains Mono", ui-monospace, monospace',
     weight: '400',
     size: 10,
   },

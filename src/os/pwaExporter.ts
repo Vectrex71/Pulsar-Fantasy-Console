@@ -207,7 +207,7 @@ export function buildStandaloneWebAppHtml(
         <button id="btn-1x" type="button">1×</button>
         <button id="btn-2x" type="button">2×</button>
         <button id="btn-fit" type="button" class="active">Fit</button>
-        <button id="btn-fs" type="button">Fullscreen (F)</button>
+        <button id="btn-fs" type="button">Fullscreen</button>
       </div>
     </div>
   </div>

@@ -29,7 +29,7 @@ export const EXPLORER_AND_STORAGE_CHAPTERS: HelpChapter[] = [
           },
           {
             type: 'image',
-            src: '/Explorer.png',
+            src: '/Explorer.webp',
             alt: 'PULSAR Explorer window showing PULSAR directory tree, SYSTEM, DESKTOP, DISKS, DH0:, and TRASH',
             caption: 'Explorer — browse SYSTEM, DESKTOP, DISKS, mounted DH0: drive & Trash',
           },

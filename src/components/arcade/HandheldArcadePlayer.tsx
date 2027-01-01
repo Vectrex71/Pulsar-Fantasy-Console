@@ -29,8 +29,8 @@ const DPAD_KEYS = {
 
 const ACTION_KEYS = {
   jump: { key: ' ', code: 'Space' },
-  fire: { key: 'f', code: 'KeyF' },
-  beam: { key: 'e', code: 'KeyE' },
+  fire: { key: 'x', code: 'KeyX' },
+  beam: { key: 'c', code: 'KeyC' },
 } as const;
 
 function emitKey(binding: KeyBinding, type: 'keydown' | 'keyup') {
@@ -927,7 +927,7 @@ export function HandheldArcadePlayer({
                 ? 'max-w-none px-5 py-2'
                 : showHandheldDeck
                   ? isTabletPortrait
-                    ? 'max-w-[740px] px-5 pt-2.5 pb-2 border-x'
+                    ? 'max-w-none px-5 pt-[max(0.65rem,env(safe-area-inset-top))] pb-2.5'
                     : 'max-w-[560px] px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2'
                   : 'mt-2 max-w-[1020px] rounded-[10px] border px-4 py-2'
           }`}
@@ -1392,7 +1392,7 @@ export function HandheldArcadePlayer({
             className={`relative z-10 flex w-full min-h-0 flex-col items-center ${
               showHandheldDeck
                 ? isTabletPortrait
-                  ? 'shrink-0 px-5 pt-1'
+                  ? 'shrink-0 px-3 pt-1'
                   : 'shrink-0 px-3 pt-1'
                 : 'flex-1 justify-center px-3 pb-4 max-w-[1040px]'
             }`}
@@ -1401,7 +1401,7 @@ export function HandheldArcadePlayer({
               className={`pulsar-chassis-grain border border-[#0e131b] shadow-[0_18px_42px_rgba(0,0,0,0.62),0_0_36px_rgba(56,189,248,0.08),inset_0_1px_0_rgba(186,202,224,0.22),inset_0_-1px_0_#11161e] ${
                 showHandheldDeck
                   ? isTabletPortrait
-                    ? 'w-full max-w-[740px] rounded-[20px] p-3.5'
+                    ? 'w-full max-w-none rounded-[20px] p-2.5'
                     : 'w-full max-w-[560px] rounded-[16px] p-2.5'
                   : 'w-fit max-w-full rounded-[16px] p-2.5'
               }`}
@@ -1412,7 +1412,9 @@ export function HandheldArcadePlayer({
                 style={{
                   aspectRatio: stageAspectRatio,
                   width: showHandheldDeck
-                    ? 'auto'
+                    ? isTabletPortrait
+                      ? `min(100%, calc(52dvh * ${stageWidth} / ${stageHeight}))`
+                      : 'auto'
                     : `min(calc(100vw - 48px), calc(74dvh * ${stageWidth} / ${stageHeight}))`,
                   maxWidth: '100%',
                   maxHeight: showHandheldDeck
@@ -1429,7 +1431,7 @@ export function HandheldArcadePlayer({
               {/* Lower Bezel Etching: Power LED + PULSAR POCKET + Retro Color Stripe Emblem */}
               <div
                 className={`flex items-center justify-between gap-2 px-1.5 ${
-                  isTabletPortrait ? 'mt-2.5' : 'mt-2'
+                  isTabletPortrait ? 'mt-2' : 'mt-2'
                 }`}
               >
                 <div className="flex flex-1 items-center justify-start gap-1.5">
@@ -1485,7 +1487,7 @@ export function HandheldArcadePlayer({
               aria-label="Handheld Controls"
               className={`pulsar-chassis-grain relative z-10 flex w-full flex-1 min-h-0 flex-col justify-between border-t border-[#0e131b] shadow-[inset_0_1px_0_rgba(186,202,224,0.18),0_-8px_24px_rgba(0,0,0,0.45)] pb-[max(1rem,env(safe-area-inset-bottom))] ${
                 isTabletPortrait
-                  ? 'mt-3 max-w-[740px] rounded-t-[24px] border-x px-9 pt-6'
+                  ? 'mt-2 max-w-none rounded-t-[24px] px-4 sm:px-6 pt-4'
                   : 'mt-2.5 max-w-[560px] rounded-t-[18px] px-4 pt-6'
               }`}
             >
@@ -1508,7 +1510,7 @@ export function HandheldArcadePlayer({
               {/* Single-row equal-width RESET / PAUSE utility keys */}
               <div
                 className={`mx-auto grid w-full grid-cols-2 gap-3 ${
-                  isTabletPortrait ? 'max-w-[420px]' : 'max-w-[336px] px-1'
+                  isTabletPortrait ? 'max-w-[520px]' : 'max-w-[336px] px-1'
                 }`}
               >
                 <button
@@ -1544,8 +1546,10 @@ export function HandheldArcadePlayer({
 
               {/* Main Thumb Control Row */}
               <div
-                className={`my-auto flex w-full items-center justify-between ${
-                  isTabletPortrait ? 'gap-3 px-2 py-3 max-h-[340px]' : 'gap-2 py-2'
+                className={`flex w-full items-center justify-between ${
+                  isTabletPortrait
+                    ? 'mt-auto mb-[clamp(6px,2dvh,40px)] gap-3 px-1.5 py-2'
+                    : 'my-auto gap-2 py-2'
                 }`}
               >
                 <div className="flex items-center justify-center">
@@ -1567,7 +1571,7 @@ export function HandheldArcadePlayer({
               {/* Bottom Hardware Strip: Twin Cooling/Speaker Vents + Embossed PULSAR Emblem */}
               <div
                 className={`flex items-center justify-between gap-2 ${
-                  isTabletPortrait ? 'px-5 pt-3 pb-3' : 'px-4 pt-2 pb-2'
+                  isTabletPortrait ? 'px-5 pt-1.5 pb-1.5' : 'px-4 pt-2 pb-2'
                 }`}
               >
                 <VentGrille side="left" size={isTabletPortrait ? 'lg' : 'md'} />

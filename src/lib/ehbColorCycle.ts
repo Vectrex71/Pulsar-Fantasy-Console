@@ -1,5 +1,18 @@
 import { EHB_PALETTE } from './ehbPalette';
 import { clampUtf8Bytes } from './utf8Bytes';
+import {
+  buildCycledIndexMapKernel,
+  computeCycleShiftKernel,
+  fillCycledAbgrLutKernel,
+  getCycleFrameSignatureKernel,
+  getCycleIndicesKernel,
+  hasActiveColorCycleKernel,
+} from '../engine/colorCycleKernel';
+
+const CYCLE_KERNEL_DEPS = {
+  getIndices: getCycleIndicesKernel,
+  computeShift: computeCycleShiftKernel,
+};
 
 export type ColorCycleDirection = 'forward' | 'reverse' | 'pingpong';
 
@@ -53,18 +66,7 @@ export function generateColorCycleId(): string {
  * Returns the ordered list of EHB-64 indices for a cycle range.
  * Prefers explicit `indices` when present (at least 1 item); otherwise expands `start..end`.
  */
-export function getCycleIndices(range: Pick<ColorCycleRange, 'start' | 'end' | 'indices'>): number[] {
-  if (Array.isArray(range.indices) && range.indices.length > 0) {
-    return range.indices;
-  }
-  const start = Math.max(0, Math.min(63, Math.trunc(range.start)));
-  const end = Math.max(start, Math.min(63, Math.trunc(range.end)));
-  const list: number[] = [];
-  for (let i = start; i <= end; i += 1) {
-    list.push(i);
-  }
-  return list;
-}
+export const getCycleIndices = getCycleIndicesKernel;
 
 export function sanitizeCycleIndices(raw: unknown): number[] | undefined {
   if (!Array.isArray(raw)) return undefined;
@@ -143,25 +145,7 @@ export interface ColorCycleRuntimeOverride {
 /**
  * Computes the current integer rotation offset (0..span-1) for one cycle range.
  */
-export function computeCycleShift(
-  span: number,
-  speed: number,
-  direction: ColorCycleDirection,
-  elapsedSec: number
-): number {
-  if (span <= 1 || speed <= 0) return 0;
-  const step = Math.floor(Math.max(0, elapsedSec) * speed);
-  if (direction === 'forward') {
-    return step % span;
-  }
-  if (direction === 'reverse') {
-    return (span - (step % span)) % span;
-  }
-  // pingpong: 0, 1, ..., span-1, span-2, ..., 1
-  const period = (span - 1) * 2;
-  const phase = step % period;
-  return phase < span ? phase : period - phase;
-}
+export const computeCycleShift = computeCycleShiftKernel;
 
 /**
  * Checks whether any cycle range in the list is currently enabled (respecting optional runtime overrides).
@@ -171,14 +155,7 @@ export function hasActiveColorCycle(
   overrides?: Map<string, ColorCycleRuntimeOverride>,
   globalEnabled = true
 ): boolean {
-  if (!globalEnabled || !cycles || cycles.length === 0) return false;
-  for (let i = 0; i < cycles.length; i += 1) {
-    const c = cycles[i];
-    const ov = overrides?.get(c.id);
-    const enabled = ov?.enabled !== undefined ? ov.enabled : c.enabled;
-    if (enabled && getCycleIndices(c).length > 1) return true;
-  }
-  return false;
+  return hasActiveColorCycleKernel(cycles, overrides, globalEnabled, getCycleIndicesKernel);
 }
 
 /**
@@ -191,48 +168,20 @@ export function buildCycledIndexMap(
   overrides?: Map<string, ColorCycleRuntimeOverride>,
   globalEnabled = true
 ): boolean {
-  for (let i = 0; i < 64; i += 1) {
-    outMap[i] = i;
-  }
-  if (!globalEnabled || !cycles || cycles.length === 0) return false;
-
-  let changed = false;
-  const snapshot = new Uint8Array(64);
-  for (let r = 0; r < cycles.length; r += 1) {
-    const range = cycles[r];
-    const ov = overrides?.get(range.id);
-    const enabled = ov?.enabled !== undefined ? ov.enabled : range.enabled;
-    if (!enabled) continue;
-    const seq = getCycleIndices(range);
-    const span = seq.length;
-    if (span <= 1) continue;
-    const speed = ov?.speed !== undefined ? Math.max(1, Math.min(30, ov.speed)) : range.speed;
-    const shift = computeCycleShift(span, speed, range.direction, elapsedSec);
-    if (shift === 0) continue;
-
-    changed = true;
-    snapshot.set(outMap);
-    for (let k = 0; k < span; k += 1) {
-      const dstIdx = seq[k];
-      const srcIdx = seq[(k - shift + span) % span];
-      outMap[dstIdx] = snapshot[srcIdx];
-    }
-  }
-  return changed;
+  return buildCycledIndexMapKernel(
+    cycles,
+    elapsedSec,
+    outMap,
+    overrides,
+    globalEnabled,
+    CYCLE_KERNEL_DEPS
+  );
 }
 
 /**
  * Fills a 64-entry 32-bit ABGR lookup table from an index remap table.
  */
-export function fillCycledAbgrLut(
-  baseLut: Uint32Array,
-  indexMap: Uint8Array,
-  outLut: Uint32Array
-): void {
-  for (let i = 0; i < 64; i += 1) {
-    outLut[i] = baseLut[indexMap[i] & 63];
-  }
-}
+export const fillCycledAbgrLut = fillCycledAbgrLutKernel;
 
 /**
  * Builds a Set of palette indices covered by currently enabled cycle ranges (for Paint swatch markers).
@@ -261,19 +210,13 @@ export function getCycleFrameSignature(
   overrides?: Map<string, ColorCycleRuntimeOverride>,
   globalEnabled = true
 ): string {
-  if (!globalEnabled || !cycles || cycles.length === 0) return 'off';
-  let sig = '';
-  for (let i = 0; i < cycles.length; i += 1) {
-    const c = cycles[i];
-    const ov = overrides?.get(c.id);
-    const enabled = ov?.enabled !== undefined ? ov.enabled : c.enabled;
-    const seq = getCycleIndices(c);
-    if (!enabled || seq.length <= 1) continue;
-    const speed = ov?.speed !== undefined ? Math.max(1, Math.min(30, ov.speed)) : c.speed;
-    const shift = computeCycleShift(seq.length, speed, c.direction, elapsedSec);
-    sig += `${i}:${seq.join(',')}=${shift}|`;
-  }
-  return sig || 'off';
+  return getCycleFrameSignatureKernel(
+    cycles,
+    elapsedSec,
+    overrides,
+    globalEnabled,
+    CYCLE_KERNEL_DEPS
+  );
 }
 
 export function getCycledHexColor(

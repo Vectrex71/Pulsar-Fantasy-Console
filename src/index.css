@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark-neumorph"], [data-theme="dark-neumorph"] *, [data-theme="hybrid-dark"], [data-theme="hybrid-dark"] *, [data-theme="graphite-dark"], [data-theme="graphite-dark"] *, [data-theme="nord-frost"], [data-theme="nord-frost"] *));
 
+@font-face {
+  font-family: "Jersey 10";
+  src: url("/Jersey10-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* ============================================================================
    PULSAR — 16-Bit Pixel-Retro Hardware Workstation Theme System
    Symbiosis of a real windowed Workstation OS (Desktop, Windows, Menus, Radio)
@@ -1368,24 +1376,20 @@ body,
   margin: 0;
   padding: 0;
   overflow: hidden;
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-family: "Jersey 10", ui-monospace, SFMono-Regular, monospace;
   background-color: var(--craft-bg);
   color: var(--craft-text);
   font-variant-numeric: tabular-nums;
 }
 
-.font-pixel {
-  font-family: "Silkscreen", "Pixelify Sans", monospace;
-  letter-spacing: 0.01em;
-}
-
-.font-crt {
-  font-family: "VT323", "Pixelify Sans", monospace;
-  font-variant-numeric: tabular-nums;
-}
-
+.font-pixel,
+.font-crt,
 .font-mono-tech {
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-family: "Jersey 10", ui-monospace, SFMono-Regular, monospace;
+  letter-spacing: 0.03em;
+  font-weight: 400;
+  font-synthesis: none;
+  font-synthesis-weight: none;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1394,18 +1398,26 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
-/* Unified Retro Typography inside the OS Workspace (switchable via Preferences -> UI Font Style) */
+/* Unified Jersey 10 OS Typography (single local TTF, zero synthetic bold) */
 [data-theme] {
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-family: "Jersey 10", ui-monospace, SFMono-Regular, monospace;
+  letter-spacing: 0.03em;
   font-variant-numeric: tabular-nums;
 }
 
 [data-theme]:not(html) {
-  font-size: 13px;
+  font-size: 18px;
 }
 
 :where([data-theme] button, [data-theme] input, [data-theme] select, [data-theme] textarea) {
   font-family: inherit;
+}
+
+/* Prevent faux/synthetic bold from smearing single-weight Jersey 10 bitmap strokes (keep Landing Page & code/tracker intact) */
+[data-theme] *:not(pre):not(code):not(.font-tracker-mono):not(.landing-root):not(.landing-root *) {
+  font-weight: 400 !important;
+  font-synthesis: none;
+  font-synthesis-weight: none;
 }
 
 [data-theme] pre,
@@ -1415,139 +1427,33 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
-[data-theme] .font-mono-tech {
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Balanced readable floor for Crisp Retro (JetBrains Mono) */
-[data-theme] .text-\[6\.5px\]:not(.font-pixel):not(.font-tracker-mono),
-[data-theme] .text-\[7px\]:not(.font-pixel):not(.font-tracker-mono),
-[data-theme] .text-\[7\.5px\]:not(.font-pixel):not(.font-tracker-mono),
-[data-theme] .text-\[8px\]:not(.font-pixel):not(.font-tracker-mono),
-[data-theme] .text-\[8\.5px\]:not(.font-pixel):not(.font-tracker-mono),
-[data-theme] .text-\[9px\]:not(.font-pixel):not(.font-tracker-mono),
-[data-theme] .text-\[9\.5px\]:not(.font-pixel):not(.font-tracker-mono) {
-  font-size: 10px;
-  line-height: 1.3;
-}
-
-[data-theme] .text-\[10px\]:not(.font-pixel):not(.font-tracker-mono),
-[data-theme] .text-\[10\.5px\]:not(.font-pixel):not(.font-tracker-mono) {
-  font-size: 11px;
-  line-height: 1.32;
-}
-
-[data-theme] .text-\[11px\]:not(.font-pixel):not(.font-tracker-mono),
-[data-theme] .text-\[11\.5px\]:not(.font-pixel):not(.font-tracker-mono) {
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-[data-theme] .text-\[12px\]:not(.font-pixel):not(.font-tracker-mono),
-[data-theme] .text-xs:not(.font-pixel):not(.font-tracker-mono) {
-  font-size: 12.5px;
-  line-height: 1.45;
-}
-
-/* Optional Tech Retro mode: angular Chakra Petch sans + JetBrains Mono for code/tracker */
-[data-theme][data-ui-font="tech"],
-[data-theme][data-ui-font="tech"] .font-mono-tech {
-  font-family: "Chakra Petch", "IBM Plex Sans", system-ui, sans-serif;
-  letter-spacing: 0.01em;
-  font-variant-numeric: tabular-nums;
-}
-
-[data-theme][data-ui-font="tech"]:not(html) {
-  font-size: 14px;
-}
-
-[data-theme][data-ui-font="tech"] .text-\[9px\]:not(.font-pixel):not(.font-tracker-mono),
-[data-theme][data-ui-font="tech"] .text-\[9\.5px\]:not(.font-pixel):not(.font-tracker-mono) {
-  font-size: 11px;
-}
-
-[data-theme][data-ui-font="tech"] .text-\[10px\]:not(.font-pixel):not(.font-tracker-mono),
-[data-theme][data-ui-font="tech"] .text-\[10\.5px\]:not(.font-pixel):not(.font-tracker-mono) {
-  font-size: 12px;
-}
-
-[data-theme][data-ui-font="tech"] .text-\[11px\]:not(.font-pixel):not(.font-tracker-mono),
-[data-theme][data-ui-font="tech"] .text-\[11\.5px\]:not(.font-pixel):not(.font-tracker-mono) {
-  font-size: 13px;
-}
-
-[data-theme][data-ui-font="tech"] .text-\[12px\]:not(.font-pixel):not(.font-tracker-mono),
-[data-theme][data-ui-font="tech"] .text-xs:not(.font-pixel):not(.font-tracker-mono) {
-  font-size: 13.5px;
-}
-
-/* Optional Classic Pixel mode: original Pixelify Sans look */
-[data-theme][data-ui-font="pixel"],
-[data-theme][data-ui-font="pixel"] .font-mono-tech {
-  font-family: "Pixelify Sans", "Silkscreen", monospace;
-  letter-spacing: 0.015em;
-  font-variant-numeric: tabular-nums;
-}
-
-[data-theme][data-ui-font="pixel"]:not(html) {
-  font-size: 14.5px;
-}
-
-[data-theme][data-ui-font="pixel"] .text-\[6\.5px\]:not(.font-pixel):not(.font-tracker-mono),
-[data-theme][data-ui-font="pixel"] .text-\[7px\]:not(.font-pixel):not(.font-tracker-mono),
-[data-theme][data-ui-font="pixel"] .text-\[7\.5px\]:not(.font-pixel):not(.font-tracker-mono),
-[data-theme][data-ui-font="pixel"] .text-\[8px\]:not(.font-pixel):not(.font-tracker-mono),
-[data-theme][data-ui-font="pixel"] .text-\[8\.5px\]:not(.font-pixel):not(.font-tracker-mono),
-[data-theme][data-ui-font="pixel"] .text-\[9px\]:not(.font-pixel):not(.font-tracker-mono),
-[data-theme][data-ui-font="pixel"] .text-\[9\.5px\]:not(.font-pixel):not(.font-tracker-mono) {
-  font-size: 12.5px;
-  line-height: 1.3;
-}
-
-[data-theme][data-ui-font="pixel"] .text-\[10px\]:not(.font-pixel):not(.font-tracker-mono),
-[data-theme][data-ui-font="pixel"] .text-\[10\.5px\]:not(.font-pixel):not(.font-tracker-mono) {
-  font-size: 13.5px;
-  line-height: 1.32;
-}
-
-[data-theme][data-ui-font="pixel"] .text-\[11px\]:not(.font-pixel):not(.font-tracker-mono),
-[data-theme][data-ui-font="pixel"] .text-\[11\.5px\]:not(.font-pixel):not(.font-tracker-mono) {
-  font-size: 14.5px;
-  line-height: 1.35;
-}
-
-[data-theme][data-ui-font="pixel"] .text-\[12px\]:not(.font-pixel):not(.font-tracker-mono),
-[data-theme][data-ui-font="pixel"] .text-xs:not(.font-pixel):not(.font-tracker-mono) {
+/* Crisp readable scale for Jersey 10 across OS windows, labels & Arcade controls */
+[data-theme] .text-\[6\.5px\]:not(.font-tracker-mono):not(.landing-root *),
+[data-theme] .text-\[7px\]:not(.font-tracker-mono):not(.landing-root *),
+[data-theme] .text-\[7\.5px\]:not(.font-tracker-mono):not(.landing-root *),
+[data-theme] .text-\[8px\]:not(.font-tracker-mono):not(.landing-root *),
+[data-theme] .text-\[8\.5px\]:not(.font-tracker-mono):not(.landing-root *),
+[data-theme] .text-\[9px\]:not(.font-tracker-mono):not(.landing-root *),
+[data-theme] .text-\[9\.5px\]:not(.font-tracker-mono):not(.landing-root *) {
   font-size: 15px;
-  line-height: 1.38;
+  line-height: 1.1;
 }
 
-/* Gentle proportional floor for Silkscreen chrome/labels so headings stay crisp */
-[data-theme] .font-pixel.text-\[6\.5px\],
-[data-theme] .font-pixel.text-\[7px\],
-[data-theme] .font-pixel.text-\[7\.5px\],
-[data-theme] .font-pixel.text-\[8px\],
-[data-theme] .font-pixel.text-\[8\.5px\] {
-  font-size: 9.5px;
+[data-theme] .text-\[10px\]:not(.font-tracker-mono):not(.landing-root *),
+[data-theme] .text-\[10\.5px\]:not(.font-tracker-mono):not(.landing-root *) {
+  font-size: 16px;
   line-height: 1.15;
 }
 
-[data-theme] .font-pixel.text-\[9px\],
-[data-theme] .font-pixel.text-\[9\.5px\] {
-  font-size: 10px;
+[data-theme] .text-\[11px\]:not(.font-tracker-mono):not(.landing-root *),
+[data-theme] .text-\[11\.5px\]:not(.font-tracker-mono):not(.landing-root *) {
+  font-size: 17px;
   line-height: 1.2;
 }
 
-[data-theme] .font-pixel.text-\[10px\],
-[data-theme] .font-pixel.text-\[10\.5px\] {
-  font-size: 11px;
-  line-height: 1.2;
-}
-
-[data-theme] .font-pixel.text-\[11px\] {
-  font-size: 12px;
+[data-theme] .text-\[12px\]:not(.font-tracker-mono):not(.landing-root *),
+[data-theme] .text-xs:not(.font-tracker-mono):not(.landing-root *) {
+  font-size: 18px;
   line-height: 1.25;
 }
 
@@ -2769,9 +2675,9 @@ footer .neu-btn-active {
 }
 
 .craft-blockly-host .blocklyToolboxCategoryLabel {
-  font-family: "Silkscreen", "JetBrains Mono", monospace !important;
-  font-size: 13px !important;
-  font-weight: 700 !important;
+  font-family: "Jersey 10", "JetBrains Mono", monospace !important;
+  font-size: 16px !important;
+  font-weight: 400 !important;
   letter-spacing: 0.03em;
   color: var(--craft-text) !important;
   cursor: pointer !important;
@@ -2779,7 +2685,7 @@ footer .neu-btn-active {
 
 .craft-blockly-host .blocklyToolboxSelected .blocklyToolboxCategoryLabel {
   color: var(--craft-text) !important;
-  font-weight: 700 !important;
+  font-weight: 400 !important;
 }
 
 .craft-blockly-host .blocklyFlyoutLabelText,
@@ -2788,7 +2694,7 @@ footer .neu-btn-active {
 .blocklyDropDownDiv .blocklyMenuItemContent,
 .blocklyWidgetDiv .blocklyMenuItemContent,
 .blocklyTooltipDiv {
-  font-family: "Silkscreen", "JetBrains Mono", monospace !important;
+  font-family: "Jersey 10", "JetBrains Mono", monospace !important;
 }
 
 .craft-blockly-host .blocklyFlyoutBackground {

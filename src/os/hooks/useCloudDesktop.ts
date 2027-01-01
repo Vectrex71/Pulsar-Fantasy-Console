@@ -936,10 +936,6 @@ export function useCloudDesktop({
     }));
   }, []);
 
-  const changeUiFont = useCallback((uiFont: 'crisp' | 'tech' | 'pixel') => {
-    setProfile((prev) => ({ ...prev, uiFont }));
-  }, []);
-
   const moveShortcut = useCallback((id: AppId, pos: ShortcutPosition) => {
     setProfile((prev) => ({
       ...prev,
@@ -2102,7 +2098,6 @@ export function useCloudDesktop({
     toggleGridSnap,
     toggleSound,
     toggleConfirmAssetOverwrite,
-    changeUiFont,
     moveShortcut,
     moveShortcuts,
     installStoreTool,

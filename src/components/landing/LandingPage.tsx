@@ -43,8 +43,8 @@ const INTEGRATED_TOOLS: Array<{ appId: string; name: string; role: string }> = [
   { appId: 'craft-bbs', name: 'PULSAR BBS', role: 'Community message board' },
 ];
 
-const HERO_SCREENSHOT_SRC = '/LandingPageObenRechtsBild1.png';
-const FULL_SCREENSHOT_SRC = '/LandingPageBigUltrawideImage.png';
+const HERO_SCREENSHOT_SRC = '/LandingPageObenRechtsBild1.webp';
+const FULL_SCREENSHOT_SRC = '/LandingPageBigUltrawideImage.webp';
 const MENU_SCREENSHOT_SRC = '/LandingPageMenu.png';
 const LANDING_BG_WALLPAPER_SRC = BUNDLED_WALLPAPERS[0].url;
 
@@ -56,42 +56,42 @@ const TOOL_SCREENSHOT_HIGHLIGHTS: Array<{
   alt: string;
 }> = [
   {
-    src: '/Stage.png',
+    src: '/Stage.webp',
     appId: 'craft-stage',
     title: 'Stage',
     caption: 'Live 60 FPS preview running Pixel Runner',
     alt: 'PULSAR Stage running the Pixel Runner platformer demo at 60 FPS',
   },
   {
-    src: '/Paint.png',
+    src: '/Paint.webp',
     appId: 'craft-paint',
     title: 'Paint',
     caption: '64-color EHB sprites, frames & onion skinning',
     alt: 'PULSAR Paint editor showing a 16x16 robot sprite and the 64-color EHB palette',
   },
   {
-    src: '/MapEditor.png',
+    src: '/MapEditor.webp',
     appId: 'craft-map',
     title: 'Map Editor',
     caption: 'Tile layers, zones, triggers & live minimap',
     alt: 'PULSAR Map Editor displaying collision zones, actors, triggers, and minimap',
   },
   {
-    src: '/CodeBlockEditor.png',
+    src: '/CodeBlockEditor.webp',
     appId: 'craft-blocks',
     title: 'Blocks',
     caption: 'Visual scripting with multi-tab scene logic',
     alt: 'PULSAR Blocks visual scripting workspace with event, motion, and HUD scripts',
   },
   {
-    src: '/MusicEditor.png',
+    src: '/MusicEditor.webp',
     appId: 'craft-sound',
     title: 'Music Tracker',
     caption: '4-channel .MOD player & Quadrascope meters',
     alt: 'PULSAR 4-Channel Music Tracker playing SPACE_DEBRIS with live Quadrascope',
   },
   {
-    src: '/Store.png',
+    src: '/Store.webp',
     appId: 'craft-store',
     title: 'App Store',
     caption: 'Community games & disks via GitHub',

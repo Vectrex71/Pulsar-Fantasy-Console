@@ -635,7 +635,6 @@ export default function PulsarDesktopApp({
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.setAttribute('data-theme', desktop.profile.theme);
-    root.setAttribute('data-ui-font', desktop.profile.uiFont ?? 'crisp');
     root.classList.toggle(
       'dark',
       desktop.profile.theme === 'dark-neumorph' ||
@@ -643,7 +642,7 @@ export default function PulsarDesktopApp({
         desktop.profile.theme === 'graphite-dark' ||
         desktop.profile.theme === 'nord-frost'
     );
-  }, [desktop.profile.theme, desktop.profile.uiFont]);
+  }, [desktop.profile.theme]);
 
   const selectedIconSet = useMemo(() => new Set<string>(selectedIconIds), [selectedIconIds]);
 
@@ -2477,7 +2476,6 @@ export default function PulsarDesktopApp({
   return (
     <div
       data-theme={desktop.profile.theme}
-      data-ui-font={desktop.profile.uiFont ?? 'crisp'}
       onContextMenu={handleRootContextMenu}
       className={`relative flex h-screen w-screen flex-col overflow-hidden ${
         chromeIntroPhase !== 'done' ? 'bg-black' : 'bg-[var(--craft-bg)]'
@@ -2842,7 +2840,6 @@ export default function PulsarDesktopApp({
           onUpdateCustomWallpaper={desktop.updateCustomWallpaper}
           onToggleGridSnap={desktop.toggleGridSnap}
           onToggleConfirmAssetOverwrite={desktop.toggleConfirmAssetOverwrite}
-          onChangeUiFont={desktop.changeUiFont}
           starsEnabled={starsEnabled}
           onToggleStars={handleToggleStars}
           parallaxDirection={parallaxDirection}

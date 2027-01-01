@@ -99,10 +99,8 @@ import {
   readGamepadSnapshot,
   MAX_STAGE_DRAWINGS,
   readPadAxis,
-  renderDotSphere,
+  renderDrawCmdList,
   renderLayersToCanvas,
-  renderMiniRaycast,
-  renderPseudo3dRoad,
   renderSpriteAssetFrames,
   resolveActorPlatformCollisions,
   resolveActorTileCollision,
@@ -3027,12 +3025,16 @@ export function CraftStageApp({
         }
       }
 
-      // Fade existing afterimage trails
-      if (afterimagesRef.current.length > 0) {
-        afterimagesRef.current = afterimagesRef.current.filter((g) => {
+      // Fade existing afterimage trails (in-place compaction — zero GC churn)
+      const ghosts = afterimagesRef.current;
+      if (ghosts.length > 0) {
+        let w = 0;
+        for (let i = 0; i < ghosts.length; i++) {
+          const g = ghosts[i];
           g.life -= simDt;
-          return g.life > 0;
-        });
+          if (g.life > 0) ghosts[w++] = g;
+        }
+        ghosts.length = w;
       }
 
       // Step patrolling actors & carry riders standing on moving platforms first
@@ -3427,106 +3429,21 @@ export function CraftStageApp({
       cmds: DrawCmd[],
       hudOnly: boolean
     ) => {
-      let lastColorIdx = -1;
-      let lastCol = '';
-      for (const cmd of cmds) {
-        if (Boolean(cmd.hud) !== hudOnly) continue;
-        if (cmd.colorIdx !== lastColorIdx) {
-          lastColorIdx = cmd.colorIdx;
-          lastCol = getEhbColor(cmd.colorIdx).hex;
-          ctx.fillStyle = lastCol;
-          ctx.strokeStyle = lastCol;
-        }
-        if (cmd.kind === 'pixel') {
-          const s = cmd.size ?? 1;
-          ctx.fillRect(Math.round(cmd.x), Math.round(cmd.y), s, s);
-        } else if (cmd.kind === 'rect') {
-          ctx.fillRect(Math.round(cmd.x), Math.round(cmd.y), Math.round(cmd.w), Math.round(cmd.h));
-        } else if (cmd.kind === 'rect-outline') {
-          ctx.lineWidth = 2;
-          ctx.strokeRect(
-            Math.round(cmd.x) + 1,
-            Math.round(cmd.y) + 1,
-            Math.max(0, Math.round(cmd.w) - 2),
-            Math.max(0, Math.round(cmd.h) - 2)
-          );
-        } else if (cmd.kind === 'circle') {
-          ctx.beginPath();
-          ctx.arc(cmd.x, cmd.y, cmd.r, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (cmd.kind === 'circle-outline') {
-          ctx.lineWidth = cmd.width;
-          ctx.beginPath();
-          ctx.arc(cmd.x, cmd.y, cmd.r, 0, Math.PI * 2);
-          ctx.stroke();
-        } else if (cmd.kind === 'line') {
-          ctx.lineWidth = cmd.width;
-          ctx.beginPath();
-          ctx.moveTo(cmd.x1, cmd.y1);
-          ctx.lineTo(cmd.x2, cmd.y2);
-          ctx.stroke();
-        } else if (cmd.kind === 'dot-sphere') {
-          renderDotSphere(
-            ctx,
-            cmd.x,
-            cmd.y,
-            cmd.r,
-            lastCol,
-            getEhbColor(cmd.accentColorIdx).hex,
-            cmd.label,
-            timerRef.current,
-            cmd.speed
-          );
-          lastColorIdx = -1;
-        } else if (cmd.kind === 'pseudo3d-road') {
-          renderPseudo3dRoad(
-            ctx,
-            ctx.canvas.width,
-            ctx.canvas.height,
-            cmd.horizonY,
-            cmd.scroll,
-            cmd.curve,
-            cmd.offset,
-            lastCol,
-            getEhbColor(cmd.grassColorIdx).hex,
-            getEhbColor(cmd.curbColorIdx).hex
-          );
-          lastColorIdx = -1;
-        } else if (cmd.kind === 'mini-raycast') {
-          renderMiniRaycast(
-            ctx,
-            ctx.canvas.width,
-            ctx.canvas.height,
-            cmd.x,
-            cmd.y,
-            cmd.angleDeg,
-            cmd.fovDeg,
-            lastCol,
-            getEhbColor(cmd.floorColorIdx).hex,
-            getEhbColor(cmd.ceilColorIdx).hex,
-            {
-              cols: runtimeTilemapRef.current.cols,
-              rows: runtimeTilemapRef.current.rows,
-              solid: runtimeTilemapRef.current.solid,
-              tileSize: TILE_SIZE,
-            }
-          );
-          lastColorIdx = -1;
-        } else if (cmd.kind === 'bar') {
-          const ratio = Math.max(0, Math.min(1, cmd.max > 0 ? cmd.value / cmd.max : 0));
-          const rx = Math.round(cmd.x);
-          const ry = Math.round(cmd.y);
-          const rw = Math.max(4, Math.round(cmd.w));
-          const rh = Math.max(4, Math.round(cmd.h));
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
-          ctx.fillRect(rx, ry, rw, rh);
-          ctx.fillStyle = lastCol;
-          ctx.fillRect(rx + 1, ry + 1, Math.round((rw - 2) * ratio), rh - 2);
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(rx + 0.5, ry + 0.5, rw - 1, rh - 1);
-          lastColorIdx = -1;
-        } else if (cmd.kind === 'text') {
+      renderDrawCmdList(
+        ctx,
+        cmds,
+        hudOnly,
+        (ci) => getEhbColor(ci).hex,
+        ctx.canvas.width,
+        ctx.canvas.height,
+        timerRef.current,
+        {
+          cols: runtimeTilemapRef.current.cols,
+          rows: runtimeTilemapRef.current.rows,
+          solid: runtimeTilemapRef.current.solid,
+          tileSize: TILE_SIZE,
+        },
+        (c, cmd) => {
           const customFont = (cartridgeRef.current.assets ?? []).find(
             (a) => a.kind === 'font' && a.fontGlyphs
           );
@@ -3535,7 +3452,7 @@ export function CraftStageApp({
             const gh = customFont.fontGlyphH ?? DEFAULT_FONT_H;
             const scale = Math.max(1, Math.round(cmd.fontSize / Math.max(6, gh)));
             renderBitmapTextToCanvas(
-              ctx,
+              c,
               cmd.text,
               Math.round(cmd.x),
               Math.round(cmd.y - gh * scale),
@@ -3549,12 +3466,13 @@ export function CraftStageApp({
                 shadow: customFont.fontShadow ?? true,
               }
             );
-          } else {
-            ctx.font = `bold ${cmd.fontSize}px "JetBrains Mono", monospace`;
-            ctx.fillText(cmd.text, Math.round(cmd.x), Math.round(cmd.y));
+            return true;
           }
+          c.font = `bold ${cmd.fontSize}px "JetBrains Mono", monospace`;
+          c.fillText(cmd.text, Math.round(cmd.x), Math.round(cmd.y));
+          return true;
         }
-      }
+      );
     };
 
     const renderFrame = () => {
@@ -3897,7 +3815,7 @@ export function CraftStageApp({
           // Crisp 16-bit pixel Speech Bubble above actor (clamped to viewport)
           if (actor.sayText) {
             ctx.save();
-            ctx.font = 'bold 10px "Silkscreen", "JetBrains Mono", monospace';
+            ctx.font = 'bold 10px "JetBrains Mono", monospace';
             const padX = 7;
             const textW = ctx.measureText(actor.sayText).width;
             const bw = Math.max(28, Math.round(textW + padX * 2));

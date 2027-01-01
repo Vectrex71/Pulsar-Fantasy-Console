@@ -20,7 +20,7 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
           },
           {
             type: 'image',
-            src: '/ProjectManager.png',
+            src: '/ProjectManager.webp',
             alt: 'Project Properties window showing resolution, metadata, and scene settings',
             caption: 'Project Properties — configure disk metadata, icon artwork & video mode',
           },
@@ -42,7 +42,7 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
           },
           {
             type: 'image',
-            src: '/Stage.png',
+            src: '/Stage.webp',
             alt: 'PULSAR Stage running the Pixel Runner platformer demo at 60 FPS',
             caption: 'Stage — live 60 FPS preview running Pixel Runner',
           },
@@ -64,7 +64,7 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
           },
           {
             type: 'image',
-            src: '/Paint.png',
+            src: '/Paint.webp',
             alt: 'PULSAR Paint editor showing a 16x16 robot sprite and the 64-color EHB palette',
             caption: 'Paint — sprite animation frames, onion skinning & EHB-64 palette',
           },
@@ -86,7 +86,7 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
           },
           {
             type: 'image',
-            src: '/MapEditor.png',
+            src: '/MapEditor.webp',
             alt: 'PULSAR Map Editor displaying collision zones, actors, triggers, and minimap',
             caption: 'Map Editor — tile layers, collision zones, triggers & live minimap',
           },
@@ -108,7 +108,7 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
           },
           {
             type: 'image',
-            src: '/HitBoxEditor.png',
+            src: '/HitBoxEditor.webp',
             alt: 'PULSAR Hitbox Editor adjusting sprite collision bounds and anchors',
             caption: 'Hitbox Editor — precise per-sprite collision bounds and anchors',
           },
@@ -130,7 +130,7 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
           },
           {
             type: 'image',
-            src: '/Assets.png',
+            src: '/Assets.webp',
             alt: 'PULSAR Assets bin listing sprites, tiles, music, and SFX inside a project disk',
             caption: 'Assets Bin — manage every sprite, backdrop, font & audio file in your project',
           },
@@ -159,7 +159,7 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
           },
           {
             type: 'image',
-            src: '/CodeBlockEditor.png',
+            src: '/CodeBlockEditor.webp',
             alt: 'PULSAR Blocks visual scripting workspace with event, motion, and HUD scripts',
             caption: 'Blocks — visual scripting organized by Global, Controls, Enemies & HUD tabs',
           },
@@ -190,7 +190,7 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
           },
           {
             type: 'image',
-            src: '/Fonts.png',
+            src: '/Fonts.webp',
             alt: 'PULSAR Bitmap Font editor for creating custom retro HUD glyphs',
             caption: 'Fonts — craft crisp pixel bitmap fonts for HUDs, scores & menus',
           },
@@ -212,7 +212,7 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
           },
           {
             type: 'image',
-            src: '/Notes.png',
+            src: '/Notes.webp',
             alt: 'PULSAR Notes editor storing design documents and credits inside a project disk',
             caption: 'Notes — store design docs, TODO lists & credits right inside the cartridge',
           },
@@ -234,7 +234,7 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
           },
           {
             type: 'image',
-            src: '/Monitor.png',
+            src: '/Monitor.webp',
             alt: 'PULSAR Monitor profiler displaying live FPS, memory, and disk telemetry',
             caption: 'Monitor — live FPS, disk telemetry & performance profiler',
           },
@@ -256,13 +256,13 @@ export const TOOLS_CORE_CHAPTERS: HelpChapter[] = [
           },
           {
             type: 'image',
-            src: '/Preferences.png',
+            src: '/Preferences.webp',
             alt: 'PULSAR Preferences showing chassis themes, wallpapers, parallax starfield, screensaver, and CRT settings',
             caption: 'Preferences — themes, wallpapers, starfield effects, screensaver & display options',
           },
           {
             type: 'image',
-            src: '/Trashbin.png',
+            src: '/Trashbin.webp',
             alt: 'PULSAR Trash window with Restore All and Empty Trash controls',
             caption: 'Trash — safely recover deleted folders and Store cartridges before emptying',
           },
